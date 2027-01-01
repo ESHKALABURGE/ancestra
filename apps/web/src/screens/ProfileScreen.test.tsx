@@ -55,6 +55,7 @@ const serverSays = (state: ServerState) =>
     if (args === "skip") return undefined;
     const name = getFunctionName(question);
     if (name === "players:me") return state.me;
+    if (name === "faces:all") return null;
     if (name === "tasks:list") return state.tasks;
     if (name === "record:mine") return state.record ?? null;
     if (name === "record:ofPlayer") {
@@ -242,8 +243,8 @@ describe("Top-bar Profile chip -> live ProfileScreen wiring (#123, screens.md §
     expect(disputedHtml).toContain("2 of 40 tasks ticked in the last 30 days are disputed.");
 
     // Live PvP record totals from api.record.mine; what was caught is left out until the server sends it.
-    expect(html).toContain("<dt>Matches won</dt><dd>11</dd>");
-    expect(html).toContain("<dt>Matches lost</dt><dd>3</dd>");
+    expect(html).toContain("<dt>Won</dt><dd>11</dd>");
+    expect(html).toContain("<dt>Lost</dt><dd>3</dd>");
     expect(html).not.toContain("<dt>Caught</dt>");
 
     // What's new and Sign out are shown on own profile.
@@ -298,8 +299,8 @@ describe("ProfileScreen live api.disputed.mine / api.disputed.ofPlayer (#504 / #
     );
     expect(html).toContain('<h2 class="anc-profile__name">Justin</h2>');
     expect(html).toContain("<b>27</b> total level");
-    expect(html).toContain("<dt>Matches won</dt><dd>6</dd>");
-    expect(html).toContain("<dt>Matches lost</dt><dd>2</dd>");
+    expect(html).toContain("<dt>Won</dt><dd>6</dd>");
+    expect(html).toContain("<dt>Lost</dt><dd>2</dd>");
     expect(html).not.toContain("What&#x27;s new");
     expect(html).not.toContain("Sign out");
 

@@ -2,6 +2,7 @@ import { memo } from "react";
 import { Badge } from "./Badge";
 import { cx } from "./cx";
 import { GuideTriggerIcon } from "./HowToPlayGuide";
+import { FaceOf, initialOf } from "./faces";
 import { PixelIcon } from "./PixelIcon";
 import { SoundToggleButton } from "./audio";
 
@@ -51,11 +52,7 @@ export function formatUnread(count: number | undefined): string | null {
   return whole > UNREAD_CAP ? `${UNREAD_CAP}+` : String(whole);
 }
 
-/** First letter of the display name for the profile avatar. */
-export function initialOf(name: string | undefined): string {
-  const first = name?.trim().charAt(0);
-  return first ? first.toUpperCase() : "?";
-}
+export { initialOf };
 
 export interface StatusBarProps {
   /** All the energy the player has, from the server. */
@@ -106,8 +103,16 @@ export function StatusBar({
           <span className="anc-status__label">Energy</span> <span className="anc-status__num">{formatEnergy(energy)}</span>
         </Badge>
         <span className="anc-status__reset" data-ends={energyEndsToday > 0 || undefined}>
-          <span>{energyEndsToday > 0 ? `${formatEnergy(energyEndsToday)} ${energyEndsToday === 1 ? "expires" : "expire"}` : "New day"}</span>{" "}
-          <span className="anc-status__num">in {formatCountdown(resetInMs)}</span>
+          {energyEndsToday > 0 ? (
+            <>
+              <span>{`${formatEnergy(energyEndsToday)} ${energyEndsToday === 1 ? "expires" : "expire"}`}</span> <span className="anc-status__num">in {formatCountdown(resetInMs)}</span>
+            </>
+          ) : (
+            <>
+              <span className="anc-status__label">New day in </span>
+              <span className="anc-status__num">{formatCountdown(resetInMs)}</span>
+            </>
+          )}
         </span>
       </span>
       <StatusSoundToggle compact className="anc-status__sound" />
@@ -145,7 +150,7 @@ export function StatusBar({
         onClick={onOpenProfile}
       >
         <span className="anc-chip__avatar" aria-hidden="true">
-          {initialOf(name)}
+          <FaceOf name={name} />
         </span>
         {name && (
           <span className="anc-chip__name" aria-hidden="true">

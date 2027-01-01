@@ -31,6 +31,13 @@ const WHO: Record<CreatureSkill["target"], string> = {
 };
 const rounds = (count: number) => `${count} ${count === 1 ? "round" : "rounds"}`;
 
+/**
+ * A skill's own words, when they say more than its numbers do: a condition, like "harder if it is burning", stands
+ * nowhere else. Anything else would say the same thing twice. Every season writes a condition with one of these words
+ * (docs/process/season-session.md, step 2).
+ */
+export const conditionIn = (description: string | undefined): string | undefined => (description && /\b(if|when|while|already|from hiding)\b/i.test(description) ? description : undefined);
+
 /** A card has room for this many. A skill says first what it is for, so what is left out is the least of it, and is in the words. */
 export const MOST_FACTS = 3;
 

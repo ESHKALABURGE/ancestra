@@ -26,13 +26,13 @@ const page = (view: DraftView, onLeave?: () => void) => renderToStaticMarkup(<Pv
 const words = (view: DraftView, onLeave?: () => void) => read(page(view, onLeave));
 /** The buttons that do something: a creature or a skill is only read by pressing it. */
 const answers = (html: string) => buttonsIn(html).flatMap(({ label, name, disabled }) => (name === undefined && !disabled ? [label] : []));
-const LEAVE_WARNING = "Leaving the draft forfeits the match: you lose, and Bea takes both wagers, 10 energy from each player.";
+const LEAVE_WARNING = "Leaving the draft is a loss, and Bea takes both wagers: 10 energy each.";
 
-test("a draft that has not begun says so, with the size, the held wager and what leaving costs", () => {
+test("a draft that has not begun says so, with the size, the wager and what leaving costs", () => {
   const said = words(DRAFT_NOT_BEGUN);
   expect(said).toContain("Draft against Bea");
   expect(said).toContain("The challenge is accepted. The draft is starting…");
-  expect(said).toContain("3v3. Wager: 10 energy each, already held from both of you. The winner takes both.");
+  expect(said).toContain("3v3. Wager: 10 energy each.");
   expect(said).toContain(LEAVE_WARNING);
   expect(pressable(page(DRAFT_NOT_BEGUN))).toEqual(["Open the draft", "Leave the draft"]);
 });
@@ -133,28 +133,24 @@ test("after the reveal a complete draft shows both teams and nothing more can be
 test("a draft the other player forfeited says who, why, and that you took the wagers", () => {
   const said = words(draftForfeited([{ playerId: BEA.playerId, reason: "left" }], ADA));
   expect(said).toContain("The draft against Bea was forfeited");
-  expect(said).toContain("Bea left the draft. That is a forfeit, so you won.");
-  expect(said).toContain("You took both wagers, 10 energy from each player. It is gone at your next daily reset.");
-  expect(said).toContain("The match was not played. It still counts on both records.");
+  expect(said).toContain("Bea left the draft. You won. You took both wagers: 10 energy each.");
 });
 
 test("a draft you forfeited says why in plain words and that the other player took the wagers", () => {
   const missed = words(draftForfeited([{ playerId: ADA.playerId, reason: "missedPick" }], BEA));
-  expect(missed).toContain("You did not pick in time. That is a forfeit, so Bea won. Bea took both wagers, 10 energy from each player.");
+  expect(missed).toContain("You did not pick in time. Bea won. Bea took both wagers: 10 energy each.");
   expect(words(draftForfeited([{ playerId: ADA.playerId, reason: "left" }], BEA))).toContain("You left the draft.");
   expect(words(draftForfeited([{ playerId: ADA.playerId, reason: "cannotField" }], BEA))).toContain("You could no longer bring a full team.");
 });
 
 test("a draft both players forfeited says nobody won and each got their own wager back", () => {
   const both = draftForfeited([{ playerId: ADA.playerId, reason: "missedPick" }, { playerId: BEA.playerId, reason: "missedPick" }], null);
-  expect(words(both)).toContain(
-    "You did not pick in time. Bea did not pick in time. Both of you forfeited at the same moment, so nobody won. Each of you got your own 10 energy back.",
-  );
+  expect(words(both)).toContain("You did not pick in time. Bea did not pick in time. Nobody won. You both got your 10 energy back.");
 });
 
 test("a forfeit that is not saved yet says the wagers are being settled, and is checked with the server", () => {
   const unsaved = draftForfeited([{ playerId: BEA.playerId, reason: "missedPick" }], ADA, {}, false);
-  expect(words(unsaved)).toContain("Bea did not pick in time. That is a forfeit, so you won. The server is settling the wagers now.");
+  expect(words(unsaved)).toContain("Bea did not pick in time. You won. The server is settling the wagers now.");
   expect(words(unsaved)).not.toContain("You took both wagers");
   expect(checkIsDue(unsaved, NOW)).toBe(true);
 });
@@ -194,14 +190,14 @@ test("every number on the draft is the server's: the size, the wager, the second
   expect(said).toContain("2v2. Wager: 7 energy each");
   expect(said).toContain("Each pick has 45 seconds.");
   expect(said).toContain("You have picked 1 of 2. Bea has picked 2 of 2.");
-  expect(said).toContain("Bea takes both wagers, 7 energy from each player.");
+  expect(said).toContain("Bea takes both wagers: 7 energy each.");
   expect(said).not.toContain("60 seconds");
 });
 
 test("a draft with nothing wagered says so, and that leaving still counts as a loss", () => {
   const said = words(draftGoing({ wager: 0 }));
-  expect(said).toContain("3v3. Nothing is wagered.");
-  expect(said).toContain("Leaving the draft forfeits the match: it counts as a loss for you and a win for Bea. Nothing is wagered.");
+  expect(said).toContain("3v3. No wager.");
+  expect(said).toContain("Leaving the draft is a loss.");
 });
 
 test("the server is asked to check when the draft has not begun and when a pick's time has passed, and not before", () => {
@@ -231,4 +227,18 @@ test("a locked creature can be read, says why it is locked, and has no button to
   const html = page(draftGoing({ canPick: [], locked: [{ ...draftCreature("a2", "Cedar"), reason }] }));
   expect(html).toContain(reason);
   expect(answers(html)).toEqual(["Leave the draft"]);
+});
+
+test("the other player's creatures can be looked at while drafting, with their stats", () => {
+  const stats = { health: 132, attack: 104, defense: 96, speed: 101, luck: 0.1 };
+  const view = draftGoing({ canPick: [], picksMade: { A: 1, B: 3 }, yourPick: false, theirPool: [{ ...draftCreature("b2", "Hazel"), stats }] });
+  // Nothing of yours is left to choose, so theirs is what is open.
+  const said = words(view);
+  expect(said).toContain("What Bea can still pick");
+  expect(said).toContain("132 Health 104 Attack 96 Defense 101 Speed 10% Luck");
+  expect(page(view)).not.toContain("Pick Hazel");
+  // With something of yours to pick, that comes first, and theirs is one press away.
+  const yours = page(draftGoing({ theirPool: [draftCreature("b2", "Hazel")] }));
+  expect(yours).toContain('aria-pressed="true">You</button>');
+  expect(yours).toContain('aria-pressed="false">Bea</button>');
 });

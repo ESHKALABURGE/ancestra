@@ -1,7 +1,7 @@
 import { useQuery } from "convex/react";
 import type { CSSProperties, ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { PixelIcon } from "../ui-kit";
+import { FaceOf, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { countdownPercent } from "./pvpLooks";
 import { hasPassed, secondsLeft } from "./pvpWords";
@@ -10,7 +10,7 @@ import { hasPassed, secondsLeft } from "./pvpWords";
 export function Crest({ name, big, foe }: { name: string; big?: boolean; foe?: boolean }) {
   return (
     <span className={cx("anc-pv-crest", big && "anc-pv-crest--big", foe && "anc-pv-crest--foe")} aria-hidden="true">
-      {name.trim().charAt(0).toUpperCase() || "?"}
+      <FaceOf name={name} />
     </span>
   );
 }

@@ -222,24 +222,26 @@ test("a sealed world never uses it, even when its own boss has the same name and
     skills: creatureClass.skills.map((skill) =>
       skill.rare
         ? { ...skill, artAssetKey: undefined, rarePictures: { card: `${skill.id}-a`, part: `${skill.id}-b`, left: `${skill.id}-c`, right: `${skill.id}-d` } }
-        : { ...skill, artAssetKey: `picture-of-${skill.id}` },
+        : { ...skill, artAssetKey: `picture-of-${skill.id}`, rarePictures: { card: `${skill.id}-a` } },
     ),
   })));
   expect(checkBossEncounter(practiceBoss, classes)).toMatchObject({ passes: true });
   const [first, ...helpers] = boss.creatures;
-  const own = { ...boss, sharpness: 0.7, creatures: [{ ...first, style: "erratic" as const }, ...helpers] };
+  const withCards = <B extends Pick<BossEncounter, "ownSkills">>(one: B): B => ({ ...one, ownSkills: one.ownSkills.map((skill) => ({ ...skill, rarePictures: { card: `${skill.id}-a` } })) });
+  const awake = withCards(awakenedBoss as unknown as BossEncounter);
+  const own = { ...withCards(boss), sharpness: 0.7, creatures: [{ ...first, style: "erratic" as const }, ...helpers] };
   const key = newKey();
   vi.stubEnv("BOSS_FILE_KEY", key);
   vi.stubEnv("SEALED_WORLD", "on");
   const bossOf = async (bossRef: string) => bossEncounterFor({ kind: "boss", encounterRef: bossRef });
 
-  sealed.world = await seal({ classes, ultras, regions: WORLD, encounterTables: ENCOUNTER_TABLES, bosses: [own, { ...awakenedBoss }] }, key);
+  sealed.world = await seal({ classes, ultras, regions: WORLD, encounterTables: ENCOUNTER_TABLES, bosses: [own, awake] }, key);
   await openWorld();
   expect(await bossOf(boss.id)).toEqual(own);
 
   // Nor does it step in for a name the sealed world does not have.
   const renamed = JSON.parse(JSON.stringify(WORLD).replaceAll(boss.id, "another-boss"));
-  sealed.world = await seal({ classes, ultras, regions: renamed, encounterTables: ENCOUNTER_TABLES, bosses: [{ ...own, id: "another-boss" }, { ...awakenedBoss }] }, key);
+  sealed.world = await seal({ classes, ultras, regions: renamed, encounterTables: ENCOUNTER_TABLES, bosses: [{ ...own, id: "another-boss" }, awake] }, key);
   await openWorld();
   expect(await bossOf("another-boss")).not.toBeNull();
   expect(await bossOf(boss.id)).toBeNull();

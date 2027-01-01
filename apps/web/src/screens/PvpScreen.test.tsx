@@ -28,11 +28,12 @@ import type { Tournament } from "./tournamentWords";
 
 // The screen only shows what the server sends, so the server's answers are stubbed here, one for each question.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
-const serverSays = (answers: PvpAnswers, tournament?: Tournament) =>
+const serverSays = (answers: PvpAnswers, tournament?: Tournament, told: readonly string[] = []) =>
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     const name = getFunctionName(question);
     if (args === "skip") return undefined;
     if (name === "challenges:mine") return answers.challenges;
+    if (name === "toldEndings:mine") return told;
     if (name === "draft:mine") return answers.draft;
     if (name === "matches:view") return answers.match;
     if (name === "challenges:challengeable") return { offerSeconds: 60, wagerLimits: LIMITS, players: [] };
@@ -182,4 +183,14 @@ test("the PvP screens import no game rules to work anything out: only types, and
     }
   }
   expect(taken.sort()).toEqual(["PLAIN_ATTACK_ID", "REST_ID"]);
+});
+
+test("a match the player saw the end of on another phone is not shown again, and a new one is", () => {
+  const over = matchOver();
+  serverSays({ ...NOTHING, match: over }, undefined, [over.matchId]);
+  const lobby = page();
+  serverSays(NOTHING);
+  expect(lobby).toBe(page());
+  serverSays({ ...NOTHING, match: over }, undefined, ["another-match"]);
+  expect(page()).not.toBe(lobby);
 });

@@ -124,7 +124,7 @@ export function SignInScreen() {
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              hint={isNew ? "At least 10 characters. It cannot be reset by email yet, so keep it safe." : undefined}
+              hint={isNew ? "At least 10 characters. Keep it safe: it cannot be reset." : undefined}
             />
             <p role="alert" className="anc-ob-alert">
               {problem}

@@ -82,6 +82,7 @@ export const onboardingCss = `
 .anc-sr-words .anc-button { justify-self: start; min-width: 240px; min-height: 56px; }
 .anc-sr-hand { display: grid; grid-template-columns: repeat(4, minmax(0, 192px)); justify-content: center; gap: var(--anc-gap); margin: 0; padding: 0; list-style: none; }
 .anc-sr-hand .anc-slot { width: 100%; height: auto; aspect-ratio: 192 / 262; }
+.anc-sr-hand .anc-slot__card > .anc-skill-card { min-height: 100%; }
 .anc-sr-hand .anc-slot[aria-pressed="true"] { transform: translateY(-8px); }
 .anc-sr-hand .anc-slot[aria-pressed="true"] .anc-skill-card { box-shadow: 0 0 0 4px var(--anc-color-sunlight), 0 0 22px #FFAB2E; }
 

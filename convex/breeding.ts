@@ -45,7 +45,7 @@ import { discover, knownTo, skillDetails } from "./discovery";
 import { echoesOf, EGGS_PER_ECHO, readEcho, ultraOn } from "./echoes";
 import { eggSchema } from "./eggShape";
 import { recordEnergy } from "./energy";
-import { pictureLinks, skillLook, type SkillLook } from "./pictures";
+import { bossPictureFor, pictureLinks, skillLook, type SkillLook } from "./pictures";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { teamOf } from "./team";
 import { mustBeFree } from "./walk";
@@ -323,7 +323,7 @@ export interface BreedingView {
   /** How many breeds each of the player's creatures has left. Released creatures are left out. */
   creatures: { id: Id<"creatures">; breedsLeft: number }[];
   /** The player's echoes that have eggs left, with the ultra skill each part can get (1.8). Empty for a player who never won one. */
-  echoes: { id: Id<"echoes">; eggsLeft: number; mostEggs: number; /** The file name of the picture of the boss it is of (`BossEncounter.picture`). */ picture?: string; ultras: { part: BodyPart; skillId: string; skill: ReturnType<typeof skillDetails> }[] }[];
+  echoes: { id: Id<"echoes">; eggsLeft: number; mostEggs: number; /** The picture of the boss it is of: a file name, or a link in a sealed world (`bossPictureFor`). */ picture?: string; ultras: { part: BodyPart; skillId: string; skill: ReturnType<typeof skillDetails> }[] }[];
 }
 
 /**
@@ -374,7 +374,7 @@ export const nests = query({
 
     const pictureOf = async ({ encounterId }: Doc<"echoes">) => {
       const fight = await ctx.db.get(encounterId);
-      return fight ? (await bossEncounterFor(fight))?.picture : undefined;
+      return fight ? bossPictureFor(player, await bossEncounterFor(fight), encounterId) : undefined;
     };
     const pictures = await Promise.all(echoes.map(pictureOf));
 

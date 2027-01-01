@@ -135,6 +135,8 @@ describe("the Tasks screen", () => {
     expect(out).toContain("Running Label of run-1");
     expect(out).toContain("90 / 115");
     expect(out).toContain("Golf Nothing yet");
+    // An empty row shows that by itself, so the words are only read out.
+    expect(renderToStaticMarkup(<TasksScreen />)).toContain('<span class="anc-sr-only">Nothing yet</span>');
   });
 
   test("opening a skill calls back with its id, and pressing it again closes it", () => {
@@ -274,23 +276,18 @@ describe("a task that is counted through the day", () => {
     expect(out.indexOf("Label of water")).toBeLessThan(out.indexOf("Label of run-1"));
   });
 
-  test("stands on the overview too, the same row with the same taps, above the skills", () => {
-    const props = { ...viewProps({ list: { ...LIST, tasks: [...LIST.tasks, water(5)] } }), open: null };
-    const out = renderToStaticMarkup(<TasksView {...props} />);
-    const plate = (markup: string) => /<div class="anc-plate anc-plate--count"[\s\S]*?<\/div>/.exec(markup)?.[0];
-    expect(plate(out)).toBeDefined();
-    expect(plate(out)).toBe(plate(renderToStaticMarkup(<TasksView {...props} open="running" />)));
-    expect(text(out).indexOf("5 of 8 glasses")).toBeLessThan(text(out).indexOf("Nothing yet"));
-    named(TasksView(props), "Add a glass")!.onClick();
-    named(TasksView(props), "Take the last glass back")!.onClick();
-    expect(vi.mocked(props.onTap).mock.calls).toEqual([[props.list.tasks.at(-1), true], [props.list.tasks.at(-1), false]]);
-    expect(props.onOpen).not.toHaveBeenCalled();
-  });
-
-  test("the overview has no row for a player whose level has not opened it, and none of the other tasks", () => {
-    const overview = (tasks: TaskItem[]) => renderToStaticMarkup(<TasksView {...viewProps({ list: { ...LIST, tasks } })} open={null} />);
-    expect(overview([task("run-1"), water(0, { locked: true, opensAtLevel: 9 })])).not.toContain(`class="anc-plate`);
-    expect(overview(LIST.tasks)).not.toContain(`class="anc-plate`);
+  test("stands inside its own skill, and not on the overview", () => {
+    const props = viewProps({ list: { ...LIST, tasks: [...LIST.tasks, water(5)] } });
+    const inside = renderToStaticMarkup(<TasksView {...props} open="running" />);
+    expect(inside).toContain(`class="anc-plate anc-plate--count"`);
+    expect(text(inside)).toContain("5 of 8 glasses");
+    const overview = { ...props, open: null };
+    const out = renderToStaticMarkup(<TasksView {...overview} />);
+    expect(text(out)).toContain("Today");
+    expect(text(out)).not.toContain("glasses");
+    expect(named(TasksView(overview), "Add a glass")).toBeUndefined();
+    // Nor does any other task have its row there.
+    expect(out).not.toContain(`class="anc-plate`);
   });
 
   test("after the last glass the overview says what was logged, offers a photo and names the goal it finished", () => {

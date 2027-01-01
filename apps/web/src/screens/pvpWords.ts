@@ -105,8 +105,7 @@ export function playerLine(player: Omit<ChallengeablePlayer, "playerId" | "displ
 }
 
 /** What the form says about the wager for the chosen player. */
-export const highestWagerWords = (name: string, highestWager: number) =>
-  `You and ${name} could agree at most ${energy(highestWager)} right now.`;
+export const highestWagerWords = (highestWager: number) => `Up to ${energy(highestWager)}.`;
 
 /** How long an offer waits, as the server's setting. */
 export const offerTimeWords = (offerSeconds: number) =>
@@ -136,48 +135,37 @@ export function offerWords(challenge: Pick<Challenge, "opponent" | "size" | "wag
 /** When an offer lapses, with what is left by this clock. */
 export function lapseWords(answerBy: number | null, now: number): string {
   if (answerBy === null) return "";
-  if (hasPassed(answerBy, now)) return "This offer has run out of time. It cost nothing.";
-  return `It lapses at ${timeOfDay(answerBy)} if nobody answers: ${secondsWord(secondsLeft(answerBy, now))} left.`;
+  if (hasPassed(answerBy, now)) return "This offer has run out.";
+  return `${secondsWord(secondsLeft(answerBy, now))} left to answer.`;
 }
 
 /** What accepting an offer does, said before the player accepts (2.4). */
 export const acceptCostWords = (wager: number) =>
-  wager === 0
-    ? "Nothing is wagered. Once you accept, leaving the draft or the match is a forfeit and counts as a loss."
-    : `If you accept, ${energy(wager)} is held from each of you at once, and the winner takes both. Once you accept, leaving the draft or the match is a forfeit.`;
+  wager === 0 ? "Leaving after you accept is a loss." : `${energy(wager)} each, and the winner takes both. Leaving after you accept is a loss.`;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Wagers, forfeits and warnings, for the draft and the match alike (1.2, 2.4, 2.6)
 // ---------------------------------------------------------------------------------------------------------------
 
 /** The wager while it is held. */
-export const heldWagerWords = (wager: number) =>
-  wager === 0 ? "Nothing is wagered." : `Wager: ${energy(wager)} each, already held from both of you. The winner takes both.`;
+export const heldWagerWords = (wager: number) => (wager === 0 ? "No wager." : `Wager: ${energy(wager)} each.`);
 
 /** The warning beside the button that forfeits: what pressing it costs. `act` is "Leaving the draft" or "Giving up". */
 export const forfeitWarning = (act: string, wager: number, name: string) =>
-  wager === 0
-    ? `${act} forfeits the match: it counts as a loss for you and a win for ${name}. Nothing is wagered.`
-    : `${act} forfeits the match: you lose, and ${name} takes both wagers, ${energy(wager)} from each player.`;
+  wager === 0 ? `${act} is a loss.` : `${act} is a loss, and ${name} takes both wagers: ${energy(wager)} each.`;
 
-/** Asked before a player leaves a draft, gives up a match or concedes one (#332). `act` is what it cannot undo. */
-export const sureWords = (act: string) => `Are you sure? ${act} cannot be undone.`;
-
-/** What happened to the two held wagers, from who the server says won (2.6). */
+/** What happened to the two held wagers, from who the server says won (2.6). Empty when there were none. */
 export function wagerOutcomeWords(wager: number, winner: Winner, name: string): string {
-  if (wager === 0) return "Nothing was wagered, so no energy moved.";
-  if (winner === "you") {
-    return `You took both wagers, ${energy(wager)} from each player. It is gone at your next daily reset.`;
-  }
-  if (winner === "them") return `${name} took both wagers, ${energy(wager)} from each player.`;
-  return `Each of you got your own ${energy(wager)} back.`;
+  if (wager === 0) return "";
+  if (winner === "you") return `You took both wagers: ${energy(wager)} each.`;
+  if (winner === "them") return `${name} took both wagers: ${energy(wager)} each.`;
+  return `You both got your ${energy(wager)} back.`;
 }
 
 /** Who forfeited and what they did, then who won, as the server said it. */
 function forfeitSentences(by: readonly { who: Who; did: string }[], winner: Winner, name: string): string[] {
   const lines = by.map(({ who, did }) => `${who === "you" ? "You" : name} ${did}.`);
-  if (winner === null) return [...lines, "Both of you forfeited at the same moment, so nobody won."];
-  return [...lines, winner === "you" ? "That is a forfeit, so you won." : `That is a forfeit, so ${name} won.`];
+  return [...lines, winner === null ? "Nobody won." : winner === "you" ? "You won." : `${name} won.`];
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -255,7 +243,7 @@ export function draftForfeitWords(view: Pick<DraftBegun, "opponent" | "wager">, 
   const winner = draftWinner(forfeit, playerId);
   const by = forfeit.by.map((each) => ({ who: each.playerId === playerId ? ("them" as const) : ("you" as const), did: DRAFT_FORFEITS[each.reason] }));
   const wagers = forfeit.saved ? wagerOutcomeWords(view.wager, winner, name) : "The server is settling the wagers now.";
-  return [...forfeitSentences(by, winner, name), wagers];
+  return [...forfeitSentences(by, winner, name), wagers].filter(Boolean);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -291,29 +279,20 @@ const MATCH_FORFEITS: Record<MatchForfeitReason, (turns?: number) => string> = {
   cannotField: () => "could not field a full team when the match was to start",
 };
 
-/** How a match ended: who won and how, then what happened to the wagers. */
+/** What the page does not say with its title: how a match ended when it was not played out, and what happened to the wagers. */
 export function matchResultWords(view: Pick<MatchBegun, "opponent" | "wager" | "timedOutTurnsToForfeit">, result: MatchResult): string[] {
   const { playerId, displayName: name } = view.opponent;
   const winner: Winner = result.youWon === null ? null : result.youWon ? "you" : "them";
   const wagers = wagerOutcomeWords(view.wager, winner, name);
   if (result.how === "played") {
-    const played =
-      winner === "you"
-        ? `You won. Every one of ${name}'s creatures was defeated.`
-        : winner === "them"
-          ? `${name} won. Every one of your creatures was defeated.`
-          : "The match is over. Nobody won.";
-    return [played, wagers];
+    return [winner === null && "Nobody won.", wagers].filter((line) => line !== false && line !== "") as string[];
   }
   const by = result.forfeitedBy.map((each) => ({
     who: each.playerId === playerId ? ("them" as const) : ("you" as const),
     did: MATCH_FORFEITS[each.reason](view.timedOutTurnsToForfeit),
   }));
-  return [...forfeitSentences(by, winner, name), wagers];
+  return [...forfeitSentences(by, winner, name), wagers].filter(Boolean);
 }
-
-/** What the result says about creatures and progress after any match (2.6). */
-export const AFTER_MATCH = "Every creature is back at full Health. A PvP match gives no EX and no capture.";
 
 // ---------------------------------------------------------------------------------------------------------------
 // The record (2.6)
@@ -361,4 +340,12 @@ export function contestWords(contest: RecordContest, record: Pick<RecordView, "p
   const how = contest.how === "played" ? "It was played to the end." : forfeiters.map(({ name, did }) => `${name} ${did}.`).join(" ");
   const wager = "wager" in record ? "" : `, wager ${energy(contest.wager)} each`;
   return `${counts}: ${versus(contest.size)}${wager}. ${how} It ended on ${dayAndTime(contest.endedAt)}.`;
+}
+
+/** How a contest ended that the player did not watch. Its title says who it was against, and the record the rest. */
+export function endedContestWords(contest: RecordContest): string[] {
+  const { displayName: name, playerId } = contest.opponent;
+  const winner: Winner = contest.forfeitedBy.length > 1 ? null : contest.result === "win" ? "you" : "them";
+  const lines = contest.forfeitedBy.map((each) => `${each.playerId === playerId ? name : "You"} ${recordForfeitWords(contest.how, each.reason)}.`);
+  return [winner === null ? "Nobody won." : winner === "you" ? "You won." : `${name} won.`, ...lines, wagerOutcomeWords(contest.wager, winner, name)].filter(Boolean);
 }

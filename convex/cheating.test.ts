@@ -74,6 +74,10 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   // An error can be made up, and gains nothing: convex/errors.test.ts.
   "errors.latest": [],
   "errors.save": ["kind", "page", "part", "places", "requestId", "serverFunction", "siteVersion", "words"],
+  // Only the player's own picture, and only a small JPEG (convex/faces.test.ts).
+  "faces.all": [],
+  "faces.choose": ["picture"],
+  "faces.remove": [],
   // Only reads the player's own creatures. Of a parent that is somebody else's, only that is said (convex/family.test.ts).
   "family.tree": ["creatureId"],
   "familyRecords.all": [],
@@ -139,6 +143,9 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "tournaments.startMatch": ["fixture", "tournamentId"],
   "tournaments.takeBackVote": ["tournamentId"],
   "tournaments.voteToCancel": ["tournamentId"],
+  // Only what the player themself is told again (convex/toldEndings.test.ts).
+  "toldEndings.add": ["ids"],
+  "toldEndings.mine": [],
   "unlocks.list": [],
   "walk.here": [],
   "walk.move": ["direction"],
@@ -288,6 +295,7 @@ async function busyGame() {
     fed: [],
     fixture: 0,
     full: true,
+    ids: [matchId],
     inviteCode: "a-code",
     kind: "TypeError",
     levels: 1,
@@ -305,6 +313,7 @@ async function busyGame() {
     parts: {},
     password: "a-password",
     photo: PHOTO,
+    picture: PHOTO,
     place: 1,
     places: ["handler convex/tasks.ts:60:29"],
     playerId: tala.id,

@@ -85,7 +85,8 @@ describe("the disputed percentage", () => {
   test("shows the server's percentage and what it counts", () => {
     const out = disputedOnProfile(example);
     expect(out).toContain("<dt>Disputed</dt><dd>5%</dd>");
-    expect(out).toContain("2 of 40 tasks ticked in the last 30 days are disputed.");
+    // The number is there to be seen, and the sentence about it only to be heard.
+    expect(out).toContain('<p class="anc-sr-only">2 of 40 tasks ticked in the last 30 days are disputed.');
     expect(out).not.toContain("aria-busy");
   });
 
@@ -153,8 +154,8 @@ describe("ProfilePanel", () => {
     expect(out).toContain('<h2 class="anc-profile__name">Wren</h2>');
     expect(out).toContain('<span class="anc-profile__avatar" aria-hidden="true">W</span>');
     expect(out).toContain("<b>51</b> total level");
-    expect(out).toContain("<dt>Matches won</dt><dd>7</dd>");
-    expect(out).toContain("<dt>Matches lost</dt><dd>4</dd>");
+    expect(out).toContain("<dt>Won</dt><dd>7</dd>");
+    expect(out).toContain("<dt>Lost</dt><dd>4</dd>");
     expect(out).toContain("<dt>Caught</dt><dd>12</dd>");
     // The reset time is only read here
     expect(out).toContain("Your day starts at 04:00 · Asia/Manila.");
@@ -183,7 +184,7 @@ describe("ProfilePanel", () => {
   test("leaves out what the server does not send yet, instead of a made-up number", () => {
     const { wins: _w, losses: _l, captures: _c, resetTime: _r, ...bare } = DEMO_PROFILE;
     const out = html(<ProfilePanel profile={bare} />);
-    for (const label of ["Matches won", "Matches lost", "Caught", "day starts at"]) expect(out).not.toContain(label);
+    for (const label of ["<dt>Won", "<dt>Lost", "Caught", "day starts at"]) expect(out).not.toContain(label);
     expect(html(<ProfilePanel profile={{ ...bare, levels: { totalLevel: Number.NaN, skills: [] } }} />)).not.toContain("total level");
   });
 
@@ -204,7 +205,7 @@ describe("ProfilePanel", () => {
     expect(out).toContain('class="anc-pn anc-profile" aria-label="Profile" aria-busy="true"');
     expect(out).toContain("Loading profile…");
     expect(out).toContain("Disputed percentage loading");
-    expect(out).not.toContain("Matches won");
+    expect(out).not.toContain("<dt>Won");
   });
 });
 

@@ -250,7 +250,7 @@ None of the four should know a boss before fighting it, Justin included. So no p
 | What | Limit |
 |---|---|
 | Creatures | The boss and exactly two escorts |
-| Strength of the whole group | 35 to 80 points |
+| Strength of the whole group | 28 to 64 points |
 | Styles | Any of the four in section 2.3 |
 | Sharpness | 0.5 to 0.8 |
 | Mana the boss gains each turn | 2 or 3. Every other creature gains 2 |
@@ -259,11 +259,11 @@ None of the four should know a boss before fighting it, Justin included. So no p
 | EX a win gives | 8 to 10: like any wild win in its region |
 | Capture modifier | 0 |
 
-How the points are counted, over all fifteen genes of the group:
+How the points are counted, over all twelve genes of the group:
 
 - A common skill is 1 point, an uncommon one 2 and a rare one 3. EX adds 1.
 - One of the boss's own skills is 9 points.
-- The practice boss has 71.
+- The practice boss has 57.
 
 **The computer also has to play it.** Points alone do not say how hard a boss is, because it matters more how well the three creatures work together. So whatever writes the boss also lets the computer fight it, and keeps only a boss that passes:
 
@@ -441,8 +441,8 @@ Every skill is built from a short menu of effects that the battle rules know how
 | Damage | **Flurry** | Several small hits in a row. |
 | Survival | **Heal** | Restores an ally's health at once. |
 | Survival | **Shield** | Absorbs damage for a few turns. |
-| Survival | **Recovery** | Restores a little health at the start of each of the creature's turns. |
-| Lingering | **Damage over time** | Hurts a creature at the start of each of its turns. A skill may say that it is **burn** or **poison** (section 7.3). |
+| Survival | **Recovery** | Restores a little health at the end of every round. |
+| Lingering | **Damage over time** | Hurts a creature at the end of every round. A skill may say that it is **burn** or **poison** (section 7.3). |
 | Control | **Stun** | The target loses its next turn. |
 | Control | **Provoke** | For a few turns, enemies that choose a single target must choose this creature. |
 | Tempo | **Speed up or down** | Raises or lowers a creature's Speed for a few turns. |

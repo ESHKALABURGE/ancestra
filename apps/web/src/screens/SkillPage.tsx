@@ -7,7 +7,7 @@ import type { CardFacts } from "./skillCardOf";
 import { costWords } from "./skillFacts";
 
 /** On the card of a skill the player has met, but has on no creature. */
-export const SEEN_ONLY = "You have seen this. No creature of yours has it.";
+export const SEEN_ONLY = "Seen, but none of yours has it.";
 
 /** How far a skill is on its way to EX, or that it is there. */
 export function ExMeter({ card }: { card: CardFacts }) {

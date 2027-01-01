@@ -17,26 +17,52 @@ function Picture({ of }: { of: string }) {
   return of.startsWith("skill/") ? <SkillPicture id={of.slice("skill/".length)} /> : <img src={picture(of)} alt="" draggable={false} />;
 }
 
-function Note({ note: { kind, title, text, picture } }: { note: PatchNote }) {
+const Kind = ({ kind }: Pick<PatchNote, "kind">) => (
+  <b className="anc-wn-kind" data-kind={kind}>
+    {KIND_WORDS[kind]}
+  </b>
+);
+
+/** A note with a picture of its own is a card. One without is a line in the list below the cards. */
+function Notes({ notes }: { notes: readonly PatchNote[] }) {
+  const lines = notes.filter((note) => !note.picture);
   return (
-    <li className="anc-wn-note">
-      <span className="anc-wn-note__pic">
-        <span>
-          <Picture of={picture ?? ISLAND} />
-        </span>
-        <b className="anc-wn-kind" data-kind={kind}>
-          {KIND_WORDS[kind]}
-        </b>
-      </span>
-      <div>
-        <h3>{title}</h3>
-        <p>{text}</p>
-      </div>
-    </li>
+    <>
+      <ul className="anc-wn__notes">
+        {notes.map(
+          ({ kind, title, text, picture: of }) =>
+            of && (
+              <li key={title} className="anc-wn-note">
+                <span className="anc-wn-note__pic">
+                  <span>
+                    <Picture of={of} />
+                  </span>
+                  <Kind kind={kind} />
+                </span>
+                <div>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </div>
+              </li>
+            ),
+        )}
+      </ul>
+      {lines.length > 0 && (
+        <ul className="anc-wn__lines">
+          {lines.map(({ kind, title, text }) => (
+            <li key={title}>
+              <Kind kind={kind} />
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
-/** What changed: the newest release large, with a picture for each note, and the earlier ones in a list. */
+/** What changed: the newest release large, its notes with a picture first, and the earlier ones in a list. */
 export function WhatsNewSheet({ news, onClose }: { news: News; onClose: () => void }) {
   const { coming, releases } = news;
   const isComing = coming.length > 0;
@@ -55,11 +81,7 @@ export function WhatsNewSheet({ news, onClose }: { news: News; onClose: () => vo
           {isComing ? "You can already try it here, on the test site." : newest && `${plain ? "" : `Version ${newest.version}, `}${releaseDate(newest.date)}`}
         </p>
       </header>
-      <ul className="anc-wn__notes">
-        {(isComing ? coming : (newest?.notes ?? [])).map((note) => (
-          <Note key={note.title} note={note} />
-        ))}
-      </ul>
+      <Notes notes={isComing ? coming : (newest?.notes ?? [])} />
       {earlier.length > 0 && (
         <section className="anc-wn__earlier">
           <h3 className="anc-orn">Earlier versions</h3>

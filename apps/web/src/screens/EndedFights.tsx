@@ -1,13 +1,14 @@
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { Fragment } from "react";
+import { Fragment, useEffect } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Button } from "../ui-kit";
 import { closedEndings, watchedEndings } from "./keptIds";
-import { contestWords, dayAndTime, energy, wagerOutcomeWords } from "./pvpWords";
+import { endedContestWords, energy } from "./pvpWords";
 
 // Tells a player once about a fight or a match that ended while they were not watching. The server says what
-// ended and how. The browser only remembers which endings it has shown (keptIds.ts).
+// ended and how, and remembers what was told (convex/toldEndings.ts). The browser remembers it too (keptIds.ts), so a
+// message goes at once.
 
 export type EndedFight = NonNullable<FunctionReturnType<typeof api.fights.endedWithoutYou>>[number];
 
@@ -19,34 +20,31 @@ export function endedTitle(ended: EndedFight): string {
 
 /** How it ended and what it gave or cost, as the server said it. */
 export function endedWords(ended: EndedFight): string[] {
-  if (ended.about === "fight") {
-    return [
-      "It was still going at your daily reset, so it ended as a loss. You woke up at the entrance of the map you were on.",
-      ended.entryEnergy > 0
-        ? `Entering it cost you ${energy(ended.entryEnergy)}, which is not given back.`
-        : "Losing it cost you no energy.",
-      `It ended on ${dayAndTime(ended.endedAt)}.`,
-    ];
-  }
-  const { contest } = ended;
-  if (ended.tournament) return [contestWords(contest, { yours: true, wager: false })];
-  const winner = contest.forfeitedBy.length > 1 ? null : contest.result === "win" ? "you" : "them";
-  return [contestWords(contest, { yours: true }), wagerOutcomeWords(contest.wager, winner, contest.opponent.displayName)];
+  if (ended.about === "match") return endedContestWords(ended.contest);
+  const lost = "It was still open when your day ended, so it counts as a loss. You woke up at an entrance.";
+  return ended.entryEnergy > 0 ? [lost, `The ${energy(ended.entryEnergy)} you paid to enter is gone.`] : [lost];
 }
 
 /** The endings the player has neither watched nor closed. Undefined until the server has answered. */
 export function useUntoldEndings(): EndedFight[] | undefined {
   const ended = useQuery(api.fights.endedWithoutYou);
   const told = [...watchedEndings.useIds(), ...closedEndings.useIds()];
+  const tell = useMutation(api.toldEndings.add);
+  // What was watched or closed here is told to the server, so that no other phone or browser tells it again.
+  const toSave = (ended ?? []).map(({ id }) => id).filter((id) => told.includes(id)).join(" ");
+  useEffect(() => {
+    // Without a connection it is sent again the next time the app is opened here.
+    if (toSave) tell({ ids: toSave.split(" ") }).catch(() => {});
+  }, [toSave, tell]);
   return ended?.filter(({ id }) => !told.includes(id));
 }
 
 /** What is told, each with a title. Several matches of a tournament are one piece of news: they often end together. */
 export function endedNews(untold: readonly EndedFight[]): { id: string; title: string; lines: string[] }[] {
-  const matches = untold.filter((each) => each.about === "match" && each.tournament);
-  const alone = matches.length > 1 ? untold.filter((each) => !matches.includes(each)) : untold;
+  const matches = untold.filter((each): each is Extract<EndedFight, { about: "match" }> => each.about === "match" && each.tournament);
+  const alone = matches.length > 1 ? untold.filter((each) => each.about !== "match" || !matches.includes(each)) : untold;
   const news = alone.map((each) => ({ id: each.id, title: endedTitle(each), lines: endedWords(each) }));
-  return matches.length > 1 ? [{ id: matches[0].id, title: `${matches.length} of your tournament matches are over`, lines: matches.flatMap(endedWords) }, ...news] : news;
+  return matches.length > 1 ? [{ id: matches[0].id, title: `${matches.length} of your tournament matches are over`, lines: matches.map((each) => `${each.contest.opponent.displayName}: ${endedWords(each).join(" ")}`) }, ...news] : news;
 }
 
 /** Opens over any page, one box for everything that ended and the player has not been told about. */

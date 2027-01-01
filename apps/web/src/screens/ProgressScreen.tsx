@@ -31,8 +31,6 @@ export type ProgressTab = (typeof TABS)[number][0];
 
 const sum = (numbers: readonly number[]) => numbers.reduce((total, one) => total + one, 0);
 export const xpOf = ({ xp }: Week) => sum(Object.values(xp));
-/** Everything a player has logged since the start. */
-const allXp = ({ weeks }: PlayerProgress) => sum(weeks.map(xpOf));
 const allDays = ({ weeks }: PlayerProgress) => sum(weeks.map(({ days }) => days));
 
 const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -40,63 +38,55 @@ const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", 
 export const weekWords = (weeks: readonly string[], index: number) =>
   index === weeks.length - 1 ? "This week" : index === weeks.length - 2 ? "Last week" : `Week of ${date.format(Date.parse(`${weeks[index]}T00:00:00Z`))}`;
 
-/** The most weeks the chart has room for on a phone: one season. */
-const MOST_WEEKS = 13;
+/** Two rows of these fit on a phone, and a season is 13 weeks. */
+const MOST_WEEKS = 14;
 
-interface Layer {
-  id: string;
-  turn?: number;
-  name: string;
-  weeks: readonly Week[];
-}
-
-/** The XP of every week as columns, one on top of the other for more than one player. Pressing a week says what was in it. */
-function WeekChart({ weeks, layers }: { weeks: readonly string[]; layers: readonly Layer[] }) {
-  const last = weeks.length - 1;
-  const [chosen, choose] = useState(last);
+/** Every week as an orb of glass that fills with gold: full is the best week so far. Pressing one shows that week. */
+function WeekOrbs({ weeks, totals, chosen, onChoose }: { weeks: readonly string[]; totals: readonly number[]; chosen: number; onChoose: (week: number) => void }) {
   const first = Math.max(0, weeks.length - MOST_WEEKS);
-  const totals = weeks.map((_, index) => sum(layers.map((layer) => xpOf(layer.weeks[index]!))));
   const most = Math.max(1, ...totals.slice(first));
-  const room = Math.max(0, MOST_WEEKS - weeks.length);
   return (
-    <div className="anc-pg-weeks">
-      <p className="anc-pg-weeks__said" aria-live="polite">
-        <span>{weekWords(weeks, chosen)}</span> <b>{formatCount(totals[chosen]!)} XP</b>
-      </p>
-      <div className="anc-pg-weeks__bars" role="group" aria-label="XP of every week">
-        {weeks.slice(first).map((week, place) => {
-          const index = first + place;
-          return (
-            <button key={week} type="button" aria-pressed={index === chosen} aria-label={`${weekWords(weeks, index)}: ${formatCount(totals[index]!)} XP`} onClick={() => choose(index)}>
-              <span style={{ height: `${(totals[index]! / most) * 100}%` }}>
-                {layers.map(({ id, turn, weeks: own }) => {
-                  const xp = xpOf(own[index]!);
-                  return xp > 0 && <i key={id} data-turn={turn} style={{ flexGrow: xp }} />;
-                })}
-              </span>
-            </button>
-          );
-        })}
-        {/* The weeks of the season that are still to come. */}
-        {Array.from({ length: room }, (_, index) => (
-          <i key={index} className="anc-pg-weeks__ahead" aria-hidden="true" />
-        ))}
-      </div>
-      {layers.length > 1 && (
-        <ul className="anc-pg-weeks__who">
-          {layers.map(({ id, turn, name, weeks: own }) => (
-            <li key={id}>
-              <PlayerFace name={name} turn={turn ?? 0} />
-              <span>
-                <b>{formatCount(xpOf(own[chosen]!))}</b> <small>XP</small>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className="anc-pg-orbs" role="group" aria-label="Weeks">
+      {weeks.slice(first).map((week, place) => {
+        const index = first + place;
+        return (
+          <button key={week} type="button" className="anc-pg-orb" aria-pressed={index === chosen} aria-label={`${weekWords(weeks, index)}: ${formatCount(totals[index]!)} XP`} onClick={() => onChoose(index)}>
+            <span>
+              <i style={{ height: `${(totals[index]! / most) * 100}%` }} />
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
+
+/** What the chosen week was worth. */
+const WeekSaid = ({ weeks, totals, chosen }: { weeks: readonly string[]; totals: readonly number[]; chosen: number }) => (
+  <p className="anc-pg-said" aria-live="polite">
+    <span>{weekWords(weeks, chosen)}</span> <b>{formatCount(totals[chosen]!)} XP</b>
+  </p>
+);
+
+/** A flame for each day of the week, lit for a day with something logged. */
+const DayFlames = ({ days }: { days: number }) => (
+  <p className="anc-pg-flames">
+    <span className="anc-sr-only">{days} of 7 days</span>
+    {Array.from({ length: 7 }, (_, index) => (
+      <span key={index} data-lit={index < days || undefined} aria-hidden="true">
+        <CorePixelIcon name="flame" scale={2} />
+      </span>
+    ))}
+  </p>
+);
+
+/** The painting of a skill in its gold frame. */
+const SkillArt = ({ id, children }: { id: string; children?: ReactNode }) => (
+  <span className="anc-pg-art">
+    <SkillPicture id={id} />
+    {children}
+  </span>
+);
 
 /** One number on a plate, with its picture. */
 function Plate({ title, emblem, value, of }: { title: string; emblem: ReactNode; value: number; of?: number }) {
@@ -125,7 +115,9 @@ const PICTURES = {
 /** What one player has done: the way to the next thing that opens, the weeks, the six skills and the island. */
 export function MyProgress({ progress, road }: { progress: Progress; road?: ReactNode }) {
   const me = progress.players[0]!;
-  const thisWeek = me.weeks.at(-1)!;
+  const { weeks } = progress;
+  const [chosen, choose] = useState(weeks.length - 1);
+  const totals = me.weeks.map(xpOf);
   return (
     <>
       {road}
@@ -133,51 +125,29 @@ export function MyProgress({ progress, road }: { progress: Progress; road?: Reac
         <h2 className="anc-orn" id="anc-pg-weeks">
           Week by week
         </h2>
-        <WeekChart weeks={progress.weeks} layers={[{ id: me.id, name: me.name, weeks: me.weeks }]} />
-        <dl className="anc-pg-sums">
-          <div>
-            <dt>Active this week</dt>
-            <dd>
-              {thisWeek.days} <small>of 7 days</small>
-            </dd>
-          </div>
-          <div>
-            <dt>Active days in all</dt>
-            <dd>{formatCount(allDays(me))}</dd>
-          </div>
-          <div>
-            <dt>XP in all</dt>
-            <dd>{formatCount(allXp(me))}</dd>
-          </div>
-        </dl>
-      </section>
-      <section className="anc-pn anc-pg-panel" aria-labelledby="anc-pg-skills">
-        <h2 className="anc-orn" id="anc-pg-skills">
-          Real life
-        </h2>
-        <ul className="anc-pg-skills">
+        <WeekOrbs weeks={weeks} totals={totals} chosen={chosen} onChoose={choose} />
+        <div className="anc-pg-week">
+          <WeekSaid weeks={weeks} totals={totals} chosen={chosen} />
+          <DayFlames days={me.weeks[chosen]!.days} />
+        </div>
+        <ul className="anc-pg-shelf">
           {me.lifeSkills.map(({ id, level, xpIntoLevel, xpForNextLevel }) => {
             const full = xpForNextLevel === null ? 100 : Math.round((xpIntoLevel / xpForNextLevel) * 100);
-            const now = thisWeek.xp[id as LifeSkillId] ?? 0;
+            const earned = me.weeks[chosen]!.xp[id as LifeSkillId] ?? 0;
             return (
               <li key={id}>
-                <span className="anc-medal" aria-hidden="true">
-                  <span className="anc-medal__in">
-                    <SkillPicture id={id} />
-                  </span>
-                </span>
+                <SkillArt id={id}>
+                  <b>
+                    <span className="anc-sr-only">level </span>
+                    {level}
+                  </b>
+                </SkillArt>
                 <h3>{skillName(id)}</h3>
-                <b>
-                  <span className="anc-sr-only">level </span>
-                  {level}
-                </b>
                 <span className="anc-meter" aria-hidden="true">
                   <i style={{ width: `${full}%` }} />
                 </span>
-                <small>
-                  {xpForNextLevel === null ? "Highest level" : `${formatCount(xpForNextLevel - xpIntoLevel)} XP to ${level + 1}`}
-                  {now > 0 && <em>+{formatCount(now)} this week</em>}
-                </small>
+                <span className="anc-sr-only">{xpForNextLevel === null ? "Highest level" : `${formatCount(xpForNextLevel - xpIntoLevel)} XP to ${level + 1}`}</span>
+                <small data-none={earned === 0 || undefined}>+{formatCount(earned)} XP</small>
               </li>
             );
           })}
@@ -199,126 +169,112 @@ export function MyProgress({ progress, road }: { progress: Progress; road?: Reac
   );
 }
 
-interface Row {
+interface Column {
   title: string;
-  emblem: ReactNode;
+  art: ReactNode;
   of: (player: PlayerProgress) => number;
 }
 
-/** One number for each player, side by side. The highest shines, and nobody is ranked. */
-function Rows({ title, rows, players }: { title: string; rows: readonly Row[]; players: readonly PlayerProgress[] }) {
+/** The pictures on a shelf, and under each one everybody's number. The highest is on a gold coin, and nobody is ranked. */
+function Shelf({ title, columns, players }: { title: string; columns: readonly Column[]; players: readonly PlayerProgress[] }) {
   return (
-    <tbody>
-      <tr className="anc-pg-table__part">
-        <th colSpan={players.length + 1} scope="colgroup">
-          {title}
-        </th>
-      </tr>
-      {rows.map((row) => {
-        const values = players.map(row.of);
-        const most = Math.max(...values);
-        const equal = values.every((value) => value === most);
-        return (
-          <tr key={row.title}>
-            <th scope="row">
-              <span className="anc-medal" aria-hidden="true">
-                <span className="anc-medal__in">{row.emblem}</span>
-              </span>
-              <span>{row.title}</span>
-            </th>
-            {values.map((value, index) => (
-              <td key={players[index]!.id} data-most={(value === most && !equal) || undefined}>
-                {formatCount(value)}
-              </td>
+    <section className="anc-pn anc-pg-panel" aria-label={title}>
+      <h2 className="anc-orn">{title}</h2>
+      <table className="anc-pg-table">
+        <thead>
+          <tr>
+            <td />
+            {columns.map((column) => (
+              <th key={column.title} scope="col">
+                {column.art}
+                <span>{column.title}</span>
+              </th>
             ))}
           </tr>
-        );
-      })}
-    </tbody>
+        </thead>
+        <tbody>
+          {players.map((player, turn) => (
+            <tr key={player.id}>
+              <th scope="row">
+                <span>
+                  <PlayerFace name={player.name} turn={turn} />
+                  <span>{player.you ? "You" : player.name}</span>
+                </span>
+              </th>
+              {columns.map((column) => {
+                const values = players.map(column.of);
+                const value = values[turn]!;
+                const most = Math.max(...values);
+                return (
+                  <td key={column.title} data-most={(value === most && values.some((other) => other !== most)) || undefined}>
+                    <span>{formatCount(value)}</span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 
-/** Everybody together and side by side. A player's plate opens their skill tree. */
+const Emblem = ({ children }: { children: ReactNode }) => (
+  <span className="anc-medal anc-rec__emblem" aria-hidden="true">
+    <span className="anc-medal__in">{children}</span>
+  </span>
+);
+
+/** Everybody together and side by side. A player's line opens their skill tree. */
 export function FamilyProgress({ progress, onVisit }: { progress: Progress; onVisit: (playerId: string) => void }) {
   const { players, weeks } = progress;
-  const all = (of: (player: PlayerProgress) => number) => formatCount(sum(players.map(of)));
-  const skillRow = (id: LifeSkillId): Row => ({ title: skillName(id), emblem: <SkillPicture id={id} />, of: ({ lifeSkills }) => lifeSkills.find((skill) => skill.id === id)?.level ?? 1 });
+  const [chosen, choose] = useState(weeks.length - 1);
+  const totals = weeks.map((_, index) => sum(players.map((player) => xpOf(player.weeks[index]!))));
+  const ofWeek = players.map((player) => xpOf(player.weeks[chosen]!));
+  const most = Math.max(...ofWeek);
   return (
     <>
-      <ul className="anc-pg-people">
-        {players.map(({ id, name, you, total }, turn) => (
-          <li key={id}>
-            <button type="button" className="anc-pn" aria-label={`${you ? "Your" : `${name}'s`} skill tree`} onClick={() => onVisit(id)}>
-              <PlayerFace name={name} turn={turn} />
-              <span>
-                <b>{you ? "You" : name}</b>
-                <small>Total level {formatCount(total)}</small>
-              </span>
-              <span className="anc-pg-people__go" aria-hidden="true">
-                Skill tree <Chevron to="right" />
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
       <section className="anc-pn anc-pg-panel" aria-labelledby="anc-pg-together">
         <h2 className="anc-orn" id="anc-pg-together">
           Together
         </h2>
-        <WeekChart weeks={weeks} layers={players.map(({ id, name, weeks: own }, turn) => ({ id, name, turn, weeks: own }))} />
-        <dl className="anc-pg-sums">
-          <div>
-            <dt>Levels</dt>
-            <dd>{all(({ total }) => total)}</dd>
-          </div>
-          <div>
-            <dt>Active days</dt>
-            <dd>{all(allDays)}</dd>
-          </div>
-          <div>
-            <dt>Creatures</dt>
-            <dd>{all(({ caught, bred }) => caught + bred)}</dd>
-          </div>
-        </dl>
-      </section>
-      <section className="anc-pn anc-pg-panel" aria-labelledby="anc-pg-beside">
-        <h2 className="anc-orn" id="anc-pg-beside">
-          Side by side
-        </h2>
-        <table className="anc-pg-table">
-          <thead>
-            <tr>
-              <td />
-              {players.map(({ id, name, you }, turn) => (
-                <th key={id} scope="col">
+        <WeekOrbs weeks={weeks} totals={totals} chosen={chosen} onChoose={choose} />
+        <WeekSaid weeks={weeks} totals={totals} chosen={chosen} />
+        <ul className="anc-pg-people">
+          {players.map(({ id, name, you, total }, turn) => (
+            <li key={id}>
+              <button type="button" aria-label={`${you ? "Your" : `${name}'s`} skill tree`} onClick={() => onVisit(id)}>
+                <span className="anc-pg-people__face">
                   <PlayerFace name={name} turn={turn} />
-                  <span>{you ? "You" : name}</span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <Rows title="Levels" players={players} rows={players[0]!.lifeSkills.map(({ id }) => skillRow(id))} />
-          <Rows
-            title="Real life"
-            players={players}
-            rows={[
-              { title: "XP this week", emblem: <CorePixelIcon name="xp" scale={2} />, of: (player) => xpOf(player.weeks.at(-1)!) },
-              { title: "Active days", emblem: <CorePixelIcon name="flame" scale={2} />, of: allDays },
-            ]}
-          />
-          <Rows
-            title="On the island"
-            players={players}
-            rows={[
-              { title: "Skills found", emblem: PICTURES.skills, of: ({ skills }) => skills },
-              { title: "Maps seen", emblem: PICTURES.maps, of: ({ maps }) => maps },
-              { title: "Caught", emblem: PICTURES.caught, of: ({ caught }) => caught },
-              { title: "Hatched", emblem: PICTURES.bred, of: ({ bred }) => bred },
-              { title: "PvP wins", emblem: PICTURES.wins, of: ({ wins }) => wins },
-            ]}
-          />
-        </table>
+                  {most > 0 && ofWeek[turn] === most && <PixelIcon name="crown" scale={2} />}
+                </span>
+                <b>{you ? "You" : name}</b>
+                <small>Level {formatCount(total)}</small>
+                <span className="anc-pg-people__xp">
+                  {formatCount(ofWeek[turn]!)} <small>XP</small>
+                </span>
+                <span className="anc-meter" aria-hidden="true">
+                  <i style={{ width: `${Math.round((ofWeek[turn]! / Math.max(1, most)) * 100)}%` }} />
+                </span>
+                <Chevron to="right" />
+              </button>
+            </li>
+          ))}
+        </ul>
       </section>
+      <Shelf title="Levels" players={players} columns={players[0]!.lifeSkills.map(({ id }) => ({ title: skillName(id), art: <SkillArt id={id} />, of: ({ lifeSkills }) => lifeSkills.find((skill) => skill.id === id)?.level ?? 1 }))} />
+      <Shelf
+        title="On the island"
+        players={players}
+        columns={[
+          { title: "Active days", art: <Emblem><CorePixelIcon name="flame" scale={3} /></Emblem>, of: allDays },
+          { title: "Skills found", art: <Emblem>{PICTURES.skills}</Emblem>, of: ({ skills }) => skills },
+          { title: "Maps seen", art: <Emblem>{PICTURES.maps}</Emblem>, of: ({ maps }) => maps },
+          { title: "Caught", art: <Emblem>{PICTURES.caught}</Emblem>, of: ({ caught }) => caught },
+          { title: "Hatched", art: <Emblem>{PICTURES.bred}</Emblem>, of: ({ bred }) => bred },
+          { title: "PvP wins", art: <Emblem>{PICTURES.wins}</Emblem>, of: ({ wins }) => wins },
+        ]}
+      />
     </>
   );
 }

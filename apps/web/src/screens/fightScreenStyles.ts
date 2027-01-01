@@ -38,8 +38,6 @@ export const fightScreenCss = `
 .anc-b-order__round span { white-space: pre; }
 [data-sudden] .anc-b-order__round { color: #FFF3E4; background: linear-gradient(#FF7A5C, #B3241A); }
 /* where the next round starts: a line with its number, in front of its first turn */
-.anc-b-order li[data-round] { position: relative; margin-left: 34px; }
-.anc-b-order li[data-round]::before { content: attr(data-round); position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); display: grid; place-items: center; min-width: 26px; height: 36px; border: solid var(--anc-color-gold-bright); border-width: 0 2px; color: #FFE9B0; font: 800 0.95rem/1 var(--anc-font-heading); text-shadow: 0 1px 3px #000, 0 0 4px #000; }
 .anc-b-sudden { position: absolute; z-index: 23; left: 50%; top: 78px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; margin: 0; padding: 2px 15px; border-radius: 99px; color: #F6E7C1; background: rgba(27, 16, 11, 0.86); box-shadow: 0 0 0 2px #7A4F24; font: 700 0.95rem/1.4 var(--anc-font-body); white-space: nowrap; pointer-events: none; }
 .anc-b-sudden > span { display: flex; gap: 4px; }
 /* while a move of the other side is announced, its sign has this place */
@@ -337,10 +335,7 @@ export const fightScreenCss = `
   .anc-b-order__round { height: 34px; padding: 0 10px; font-size: 1rem; }
   .anc-b-order__round span { display: none; }
   .anc-b-order__round::before { content: "R"; margin-right: -4px; }
-  .anc-b-order li[data-round] { margin-left: 24px; }
-  .anc-b-order li[data-round]::before { right: calc(100% + 6px); min-width: 20px; height: 26px; font-size: 0.85rem; }
   .anc-b-sudden { padding: 3px 11px; font-size: 0.85rem; }
-  .anc-b-sudden[data-far] { display: none; }
   .anc-b-sudden i { width: 7px; height: 7px; }
   .anc-b-roundsign { font-size: 2.4rem; }
   .anc-b-order li:nth-child(n + 5) { display: none; }

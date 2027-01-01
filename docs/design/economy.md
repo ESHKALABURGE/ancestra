@@ -22,7 +22,7 @@ Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`. Calibra
 
 | Action / Setting | `content/economy.json` Key | Season 1 Value (`×5`) | Share of `500` Benchmark / Trade-off Rationale |
 | :--- | :--- | :---: | :--- |
-| **Daily earning cap / Reset / Welcome** | `energyScale.*` | `null` / `0` / `0` | Uncapped (`D-59`); resets to `0` daily, no welcome gift (`D-09`). What a day pays differs per skill and per task (section 3), and doing several skills pays the most. |
+| **Daily earning cap / Reset / Welcome** | `energyScale.*` | `null` / `0` / `0` | Uncapped (`D-59`); lasts until the end of the next day, no welcome gift (`D-09`). What a day pays differs per skill and per task (section 3), and doing several skills pays the most. |
 | **Walk 1 tile** | `energyCosts.walkStep` | **`1` Energy** | `1` move = `1` Energy (`0` quiet steps → `10` Energy/fight on Open ground/Shallow water 10%, `5` Energy/fight in Wild growth 20%). |
 | **Run away (flee)** | `energyCosts.runAway` | **`2` Energy** | Exact `2×` move cost (`D-67`, Round `#359`). |
 | **Wild PvE battle** | `energyCosts.wildBattle` | **`0` Energy** | FREE beyond the steps that started it (`D-44`). |
@@ -32,7 +32,7 @@ Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`. Calibra
 | **Breeding (1 egg)** | `energyCosts.breedingEgg` | **`50` Energy** | **`5` open-ground fights** or **`10` wild-growth fights** (about `6` when travelling around) — fixes Round `#359`'s lopsided 10+-fight egg price so breeding vs. fighting/catching is a real choice. All 5 nests = `250` (`50%` of `500`). |
 | **Boss attempt (win or lose)** | `energyCosts.bossAttempt` | **`75` Energy** | Unlimited paid tries before first win, `1/day` after first win (settled in Justin's 2026-12-28 boss daily-limit decision). From Start to Boss map (`0,1/0,1`, main entrance `(7,7)` to boss tile `(7,5)` = `2` steps): 3 pre-kill tries = `20` travel + `225` entry (`3 x 75`) + `6` minimum approach steps (`3 x 2`) = **`251` Energy** (up to `265` on side-entrance loss wake-ups; ~70% win odds at 1-in-3), about half of the `500` benchmark. Post-kill `1/day` visit = `20` travel + `2` approach steps + `75` entry = **`97` Energy** (`~19%` of `500`). |
 | **PvP wager caps (`#62`)** | `pvpWagerCapPerMatch` / `pvpWagerCapPerDay` | **`100` / `250`** | `20%` per match (2 eggs at stake) / `50%` per day of `500` benchmark — fun stakes while capping daily energy funneling (`D-35`). |
-| **Total-Level unlocks** | `totalLevelUnlocks.*` | **`40` / `60` / `100`** | Synced with `#36` (`PR #253`): Region 2 open Day 1; Breeding `40`, Rare Wilds `60`, Region 3 `100` + Boss win. |
+| **Total-Level unlocks** | `totalLevelUnlocks.*` | **`25` / `35`, `50` / `60` / `65` / `70`** | Region 2 is open on day 1. Breeding `25`, rare wild creatures of region 2 `35` and `50`, region 3 `60` and a win over the boss, the awakened boss `65`, the last rare creatures `70`. |
 
 ### 1.2 What a day's energy buys (`#137`)
 
@@ -475,7 +475,7 @@ The computer played 250 to 310 seasons for each number below, with the real task
 | Cooking | 9 / 7 / 5 | 15 / 12 / 9 | 23 / 20 / 15 | 30 / 25 / 19 | 36 / 31 / 24 | 44 / 38 / 30 | 22 / 28 / 43 |
 | Strength | 8 / 7 / 6 | 14 / 11 / 9 | 22 / 18 / 14 | 28 / 23 / 18 | 35 / 28 / 22 | 43 / 35 / 28 | 23 / 33 / 48 |
 
-**The day something opens** (section 4). In brackets: somebody who always does the biggest open task. Two skills are Running and Survival, the third is Strength, and the fourth Cooking.
+**The day something opened with the levels before Season 1** (section 4). In brackets: somebody who always does the biggest open task. Two skills are Running and Survival, the third is Strength, and the fourth Cooking.
 
 | Player | Breeding (40) | Rare creatures (60) | Region 3 (100, and the boss) |
 | :--- | :---: | :---: | :---: |
@@ -489,6 +489,17 @@ The computer played 250 to 310 seasons for each number below, with the real task
 | 2 skills at 80% | 35 (28) | 65 (52) | after 90 |
 | 1 skill, average weeks | 58 (47) | after 90 (83) | after 90 |
 | 1 skill at 80% | 86 (65) | after 90 | after 90 |
+
+**With the levels of Season 1,** from one run each of 13 weeks ticked through the real server (`WEEKS=13 npx vitest run convex/seasonPlaythrough.test.ts -t "weeks of real life"`). On its days a skill is ticked as far as it goes, so a real player is a little slower. Energy is the average of all days.
+
+| Player | 25 | 35 | 50 | 60 | 65 | 70 | Level after 91 days | Energy a day |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 6 skills, every planned day | 3 | 4 | 6 | 6 | 7 | 8 | 321 | 627 |
+| 3 skills, 4 days in 5 | 5 | 8 | 17 | 25 | 29 | 31 | 140 | 263 |
+| 2 skills, 4 days in 5 | 11 | 27 | 36 | 47 | 50 | 55 | 100 | 205 |
+| 2 skills, 3 days in 5 | 20 | 28 | 45 | 62 | 69 | 76 | 77 | 157 |
+| Only Survival, every day | 19 | 33 | 81 | never | never | never | 52 | 182 |
+| Only Strength, 4 days in 5 | 40 | 75 | never | never | never | never | 42 | 46 |
 
 - **A second skill matters most.** It opens breeding in less than half the time, because the first levels of any skill are quick.
 - **Missing days costs more than before,** because the weekly goals pay so much. Three skills open region 3 around day 53 in average weeks, but around day 77 when one day in five is missed. Somebody who moves a missed run to the next day loses less than this.

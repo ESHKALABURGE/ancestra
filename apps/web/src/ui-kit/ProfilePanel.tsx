@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { cx } from "./cx";
 import { formatLevel, type SkillLevelsView } from "./SkillLevels";
-import { MISSING_VALUE, formatCount, initialOf } from "./StatusBar";
+import { FaceOf } from "./faces";
+import { MISSING_VALUE, formatCount } from "./StatusBar";
 
 /**
  * A player's disputed percentage, exactly as the server counted it (docs/design/honesty.md §2, D-12).
@@ -81,16 +82,18 @@ export function disputedSentence(disputed: DisputedView | null | undefined): str
   return `${formatCount(count)} of ${taskWords(counted)} ticked in ${windowWords(windowDays)} ${count === 1 ? "is" : "are"} disputed.`;
 }
 
-/** The cosmetic disputed percentage (D-12): what it counts, and a reminder that it changes nothing. */
+/** The cosmetic disputed percentage (D-12) as a sentence, for a screen reader. The number itself is among the facts. */
 function DisputedNote({ disputed }: { disputed: DisputedView | null | undefined }) {
   return (
-    <p className="anc-disputed" aria-busy={disputed === undefined || undefined}>
+    <p className="anc-sr-only" aria-busy={disputed === undefined || undefined}>
       {disputedSentence(disputed) ?? "Disputed percentage loading"} It is only for show and never changes XP or energy.
     </p>
   );
 }
 
 export interface ProfilePanelProps {
+  /** The round picture at the top, when it can be pressed. Otherwise it is only shown. */
+  avatar?: ReactNode;
   /** Server data. `undefined` while loading (what a live query returns before data arrives). */
   profile: ProfileView | undefined;
   /** The picture of a skill. */
@@ -104,24 +107,26 @@ export interface ProfilePanelProps {
  * The profile on one sheet (docs/design/screens.md §4, screen 11): the name and the total level, what was won, lost and
  * disputed, and every skill. Display only. What the server does not send is left out.
  */
-export function ProfilePanel({ profile, picture, children, className }: ProfilePanelProps) {
+export function ProfilePanel({ profile, picture, avatar, children, className }: ProfilePanelProps) {
   const name = profile?.displayName.trim() || undefined;
   const total = profile?.levels.totalLevel;
   const disputed = profile?.disputed;
   const hasPercent = formatDisputedPercent(disputed?.percent) !== MISSING_VALUE;
   const facts = (
     [
-      ["Matches won", profile?.wins],
-      ["Matches lost", profile?.losses],
+      ["Won", profile?.wins],
+      ["Lost", profile?.losses],
       ["Caught", profile?.captures],
     ] as const
   ).filter(([, count]) => count !== undefined);
   return (
     <section className={cx("anc-pn anc-profile", className)} aria-label="Profile" aria-busy={profile === undefined || undefined}>
       <header className="anc-profile__head">
-        <span className="anc-profile__avatar" aria-hidden="true">
-          {initialOf(name)}
-        </span>
+        {avatar ?? (
+          <span className="anc-profile__avatar" aria-hidden="true">
+            <FaceOf name={name} />
+          </span>
+        )}
         {/* h2: the app frame already renders the page's h1 ("Profile"). */}
         <h2 className="anc-profile__name">{profile === undefined ? "Loading profile…" : (name ?? "Unnamed player")}</h2>
         {total !== undefined && Number.isFinite(total) && (
@@ -142,9 +147,6 @@ export function ProfilePanel({ profile, picture, children, className }: ProfileP
               <span className="anc-profile__skill-name">{skill}</span>
               <span className="anc-sr-only">
                 Level {formatLevel(level)}. {xpForNextLevel === null ? "Max level reached" : `${formatCount(xpIntoLevel)} / ${formatCount(xpForNextLevel)} XP`}
-              </span>
-              <span className="anc-meter" aria-hidden="true">
-                <i style={{ width: `${xpForNextLevel === null ? 100 : Math.round(Math.min(1, Math.max(0, xpIntoLevel / xpForNextLevel)) * 100)}%` }} />
               </span>
             </li>
           ))}

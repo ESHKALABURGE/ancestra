@@ -122,7 +122,7 @@ export const teamScreenCss = `
 .anc-teamsheet__info { position: relative; flex: none; width: 34px; height: 34px; font: 800 1.12rem/1 var(--anc-font-body); }
 /* The round "i" looks small, but a finger has the full 44px. */
 .anc-teamsheet__info::after, .anc-coll__info::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
-.anc-slots { display: flex; justify-content: space-between; padding: 0 28px 0 38px; }
+.anc-slots { display: flex; justify-content: center; gap: clamp(20px, 3.4vw, 56px); padding: 0 28px 0 38px; }
 .anc-teamsheet .anc-slot:is(:hover, :focus-visible) { position: relative; z-index: 60; }
 .anc-slot:first-child .anc-tip { margin-left: -100px; }
 .anc-slot:last-child .anc-tip { margin-left: -230px; }

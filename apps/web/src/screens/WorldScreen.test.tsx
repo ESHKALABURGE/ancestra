@@ -173,29 +173,27 @@ test("a region the player closed to themself says until when, and what it needs 
   const region = { id: "made-up", label: "Made-up Region", cell: at, open: false, gate: { level: 10, bossBeaten: true }, maps };
   const until = Date.parse("2026-12-29T12:00:00+08:00");
   serverSays({ here: here(false), fight: null, world: { at: { region: at, map: at }, regions: [{ ...region, closedUntil: until }] } });
-  expect(words({ initialOverlay: "atlas" })).toContain(
-    `Closed to you until ${when.format(until)}, because you removed a task while you were here.`,
-  );
+  expect(words({ initialOverlay: "atlas" })).toContain(`Closed to you until ${when.format(until)}.`);
   expect(words({ initialOverlay: "atlas" })).toContain("After that it opens at total level 10.");
   serverSays({ here: here(false), fight: null, world: { at: { region: at, map: at }, regions: [{ ...region, closedUntil: null }] } });
   expect(words({ initialOverlay: "atlas" })).toContain("Opens at total level 10.");
   expect(words({ initialOverlay: "atlas" })).not.toContain("Closed to you");
 });
 
-test("a fight that cannot be fought as a real battle yet keeps the old card, on the map, as it was", () => {
+test("a fight with nothing to fight can only be left, on the map", () => {
   serverSays({ here: here(true), fight: notStarted(false) });
   const text = words();
-  expect(text).toContain("A wild creature appears! Battles are not built yet, so for now fighting always wins. Fight Run away");
+  expect(text).toContain("A wild creature appears! Run away");
   expect(text).toContain("Made-up Region");
   expect(renderToStaticMarkup(<WorldScreen />)).toContain('aria-label="Walk"');
   expect(text).not.toContain("Wild creatures!");
 });
 
-test("a fight that can really be fought takes the map's place, and the old card is gone", () => {
+test("a fight that can really be fought takes the map's place", () => {
   serverSays({ here: here(true), fight: notStarted(true) });
   const text = words();
   expect(text).toContain("Wild creatures! Fight Run away");
-  expect(text).not.toContain("fighting always wins");
+  expect(text).not.toContain("A wild creature appears!");
   expect(text).not.toContain("Made-up Region");
 });
 
@@ -245,7 +243,7 @@ test("opening the world screen in the middle of a fight shows the fight where it
   expect(text).toContain("Alder's turn Choose a move.");
   expect(text).toContain("Turn order Your Alder 1 Moving now Wild Cedar 1");
   expect(text).toContain("Wild Cedar 1 Health 90 / 100");
-  expect(text).not.toContain("fighting always wins");
+  expect(text).not.toContain("A wild creature appears!");
   expect(text).not.toContain("Made-up Region");
 });
 
@@ -267,13 +265,13 @@ test("a boss on offer says its price before anything starts, and the player can 
 
 test("a player who cannot pay for the boss is told so, and cannot press Fight", () => {
   serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: false } }, fight: null });
-  expect(words()).toContain("It costs 7 energy. You do not have that much yet.");
+  expect(words()).toContain("It costs 7 energy. You do not have that much.");
   expect(fightButton()).toContain("disabled");
 });
 
 test("a boss the player has already fought today says when it opens again, and Fight cannot be pressed", () => {
   serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: true, opensAgainAt: "03:00" } }, fight: null });
-  expect(words()).toContain("You can again from 03:00.");
+  expect(words()).toContain("Again from 03:00.");
   expect(fightButton()).toContain("disabled");
 });
 
@@ -302,7 +300,7 @@ test("the map marks the main entrance and the side ones, and explains them in Te
 
   const keyText = words({ initialOverlay: "key" });
   expect(keyText).toContain("Side entrance");
-  expect(keyText).toContain("If you lose a fight, you wake up at an entrance.");
+  expect(keyText).toContain("Arrows or WASD to walk, M for the map, K for this.");
 });
 
 /** Collects every interactive button handler in a React element tree by its accessible label. */
@@ -371,7 +369,6 @@ test("clicking Map or pressing M opens and closes the floating Island Atlas over
       message: null,
       overlay,
       onMove: () => {},
-      onFight: () => {},
       onRunAway: () => {},
       onBossFight: () => {},
       onToggleOverlay: (target) => {
@@ -435,7 +432,6 @@ test("clicking Terrain Key or pressing K toggles the floating Terrain Key popove
       message: null,
       overlay,
       onMove: () => {},
-      onFight: () => {},
       onRunAway: () => {},
       onBossFight: () => {},
       onToggleOverlay: (target) => {
@@ -890,7 +886,6 @@ test("connected autotiling renders all 3 launch biomes with zero em dashes and c
     message: null,
     overlay: "none",
     onMove: (dir) => moved.push(dir),
-    onFight: () => {},
     onRunAway: () => {},
     onBossFight: () => {},
     onToggleOverlay: () => {},

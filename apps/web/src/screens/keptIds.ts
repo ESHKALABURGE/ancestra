@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-// Which endings this browser has already shown, so that each is told once. Only what is on the screen depends on
-// it: how a fight ended, and everything it gave or cost, is saved on the server (CLAUDE.md, technical rules).
+// Which endings this browser has already shown. The server remembers them for every other browser
+// (convex/toldEndings.ts). Only what is on the screen depends on it: how a fight ended, and everything it gave or cost, is saved on the server (CLAUDE.md, technical rules).
 
 /** The server offers only the newest few endings, so only the newest ids are worth keeping. */
 const KEEP = 50;

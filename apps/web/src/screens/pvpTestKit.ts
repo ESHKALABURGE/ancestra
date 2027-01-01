@@ -133,6 +133,7 @@ export const draftGoing = (details: Partial<DraftBegun> = {}): DraftBegun => ({
   pickSeconds: 60,
   yourPicks: [],
   theirPicks: [draftCreature("b1", "Birch")],
+  theirPool: [],
   canPick: [draftCreature("a1", "Alder"), draftCreature("a2", "Cedar", { arms: { ex: true } })],
   locked: [],
   forfeit: null,

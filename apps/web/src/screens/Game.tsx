@@ -12,6 +12,7 @@ import {
   CreatureSprite,
   DEFAULT_CLASS_PARTS,
   DEFAULT_DESTINATION,
+  FacesProvider,
   HOME_DESTINATION,
   Loading,
   NotificationsDrawer,
@@ -184,7 +185,7 @@ export function GameShellView({
     </NotificationsScreen>
   ) : (
     <section className="anc-pn anc-note">
-      <p>This screen is not built yet.</p>
+      <p>There is nothing here.</p>
       <Button variant="primary" onClick={() => onNavigate(DEFAULT_DESTINATION)}>
         Return to Tasks
       </Button>
@@ -197,7 +198,7 @@ export function GameShellView({
       onNavigate={onNavigate}
       onOpenNotifications={onOpenNotifications}
       notificationsOpen={notificationsOpen}
-      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : screen === PROGRESS ? <span className="anc-pg-title">Progress</span> : undefined}
+      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : screen === PROGRESS ? <span className="anc-pg-title">Progress</span> : screen === "notifications" ? <span className="anc-pg-title">Notifications</span> : undefined}
       fullBleed={screen === "world" || screen === HOME_DESTINATION}
       place={place}
       status={{
@@ -244,6 +245,7 @@ export function Game({
     setScreen(before);
   });
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
+  const faces = useQuery(api.faces.all, isAuthenticated && Boolean(me) ? {} : "skip");
   const objections = useQuery(api.objections.forMe, isAuthenticated && Boolean(me) ? {} : "skip");
   const challenges = useQuery(api.challenges.mine, isAuthenticated && Boolean(me) ? {} : "skip");
   const readIds = readNotifications.useIds();
@@ -380,7 +382,7 @@ export function Game({
   };
 
   return (
-    <>
+    <FacesProvider people={faces}>
       <GameShellView
         screen={screen}
         cameFrom={cameFrom}
@@ -409,6 +411,6 @@ export function Game({
           onOpen={(news) => (news.length === 1 ? handleSelectNotification(news[0]!) : handleNavigate("notifications"))}
         />
       } />
-    </>
+    </FacesProvider>
   );
 }

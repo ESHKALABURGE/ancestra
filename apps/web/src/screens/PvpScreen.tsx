@@ -1,4 +1,4 @@
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useLayoutEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Loading } from "../ui-kit";
@@ -16,9 +16,8 @@ import { useClock } from "./useSending";
 //
 // It is one place that shows whichever step the player is at: the lobby, the draft, or the match. Which one is
 // decided only from the server's answers, so opening the app in the middle of a draft or a match shows it where
-// it is. The one thing remembered in the browser is which finished results the player has seen here and closed with
-// "Back to the lobby" (keptIds.ts), because the server goes on answering with a player's last draft or match after
-// it has ended. A closed one stays closed when the app is opened again.
+// it is. The server goes on answering with a player's last draft or match after it has ended, so what they have seen the
+// end of is remembered (convex/toldEndings.ts): it stays on the page until they close or leave it, and never comes back.
 //
 // Not done here: docs/design/screens.md asks for the navigation to hide during a draft or a match (Focus Mode).
 // That belongs to the app frame, which is not this card's to change.
@@ -64,19 +63,27 @@ export function PvpScreen({ startOn = "challenges" }: { startOn?: PvpPage }) {
   const challenges = useQuery(api.challenges.mine);
   const draft = useQuery(api.draft.mine);
   const match = useQuery(api.matches.view, {});
-  const closed = closedEndings.useIds();
+  const closedHere = closedEndings.useIds();
+  // What they had seen before they came to this page. What ends, or is seen first, while they are here stays until they go.
+  const told = useQuery(api.toldEndings.mine);
+  const [toldBefore, setToldBefore] = useState<readonly string[] | null>(null);
+  if (toldBefore === null && told !== undefined) setToldBefore(told ?? []);
+  const closed = [...closedHere, ...(toldBefore ?? [])];
+  const tell = useMutation(api.toldEndings.add);
   const [page, setPage] = useState<PvpPage>(startOn);
   // Whose record was open last, and whether their skill map is open over it.
   const [lookedAt, setLookedAt] = useState<string | null>(null);
   const [onMap, setOnMap] = useState(false);
   const now = useClock();
 
-  const at = pvpStep({ challenges, draft, match }, closed);
+  const at: PvpStep = toldBefore === null ? { step: "loading" } : pvpStep({ challenges, draft, match }, closed);
   const shown = "closes" in at ? at.closes : null;
   // The player is looking at how it ended, so it is not told again (EndedFights.tsx).
   useLayoutEffect(() => {
-    if (shown) watchedEndings.add(shown);
-  }, [shown]);
+    if (!shown) return;
+    watchedEndings.add(shown);
+    tell({ ids: [shown] }).catch(() => {});
+  }, [shown, tell]);
   // After a match of the tournament the next one is what the player looks for, however they came to this one.
   const tournament = useQuery(api.tournaments.current, shown ? {} : "skip");
   const ofTournament = shown !== null && Boolean(tournament?.fixtures.some(({ draftId, matchId }) => draftId === shown || matchId === shown));
