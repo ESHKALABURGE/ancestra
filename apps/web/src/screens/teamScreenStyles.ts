@@ -27,7 +27,7 @@ export const teamScreenCss = `
 .anc-skillpage__words > .anc-facts + p { font-size: 1.25rem; font-weight: 700; }
 .anc-skillpage__story { margin-top: auto; }
 .anc-ex { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.anc-skillpage__row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 118px); justify-content: center; gap: 22px; padding-top: 6px; }
+.anc-skillpage__row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 118px); justify-content: center; gap: 22px; padding-top: 6px; }
 .anc-skillpage__art .anc-mana { --anc-mana: 60px; }
 .anc-skillpage__row .anc-mini img { height: 84px; aspect-ratio: auto; }
 
@@ -54,6 +54,8 @@ export const teamScreenCss = `
 .anc-square__many { position: absolute; z-index: 3; left: 4px; bottom: 4px; padding: 0 6px; border-radius: 99px; background: rgba(28, 13, 9, 0.88); color: #FFE9B0; font: 800 0.75rem/1.5 var(--anc-font-body); }
 .anc-coll__count { margin-left: auto; font-size: 1.12rem; font-weight: 800; white-space: nowrap; }
 .anc-five { display: grid; grid-template-columns: repeat(5, calc(var(--anc-face) * 1px)); grid-auto-rows: calc(var(--anc-face) * 1px); gap: 10px; }
+/* Four skills across, as wide as five creatures are. */
+.anc-five.anc-five--skills { --anc-side: calc(var(--anc-face) * 1.25px + 2.5px); grid-template-columns: repeat(4, var(--anc-side)); grid-auto-rows: var(--anc-side); }
 .anc-five .anc-face--none { background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px var(--anc-hollow); opacity: 0.75; }
 .anc-facebtn--locked .anc-face__fig { filter: grayscale(1); opacity: 0.55; }
 .anc-square[aria-pressed="true"], .anc-coll .anc-facebtn[aria-pressed="true"] .anc-face { box-shadow: 0 0 0 4px #FFD35A, 0 0 18px #FFAB2E; }
@@ -153,7 +155,7 @@ export const teamScreenCss = `
   .anc-stats dd[data-long] { font-size: 0.88rem; line-height: 1.66; }
   .anc-stats dt { grid-column: 1 / -1; font-size: 0.88rem; line-height: 1.25; }
   .anc-teamsheet header > p { grid-column: 1 / -1; }
-  .anc-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; overflow: visible; padding: 18px 2px 0 4px; }
+  .anc-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; overflow: visible; padding: 18px 2px 0 4px; }
   .anc-slot { width: auto; height: auto; }
   .anc-strip { display: grid; grid-template-columns: minmax(0, 1fr) 22px; align-items: center; gap: 8px; width: 100%; height: 78px; margin-top: 12px; padding: 0 12px 0 14px; border-radius: 16px; background: var(--anc-field-soft); box-shadow: inset 0 0 0 1.5px var(--anc-line); font-size: 0.94rem; line-height: 1.25; text-align: left; }
   .anc-strip > span { display: -webkit-box; max-height: 4.9em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
@@ -164,7 +166,7 @@ export const teamScreenCss = `
   .anc-details .anc-nameform { gap: 8px; }
   .anc-details .anc-nameform .anc-button { padding-inline: 14px; }
   .anc-skillpage { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px 16px 14px; }
-  .anc-skillpage__row { order: -1; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 6px 46px 0 4px; }
+  .anc-skillpage__row { order: -1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 6px 46px 0 4px; }
   .anc-skillpage__row .anc-mini { padding: 3px; }
   .anc-skillpage__row .anc-mini img { height: auto; aspect-ratio: 1; }
   /* Here they only are pictures to press: the one that is open says it all. */

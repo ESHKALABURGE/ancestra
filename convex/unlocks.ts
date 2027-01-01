@@ -8,10 +8,10 @@ import { TOTAL_LEVEL_UNLOCKS } from "./economy";
 import { encounterTables, skillById } from "./theWorld";
 import { findPlayer } from "./session";
 
-const { breeding, firstLockedRegion, rareSkillSteps } = TOTAL_LEVEL_UNLOCKS;
+const { breeding, firstLockedRegion, awakenedBoss, rareSkillSteps } = TOTAL_LEVEL_UNLOCKS;
 const [firstRares, secondRares] = rareSkillSteps["region-2"];
 // The first ones of the locked region open together with the region itself.
-const [, deepRares, lastRares] = rareSkillSteps["locked-region"];
+const [, lastRares] = rareSkillSteps["locked-region"];
 
 /** Everything total level opens. The locked region needs a win over its boss as well (D-32): see `regionsOpenTo`. */
 export const UNLOCKS = {
@@ -19,8 +19,8 @@ export const UNLOCKS = {
   "rare-creatures": { name: "Rare creatures", level: firstRares },
   "rare-creatures-2": { name: "More rares", level: secondRares },
   "locked-region": { name: "Underglow", level: firstLockedRegion },
-  "rare-creatures-3": { name: "Deeper rares", level: deepRares },
-  "rare-creatures-4": { name: "The last rares", level: lastRares },
+  "awakened-boss": { name: "The awakened boss", level: awakenedBoss },
+  "rare-creatures-3": { name: "The last rares", level: lastRares },
 } as const;
 export type UnlockId = keyof typeof UNLOCKS;
 

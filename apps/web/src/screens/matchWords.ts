@@ -46,7 +46,7 @@ export function creatureNames(creatures: readonly NamedCreature[], sideWords: Re
 /** A number with at most two decimal places, for showing only: 10.349 is shown as 10.35 and 110 stays 110. */
 export const tidy = (amount: number) => Math.round(amount * 100) / 100;
 
-const turnsWord = (turns: number) => `${turns} ${turns === 1 ? "turn" : "turns"}`;
+const roundsWord = (rounds: number) => `${rounds} ${rounds === 1 ? "round" : "rounds"}`;
 
 /** What each effect that can sit on a creature is called (battle.md 7.1). */
 export const EFFECT_NAMES: Record<EffectKind, string> = {
@@ -70,11 +70,11 @@ function effectWithSize(kind: EffectKind, size: number): string {
     case "shield":
       return `Shield ${tidy(size)}`;
     case "recovery":
-      return `Recovery ${tidy(size)} each turn`;
+      return `Recovery ${tidy(size)} each round`;
     case "damageOverTime":
     case "burn":
     case "poison":
-      return `${EFFECT_NAMES[kind]} ${tidy(size)} each turn`;
+      return `${EFFECT_NAMES[kind]} ${tidy(size)} each round`;
     case "speedUp":
     case "speedDown":
     case "empower":
@@ -92,11 +92,11 @@ function effectWithSize(kind: EffectKind, size: number): string {
   }
 }
 
-/** One effect that is on a creature right now, such as "Shield 20, 2 turns left", "Stunned" or "Speed down 20%, 1 turn left". */
+/** One effect that is on a creature right now, such as "Shield 20, 2 rounds left", "Stunned" or "Speed down 20%, 1 round left". */
 export function effectOnCreature(effect: { kind: EffectKind; size: number; turnsLeft: number | null }): string {
   if (effect.kind === "stun") return "Stunned";
   const words = effectWithSize(effect.kind, effect.size);
-  return effect.turnsLeft === null ? words : `${words}, ${turnsWord(effect.turnsLeft)} left`;
+  return effect.turnsLeft === null ? words : `${words}, ${roundsWord(effect.turnsLeft)} left`;
 }
 
 /** Everything on a creature as one line. */
@@ -270,9 +270,9 @@ function afterDamage(target: string, hit: { amount: number; absorbed?: number; h
   return `${shield} ${hit.defeated ? `${target} is defeated.` : `It has ${tidy(hit.healthLeft)} Health left.`}`;
 }
 
-/** An effect that has just landed or been renewed, with how long it lasts: "Shield 20 for 3 turns". */
+/** An effect that has just landed or been renewed, with how long it lasts: "Shield 20 for 3 rounds". */
 const landed = (kind: EffectKind, size: number, turns: number | null) =>
-  turns === null ? effectWithSize(kind, size) : `${effectWithSize(kind, size)} for ${turnsWord(turns)}`;
+  turns === null ? effectWithSize(kind, size) : `${effectWithSize(kind, size)} for ${roundsWord(turns)}`;
 
 /**
  * One thing that happened in a match's battle, as a sentence a player can read. Every kind of event the battle
@@ -323,6 +323,8 @@ export function eventSentence(event: BattleEvent, names: BattleNames): string {
       return event.reason === "timedOut"
         ? `Time ran out, so ${names.creature(event.creatureId)}'s turn was skipped.`
         : `${names.creature(event.creatureId)} is stunned and lost its turn.`;
+    case "roundEnded":
+      return `Round ${event.round} ends.`;
     case "suddenDeathDamage": {
       const target = names.creature(event.targetId);
       return `Sudden death: ${target} took ${tidy(event.amount)} damage.${afterDamage(target, event)}`;

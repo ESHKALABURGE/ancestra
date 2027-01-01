@@ -97,6 +97,7 @@ export {
 export {
   ROOT_CLASS_IDS,
   CREATURE_CLASS_IDS,
+  BODY_PART_SLOTS,
   CREATURE_PART_SLOTS,
   CREATURE_ART_CANVAS_SIZE,
   CREATURE_PART_CANVAS_SIZE,
@@ -120,6 +121,7 @@ export {
   wholePicture,
   type RootClassId,
   type CreatureClassId,
+  type BodyPartSlot,
   type CreaturePartSlot,
   type CreatureZSlot,
   type ClassMetadata,

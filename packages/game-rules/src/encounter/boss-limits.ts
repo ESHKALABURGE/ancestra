@@ -89,10 +89,10 @@ export const STARTING_BOSS_LIMITS: BossLimits = {
   // From what every creature gains to half as much again.
   leastManaGain: 2,
   mostManaGain: 3,
-  // Below 35 nearly every group is too easy. 80 has room for a boss whose five skills are all its own, with two helpers
+  // Below 28 nearly every group is too easy. 64 has room for a boss whose four skills are all its own, with two helpers
   // whose skills are all EX. Points say little about how hard such a boss is: the played fights do (battle.md 3.5).
-  leastGroupStrength: 35,
-  mostGroupStrength: 80,
+  leastGroupStrength: 28,
+  mostGroupStrength: 64,
   exGenePoints: 1,
   // As much as three rare skills. That is about what one is worth in a fight when its numbers are as big as allowed.
   ownSkillPoints: 9,
@@ -100,9 +100,9 @@ export const STARTING_BOSS_LIMITS: BossLimits = {
   allowedOwnSkillEffects: Object.keys(EFFECT_GROUPS) as EffectName[],
   // Never a bigger number than a player's skill has. What makes it special is what it combines.
   ownSkillNumberTimes: 1,
-  // The same as any wild win in region 2, where the boss stands (battle.md 3.3).
+  // The same as any wild win in the region where the boss stands: region 2, or the locked one (battle.md 3.3).
   leastExValue: 8,
-  mostExValue: 8,
+  mostExValue: 10,
   // Version 1 uses the capture modifier only to make the starting maps easier (capture.md 2).
   leastCaptureModifier: 0,
   mostCaptureModifier: 0,

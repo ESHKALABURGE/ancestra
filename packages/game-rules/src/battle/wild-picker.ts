@@ -354,7 +354,9 @@ function effectWorth(seen: Seen, onId: string, { kind, size, turnsLeft }: Pick<A
   const friends = living(battle, actor.side);
   const isFriend = on.side === actor.side;
   const liking = isFriend ? 1 : likingOf(seen, on);
-  const percentOfTurns = (size / 100) * EXPECT.oneTurn * Math.min(turnsLeft ?? 1, EXPECT.turnsCounted);
+  // The round it lands in is partly over, so it is not counted as a whole turn.
+  const wholeRounds = Math.max(0.5, (turnsLeft ?? 1) - 1);
+  const percentOfTurns = (size / 100) * EXPECT.oneTurn * Math.min(wholeRounds, EXPECT.turnsCounted);
   if (DAMAGE_OVER_TIME_KINDS.includes(kind)) {
     const all = size * (turnsLeft ?? 1) * EXPECT.overTime;
     return shareOf(on, seen.notices.finishing ? Math.min(all, on.health) : all) * (isFriend ? 1 : cares.hurt) * liking;

@@ -198,7 +198,7 @@ test("a played match: the winner receives both wagers, and the loser's is gone",
 
   // The winner has their own 30 back and the loser's 30, written down as earned. The loser gets nothing back.
   const book = await energyBook(t);
-  expect(book[winner.name]).toEqual({ energy: 130, earned: ONE_TASK + 60, spent: 30 });
+  expect(book[winner.name]).toEqual({ energy: 130, earned: ONE_TASK, spent: 30 });
   expect(book[loser.name]).toEqual(held);
   expect(book.mira).toEqual(UNTOUCHED);
   // No energy was made or lost: the three still hold 300 between them.
@@ -211,7 +211,7 @@ test("a forfeit, in the draft or in the match: the player who did not forfeit re
   const t = emptyGame();
   const { tala, luis } = await threePlayers(t);
   await losesTo(tala, luis, 30);
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK, spent: 30 }, luis: { energy: 130, earned: ONE_TASK + 60, spent: 30 } });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK, spent: 30 }, luis: { energy: 130, earned: ONE_TASK, spent: 30 } });
   expect(await allChallenges(t)).toEqual([]);
 
   // Giving up a match that has started.
@@ -220,7 +220,7 @@ test("a forfeit, in the draft or in the match: the player who did not forfeit re
   await agree(second.tala, second.luis, 30);
   await draftAndStart(second.tala, second.luis);
   await second.luis.person.mutation(api.matches.forfeit, {});
-  expect(await energyBook(u)).toMatchObject({ tala: { energy: 130, earned: ONE_TASK + 60, spent: 30 }, luis: { energy: 70, earned: ONE_TASK, spent: 30 } });
+  expect(await energyBook(u)).toMatchObject({ tala: { energy: 130, earned: ONE_TASK, spent: 30 }, luis: { energy: 70, earned: ONE_TASK, spent: 30 } });
   expect(await allChallenges(u)).toEqual([]);
 });
 
@@ -234,7 +234,7 @@ test("both forfeiting at the same moment: nobody wins, and each gets their own w
   vi.setSystemTime(NOON + DRAFT_SETTINGS.pickSeconds * SECOND + SECOND);
   expect(await luis.person.mutation(api.draft.check, {})).toMatchObject({ state: "forfeited", forfeitedBy: [expect.any(String), expect.any(String)] });
 
-  const back = { energy: 100, earned: ONE_TASK + 30, spent: 30 };
+  const back = { energy: 100, earned: ONE_TASK, spent: 30 };
   expect(await energyBook(t)).toEqual({ tala: back, luis: back, mira: UNTOUCHED });
   expect(await allChallenges(t)).toEqual([]);
 });
@@ -596,10 +596,10 @@ test("the list of players and a player's own challenges both say the caps and wh
 });
 
 // ---------------------------------------------------------------------------------------------------------------
-// Winnings disappear at the daily reset like all energy (2.6, D-35, D-78)
+// Winnings end at the next daily reset, like what is left of yesterday's energy (2.6, D-35, D-78)
 // ---------------------------------------------------------------------------------------------------------------
 
-test("winnings are gone after the winner's own next reset, like all their energy", async () => {
+test("winnings are gone after the winner's own next reset, and the energy of that day stays one more", async () => {
   const t = emptyGame();
   const { tala, luis } = await threePlayers(t);
   await losesTo(luis, tala, 30);
@@ -613,11 +613,12 @@ test("winnings are gone after the winner's own next reset, like all their energy
   // The reset passes. Nobody has the app open: the timer that ends finished days does it.
   vi.setSystemTime(manila("2026-12-28T03:00:30"));
   await t.mutation(internal.reset.endFinishedDays, {});
-  expect(await savedPlayer(t, tala)).toMatchObject({ energy: 0, day: "2026-12-28" });
-  expect(await savedPlayer(t, luis)).toMatchObject({ energy: 0, day: "2026-12-28" });
+  expect(await savedPlayer(t, tala)).toMatchObject({ energy: 100, energyEndsToday: 100, day: "2026-12-28" });
+  expect(await savedPlayer(t, luis)).toMatchObject({ energy: 70, energyEndsToday: 70, day: "2026-12-28" });
   // What was earned and spent stays written down against the day it happened, and nothing is added to the new day.
-  expect(await daysOf(t, tala)).toEqual([{ day: "2026-12-27", energyEarned: ONE_TASK + 60, energySpent: 30 }]);
-  // Gone means gone: the winnings cannot be wagered again.
+  expect(await daysOf(t, tala)).toEqual([{ day: "2026-12-27", energyEarned: ONE_TASK, energySpent: 30 }]);
+  vi.setSystemTime(manila("2026-12-29T03:00:30"));
+  await t.mutation(internal.reset.endFinishedDays, {});
   await expect(send(tala, luis, 1)).rejects.toThrow("You cannot wager 1 energy. You have 0.");
 });
 
@@ -629,20 +630,20 @@ test("a winner whose day ended before the payout gets the winnings in their new 
   // At noon it is still the day of Luis's that began at 21:00 the evening before.
   expect(await savedPlayer(t, luis)).toMatchObject({ energy: 70, day: "2026-12-26" });
 
-  // Neither opens the draft. Tala leaves at 21:30, after Luis's reset. Luis's 70 left over expired at 21:00;
-  // the 60 is paid into the new day.
+  // Neither opens the draft. Tala leaves at 21:30, after Luis's reset. Luis still has the 70 left over,
+  // and the 60 is paid into the new day.
   vi.setSystemTime(manila("2026-12-27T21:30:00"));
   await tala.person.mutation(api.draft.leave, {});
-  expect(await savedPlayer(t, luis)).toMatchObject({ energy: 60, day: "2026-12-27" });
+  expect(await savedPlayer(t, luis)).toMatchObject({ energy: 130, energyEndsToday: 130, day: "2026-12-27" });
   expect(await daysOf(t, luis)).toEqual([
     { day: "2026-12-26", energyEarned: ONE_TASK, energySpent: 30 },
-    { day: "2026-12-27", energyEarned: 60, energySpent: 0 },
+    { day: "2026-12-27", energyEarned: 0, energySpent: 0 },
   ]);
 
   // The winnings last for that day of Luis's and no longer.
   vi.setSystemTime(manila("2026-12-28T20:59:00"));
   await t.mutation(internal.reset.endFinishedDays, {});
-  expect(await savedPlayer(t, luis)).toMatchObject({ energy: 60 });
+  expect(await savedPlayer(t, luis)).toMatchObject({ energy: 130 });
   vi.setSystemTime(manila("2026-12-28T21:00:30"));
   await t.mutation(internal.reset.endFinishedDays, {});
   expect(await savedPlayer(t, luis)).toMatchObject({ energy: 0, day: "2026-12-28" });

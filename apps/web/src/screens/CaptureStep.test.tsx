@@ -61,6 +61,9 @@ const fight = (result: Battle["result"]): Battle => ({
   creatures: [fighter("mine-a", "player", "Alder"), fighter("wild-1", "wild", "Cedar"), fighter("wild-2", "wild", "Cedar"), fighter("wild-3", "wild", "Dune")],
   turn: null,
   upcomingTurns: [],
+  upcomingRounds: [],
+  round: 1,
+  suddenDeath: { startsAfterRound: 10, share: 0 },
   tieBreakOrder: ["wild-1", "mine-a", "wild-2", "wild-3"],
   eventsFrom: 0,
   events: [],
@@ -113,7 +116,7 @@ const capture = (creatures: CaptureCreature[], details: Partial<CaptureView> = {
   creatures,
   ...details,
 });
-const me = (energy: number): Me => ({ displayName: "Made-up player", day: "2026-01-01", energy, resetsAt: Date.parse("2026-01-02T03:00:00Z"), totalLevel: 5 });
+const me = (energy: number): Me => ({ displayName: "Made-up player", day: "2026-01-01", energy, energyEndsToday: 0, resetsAt: Date.parse("2026-01-02T03:00:00Z"), totalLevel: 5 });
 
 const TWO_TO_TRY = capture([
   toTry("wild-1", "Cedar", ["Fair", "Good", "Good", "Strong"], 20),

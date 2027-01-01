@@ -18,6 +18,8 @@ import type { BattleEvent } from "../../../../packages/game-rules/src/battle/sta
 export const FIGHT_PACE = {
   /** A creature gains its mana, and then its move starts. */
   gain: 420,
+  /** A round ends: everybody's burns and healing are seen together, and the number of the next one. */
+  round: 1300,
   /** The same for the other side, with the time to read what is coming. */
   announce: 850,
   /** After a blow, when a move of the other side comes next: its sign is up this long after the hit, while the effect fades. */
@@ -57,9 +59,9 @@ export interface Playable {
 type Amounts = Readonly<Record<string, number>>;
 type Healths = Amounts;
 
-/** Damage that a burn, a poison or the like does to a creature as its turn begins. */
+/** Damage that a burn, a poison or sudden death does to a creature as a round ends. */
 export interface Tick {
-  kind: "burn" | "poison" | null;
+  kind: "burn" | "poison" | "suddenDeath" | null;
   amount: number;
 }
 /** What changes at one moment: the mana each creature holds after it, how much of that is new, and what burns did. */
@@ -67,6 +69,8 @@ export interface ManaMoment {
   mana: Amounts;
   gained: Amounts;
   ticks?: Readonly<Record<string, readonly Tick[]>>;
+  /** The round that starts at this moment, when one does. */
+  round?: number;
 }
 /** The mana of one move: gained as turns begin on the way to it, held once it is paid for, and given by it. */
 export interface ManaStep {
@@ -90,6 +94,14 @@ export interface PlayStep<Beat> {
   /** Who makes the move, and whether it is announced before it starts. */
   byId?: string;
   announced?: boolean;
+  /** The round it is played in. */
+  round?: number;
+}
+
+/** A round that has just started, to say so once. A new one has another key. */
+export interface RoundStarts {
+  key: number;
+  round: number;
 }
 
 /** A gain to show, once. A new one of the same creature has another key. */
@@ -118,6 +130,7 @@ export interface Play<Beat, Creature> {
   after: ManaMoment;
   gains: Readonly<Record<string, ManaGain>>;
   ticks: Ticks;
+  roundStarts: RoundStarts | null;
   /** Counts the gains and burns that were seen, for their keys. */
   lastGain: number;
   /** What the server said last: each creature's mana, and whose turn it is. */
@@ -141,16 +154,28 @@ export const nothingToPlay = <Beat, Creature extends Playable>(fightId: string |
   after: NO_MANA,
   gains: {},
   ticks: {},
+  roundStarts: null,
   lastGain: 0,
   serverMana: manaOf(creatures),
   turnId,
 });
 
-/** Things that happen when a turn begins, before its move. */
-const TURN_BEGINS: ReadonlySet<string> = new Set(["damageOverTime", "suddenDeathDamage", "recovery", "turnLost"]);
+/** Things that happen between two moves. */
+const TURN_BEGINS: ReadonlySet<string> = new Set(["roundEnded", "damageOverTime", "suddenDeathDamage", "recovery", "turnLost"]);
 
 /** A move that is played: a skill, the plain attack, or Rest. */
 const isMove = ({ type }: { type: string }) => type === "skillUsed" || type === "rested";
+
+/** For every move among the events, in order, the round it was played in. `round` is the one being played after them all. */
+export function roundsOfMoves(events: readonly { type: string }[], round: number): number[] {
+  let now = round - events.filter(({ type }) => type === "roundEnded").length;
+  const rounds: number[] = [];
+  for (const event of events) {
+    if (event.type === "roundEnded") now += 1;
+    if (isMove(event)) rounds.push(Math.max(1, now));
+  }
+  return rounds;
+}
 
 /** For every move among the events, in order, whose Health it changes and to what. */
 export function healthSteps(events: readonly { type: string }[]): { before: Healths; hit: Healths }[] {
@@ -193,6 +218,7 @@ export function manaSteps(
     mana: Record<string, number>;
     gained: Record<string, number>;
     ticks?: Record<string, Tick[]>;
+    round?: number;
   }
   const moment = (): Moment => ({ mana: {}, gained: {} });
   type Change = { at: Moment; id: string } & ({ is: "turn" } | { is: "paid"; cost: number } | { is: "given"; amount: number; left: number });
@@ -206,6 +232,8 @@ export function manaSteps(
     first = false;
   };
   for (const event of events as readonly BattleEvent[]) {
+    if (event.type === "roundEnded") coming.round = event.round + 1;
+    if (event.type === "suddenDeathDamage") ((coming.ticks ??= {})[event.targetId] ??= []).push({ kind: "suddenDeath", amount: event.amount });
     if (event.type === "damageOverTime") ((coming.ticks ??= {})[event.targetId] ??= []).push({ kind: event.kind ?? null, amount: event.amount });
     if (event.type === "turnLost") turnOf(event.creatureId);
     if (event.type === "skillUsed" || event.type === "rested") {
@@ -252,15 +280,17 @@ const together = (one: ManaMoment, next: ManaMoment): ManaMoment => ({
   mana: { ...one.mana, ...next.mana },
   gained: Object.entries(next.gained).reduce<Amounts>((sum, [id, amount]) => ({ ...sum, [id]: (sum[id] ?? 0) + amount }), one.gained),
   ...((one.ticks || next.ticks) && { ticks: { ...one.ticks, ...next.ticks } }),
+  ...((next.round ?? one.round) !== undefined && { round: next.round ?? one.round }),
 });
 
-const manaChanges = <Beat, Creature>(play: Play<Beat, Creature>, { mana, gained, ticks: burns = {} }: ManaMoment): Play<Beat, Creature> => {
+const manaChanges = <Beat, Creature>(play: Play<Beat, Creature>, { mana, gained, ticks: burns = {}, round }: ManaMoment): Play<Beat, Creature> => {
   let { lastGain } = play;
   const gains = { ...play.gains };
   for (const [id, amount] of Object.entries(gained)) if (amount > 0) gains[id] = { key: (lastGain += 1), amount };
   const ticks = { ...play.ticks };
   for (const [id, list] of Object.entries(burns)) ticks[id] = { key: (lastGain += 1), list };
-  return { ...play, mana: { ...play.mana, ...mana }, gains, ticks, lastGain };
+  const roundStarts = round === undefined ? play.roundStarts : { key: (lastGain += 1), round };
+  return { ...play, mana: { ...play.mana, ...mana }, gains, ticks, roundStarts, lastGain };
 };
 
 /** The first move of a line begins: what happened on the way to it is seen now. Without one, the next turn has begun. */
@@ -339,6 +369,12 @@ const moverOf = (event: { type: string }): string | undefined => {
   return "creatureId" in event && typeof event.creatureId === "string" ? event.creatureId : undefined;
 };
 
+/** Everybody who has moved already while the fight still opens, each with its round. */
+const openingMoves = (events: readonly { type: string }[], round: number) => {
+  const rounds = roundsOfMoves(events, round);
+  return events.filter(isMove).map((event, index) => ({ id: moverOf(event), round: rounds[index] }));
+};
+
 const prefersStillness = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -352,6 +388,7 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
   events,
   creatures,
   turnId,
+  round,
   beatsOf,
   first,
   opening = false,
@@ -363,6 +400,8 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
   creatures: readonly Creature[];
   /** Whose turn it is, once everything has been played. */
   turnId: string | null;
+  /** The round being played, once everything has been played. */
+  round: number;
   beatsOf: (fresh: Event[], nextKey: () => number) => Beat[];
   first: Beat | null;
   /** The fight still opens. What has happened in it already is played as soon as that is over. */
@@ -392,11 +431,12 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
     const beats = beatsOf(news, nextKey);
     const health = healthSteps(news);
     const mana = manaSteps(news, creatures, { mana: play.serverMana, turnId: play.turnId }, turnId);
+    const rounds = roundsOfMoves(news, round);
     const steps = news.filter(isMove).map((event, index) => {
       const beat = (event.type === "skillUsed" && beats.shift()) || null;
       const byId = moverOf(event);
       const rests = event.type === "rested" && "creatureId" in event ? { restsId: String(event.creatureId) } : {};
-      return { key: beat?.key ?? nextKey(), beat, ...rests, ...health[index], mana: mana.steps[index], byId, announced: byId !== undefined && announces?.(byId) };
+      return { key: beat?.key ?? nextKey(), beat, ...rests, ...health[index], mana: mana.steps[index], round: rounds[index], byId, announced: byId !== undefined && announces?.(byId) };
     });
     now = { ...movesArrive({ ...play, fightId, lastKey }, eventCount, steps, shownLast.current, mana.after), serverMana: manaOf(creatures), turnId };
     setPlay(now);
@@ -413,6 +453,7 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
   const impactMs = step?.beat?.impactMs;
   const announced = step?.announced;
   const { started, landed } = now;
+  const roundTurns = step?.mana.before.round !== undefined;
   // The move that is announced while the one before it still fades, and since when.
   const [told, setTold] = useState<{ key: number; since: number } | null>(null);
   const coming = now.steps[1]?.announced ? now.steps[1] : undefined;
@@ -427,13 +468,13 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
   useEffect(() => {
     if (key === undefined) return;
     const next = !started
-      ? ([moveStarts, announced ? signLasts(toldSince === undefined ? undefined : performance.now() - toldSince) : FIGHT_PACE.gain] as const)
+      ? ([moveStarts, announced ? signLasts(toldSince === undefined ? undefined : performance.now() - toldSince) : roundTurns ? FIGHT_PACE.round : FIGHT_PACE.gain] as const)
       : impactMs === undefined
         ? ([moveEnds, FIGHT_PACE.rest] as const)
         : ([moveLands, impactMs] as const);
     const timer = setTimeout(() => setPlay(next[0]), next[1]);
     return () => clearTimeout(timer);
-  }, [key, started, impactMs, announced, toldSince]);
+  }, [key, started, impactMs, announced, toldSince, roundTurns]);
 
   const done = useCallback(() => setPlay(moveEnds), []);
   const skip = useCallback(() => setPlay(playSkips), []);
@@ -445,10 +486,11 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
     /** The move that is on the stage, from the moment it is announced. Without a beat it is Rest. */
     move: onSign?.byId === undefined ? null : { key: onSign.key, byId: onSign.byId, beat: onSign.beat },
     /** Who still has to be seen moving, before whoever the server says is next. While the fight opens, that is everybody who has moved. */
-    ahead: (opening ? events.filter(isMove).map(moverOf) : now.steps.slice(onSign === step ? 0 : 1).map(({ byId }) => byId)).filter((id) => id !== undefined),
+    ahead: (opening ? openingMoves(events, round) : now.steps.slice(onSign === step ? 0 : 1).map(({ byId, round: playedIn = round }) => ({ id: byId, round: playedIn }))).filter((one): one is { id: string; round: number } => one.id !== undefined),
     shown,
     gains: now.gains,
     ticks: now.ticks,
+    roundStarts: now.roundStarts,
     playing: opening || (!still && step !== undefined),
     done,
     skip,

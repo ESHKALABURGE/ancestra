@@ -65,7 +65,7 @@ export interface TeamViewProps {
   onCollection: () => void;
 }
 
-/** The team: one creature in front with its stats and five cards, the others in circles next to it. */
+/** The team: one creature in front with its stats and four cards, the others in circles next to it. */
 export function TeamView({ team, front, read, onFront, onCard, onDetails, onFamily, onCollection }: TeamViewProps) {
   const creature = team[front] ?? team[0];
   if (!creature) return null;

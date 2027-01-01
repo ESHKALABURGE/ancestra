@@ -18,7 +18,7 @@ import {
   SkillCard,
   SoundToggleButton,
   type CreatureClassId,
-  type CreaturePartSlot,
+  type BodyPartSlot,
   type CreatureSpritePart,
   type ServerSkillMetadata,
   type SkillRarity,
@@ -37,7 +37,7 @@ type SeasonAwareStarterSkill = Starter["skills"][number] & Partial<ServerSkillMe
 export const CLASS_LINEAGE_LORE: Readonly<Record<CreatureClassId, string>> = CLASS_STORIES;
 
 export interface ResolvedStarterSkillCard {
-  part: CreaturePartSlot;
+  part: Starter["skills"][number]["part"];
   name: string;
   description: string;
   /** What it does, as small pictures with numbers. */
@@ -78,7 +78,7 @@ export function resolveStarterSkillDescription(skill: Starter["skills"][number])
 }
 
 /**
- * Resolves the starter's five rolled skills to their exact layered pixel-art parts (Season 1 Seed server-first).
+ * Resolves the starter's four rolled skills to their exact layered pixel-art parts (Season 1 Seed server-first).
  * Prefers server-supplied `skillId`, `classId`, `artAssetKey`, and `partArtUrl`/`rarePartArtUrl` directly;
  * falls back to practice-world name lookup and class default slot art only when those server fields are omitted.
  */
@@ -129,7 +129,7 @@ export function resolveStarterParts(starter: Starter): CreatureSpritePart[] {
 }
 
 /**
- * Resolves all five starter skills into full-text lore card view-models for collectible root-class SkillCards.
+ * Resolves all four starter skills into full-text lore card view-models for collectible root-class SkillCards.
  * Server-supplied `name`, `skillId`, `classId`, `rarity`/`rare`, `originStory`, `artAssetKey`, and `artUrl`/`rareArtUrl`
  * always take priority over practice-world name lookup (`docs/design/season-seed.md` §5).
  */
@@ -191,9 +191,9 @@ export function SkillWords({ card }: { card: ResolvedStarterSkillCard }) {
   );
 }
 
-/** Shown once, right after a player is made: their first creature, its story and its five skills. */
+/** Shown once, right after a player is made: their first creature, its story and its four skills. */
 export function StarterScreen({ starter, onContinue }: { starter: Starter; onContinue: () => void }) {
-  const [readPart, setReadPart] = useState<CreaturePartSlot | null>(null);
+  const [readPart, setReadPart] = useState<BodyPartSlot | null>(null);
   const classId = resolveStarterClassId(starter.className);
   const cards = resolveStarterSkillCards(starter);
   const read = cards.find(({ part }) => part === readPart);
@@ -232,7 +232,7 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
             </Button>
           </section>
         </div>
-        <ul className="anc-sr-hand" aria-label="Its five skills">
+        <ul className="anc-sr-hand" aria-label="Its four skills">
           {cards.map((card) => (
             <li key={card.part} data-skill-part={card.part}>
               <button

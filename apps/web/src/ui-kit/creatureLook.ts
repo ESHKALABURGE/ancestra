@@ -154,7 +154,7 @@ export const creatureLookCss = `
   .anc-slot__card { display: none; }
   .anc-slot__mini { display: block; }
   .anc-mini__name { font-size: 0.75rem; }
-  /* Five next to each other: a smaller crystal, so it never touches the next card. */
+  /* The cards of a creature next to each other: a smaller crystal, so it never touches the next card. */
   :is(.anc-slots, .anc-skillpage__row, .anc-pv-reader__cards, .anc-sr-hand) .anc-mini .anc-mana { --anc-mana: 26px; right: -3px; top: -11px; }
 }
 @media (prefers-reduced-motion: reduce) { .anc-slot, .anc-tip { transition: none; } .anc-fact--fresh { animation: none; } }

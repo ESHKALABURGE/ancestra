@@ -7,6 +7,7 @@ import { sealedFileKey, unseal, type SealedFile } from "./sealedFile.ts";
 import { readWorld, skillsById, type World } from "./sealedWorld";
 import { SEALED_WORLD } from "./sealedWorldFile";
 import { STARTER_CLASSES } from "./starterClasses";
+import { ULTRAS } from "./ultras";
 import { START, WORLD } from "./world";
 
 // One code, two worlds (#520, docs/design/season-seed.md section 4). The rest of the server asks here for its skills,
@@ -47,13 +48,20 @@ function sealedWorld(): World {
   return opened.world;
 }
 
-/** Every creature class with its skills. */
-export const classList = (): CreatureClass[] => (isSealed() ? sealedWorld().classes : CLASSES);
+/** The classes of the game with their skills: what there is to catch, to pick and to collect. */
+export const gameClasses = (): CreatureClass[] => (isSealed() ? sealedWorld().classes : CLASSES);
+
+/** The ultra skills, in the shape of a class (convex/ultras.ts). */
+export const ultraClass = (): CreatureClass => (isSealed() ? sealedWorld().ultras : ULTRAS);
+
+const practiceClasses = [...CLASSES, ULTRAS];
+/** Everything a creature's genes can be read with: the classes, and the ultra skills, which are of none of them. */
+export const classList = (): CreatureClass[] => (isSealed() ? sealedWorld().readWith : practiceClasses);
 
 /** The classes a new player can pick their first creature from. */
 export const starterClasses = (): CreatureClass[] => (isSealed() ? sealedWorld().classes : STARTER_CLASSES);
 
-const practiceSkillById = skillsById(CLASSES);
+const practiceSkillById = skillsById(practiceClasses);
 /** Every skill by its id. */
 export const skillById = (): ReadonlyMap<string, CreatureSkill> => (isSealed() ? sealedWorld().skillById : practiceSkillById);
 /** Every skill in one list. */

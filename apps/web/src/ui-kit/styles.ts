@@ -1056,7 +1056,7 @@ html, body {
   .anc-skills__list { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 }
 @media (min-width: ${breakpoints.laptop}px) {
-  .anc-skills__list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .anc-skills__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* ==========================================================================

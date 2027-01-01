@@ -11,7 +11,7 @@ import {
   resolveHiddenPartVisual,
   resolveSidedPartArtUrls,
   resolveSkillCardVisual,
-  type CreaturePartSlot,
+  type BodyPartSlot,
   type CreatureSpritePart,
   type RootClassId,
   type ServerPartLook,
@@ -19,15 +19,14 @@ import {
 } from "../ui-kit";
 
 /** Multi-element slot recipe for Wanderyn when no explicit skill parts are provided (zero hardcoded practice skill IDs). */
-const WANDERYN_DEFAULT_SLOTS: readonly { classId: RootClassId; part: CreaturePartSlot }[] = [
+const WANDERYN_DEFAULT_SLOTS: readonly { classId: RootClassId; part: BodyPartSlot }[] = [
   { classId: "zephyrn", part: "crown" },
-  { classId: "emberoth", part: "eyes" },
   { classId: "gravorn", part: "arms" },
   { classId: "briaroth", part: "mantle" },
   { classId: "thalune", part: "tail" },
 ];
 
-/** Default 5-part visual rig for a class when skills are omitted (e.g. capture cards or empty test fixtures). */
+/** Default 4-part visual rig for a class when skills are omitted (e.g. capture cards or empty test fixtures). */
 export function resolveDefaultClassParts(classId: string): CreatureSpritePart[] {
   const key = classId.trim().toLowerCase();
   if (isRootClassId(key)) {
@@ -44,11 +43,11 @@ export function resolveDefaultClassParts(classId: string): CreatureSpritePart[] 
 
 /** Input shape for a creature's skill list on BattleScreen (accepts optional Season 1 server visual fields on both revealed and undiscovered "?" slots). */
 export type BattleVisualSkill =
-  | ({ hidden: true; part: CreaturePartSlot; key?: string; partVisual?: Partial<ServerPartLook> | null } & Omit<
+  | ({ hidden: true; part: BodyPartSlot; key?: string; partVisual?: Partial<ServerPartLook> | null } & Omit<
       Partial<ServerPartLook>,
       "part"
     >)
-  | ({ hidden?: false; skillId: string; part: CreaturePartSlot | null; ex?: boolean } & Omit<
+  | ({ hidden?: false; skillId: string; part: BodyPartSlot | null; ex?: boolean } & Omit<
       Partial<ServerSkillMetadata>,
       "skillId" | "part" | "hidden"
     >);
@@ -67,7 +66,7 @@ export function resolveBattleCreatureParts(
 ): CreatureSpritePart[] {
   const key = classId.trim().toLowerCase();
   const rootFallback: RootClassId | null = isRootClassId(key) ? key : null;
-  const lookBySlot = new Map<CreaturePartSlot, ServerPartLook>();
+  const lookBySlot = new Map<BodyPartSlot, ServerPartLook>();
   if (creaturePartLooks) {
     for (const look of creaturePartLooks) {
       lookBySlot.set(look.part, look);
@@ -183,9 +182,9 @@ export function resolveBattleCreatureParts(
   return resolved;
 }
 
-/** Input shape for a creature's five genes on CollectionScreen & BreedingScreen (Season 1 server-aware). */
+/** Input shape for a creature's four genes on CollectionScreen & BreedingScreen (Season 1 server-aware). */
 export interface CollectionVisualPart extends Partial<ServerSkillMetadata> {
-  part: CreaturePartSlot;
+  part: BodyPartSlot;
   skillId: string;
   ex: boolean;
   skill?: (Partial<ServerSkillMetadata> & { name?: string }) | null;

@@ -9,6 +9,7 @@ import {
   getClassMeta,
   getClassSockets,
   partPicture,
+  withBodyEyes,
   wholePicture,
   type ClassSocketMap,
   type CreatureClassId,
@@ -25,7 +26,7 @@ export type CreatureSpritePart = CreaturePartSpec;
 export interface CreatureSpriteProps {
   /** Base creature class id ("emberoth" | "gravorn" | "thalune" | "zephyrn" | "noctharn" | "briaroth" | "wanderyn"). */
   classId: CreatureClassId | string;
-  /** Genetic body parts (up to 5: crown, eyes, arms, mantle, tail). */
+  /** Genetic body parts (up to 4: crown, arms, mantle, tail). */
   parts: readonly CreatureSpritePart[];
   /** Direction the creature faces. Defaults to "right" (player side). Enemies typically use "left". */
   facing?: CreatureFacing;
@@ -50,7 +51,7 @@ function hashSkill(skillId: string): number {
   return Math.abs(h);
 }
 
-/** Crisp 96×96 native pixel-art SVG fallback matching the class silhouette + 5 part sockets. */
+/** Crisp 96×96 native pixel-art SVG fallback matching the class silhouette and its part sockets. */
 function FallbackCreatureSvg({
   classId,
   parts,
@@ -401,6 +402,7 @@ export function CreatureSprite({
   const sockets = useMemo(() => getClassSockets(classId), [classId]);
 
   const whole = wholePicture(parts);
+  const drawn = useMemo(() => withBodyEyes(classId, parts), [classId, parts]);
 
   // A puppet is built looking to the right and mirrored as a whole, so that everything it does is mirrored too.
   const moves = animate !== "none";
@@ -409,8 +411,8 @@ export function CreatureSprite({
     (): CreatureLayer[] =>
       whole
         ? [{ id: "body", src: whole, x: 0, y: 0, width: CREATURE_NATIVE_SIZE, height: CREATURE_NATIVE_SIZE, zIndex: CREATURE_Z_ORDER.body, flipX: built === "left" }]
-        : buildCreatureLayers(classId, parts, { includeShadow: false, facing: built }),
-    [classId, parts, built, whole],
+        : buildCreatureLayers(classId, drawn, { includeShadow: false, facing: built }),
+    [classId, drawn, built, whole],
   );
 
   const [loadedSrcs, setLoadedSrcs] = useState<ReadonlySet<string>>(() => new Set(everLoaded));
@@ -456,7 +458,7 @@ export function CreatureSprite({
     label ??
     `${meta.name} creature${parts.length > 0 ? ` with ${parts.length} parts` : ""}${exCount > 0 ? ` (${exCount} EX)` : ""}`;
 
-  const eyesPicture = partPicture(parts, "eyes");
+  const eyesPicture = partPicture(drawn, "eyes");
   const blinks = !whole && eyesPicture !== null && !partFit("eyes", eyesPicture).mask;
   const bodySrc = srcById.get("body");
   const bodyReady = Boolean(bodySrc && loadedSrcs.has(bodySrc) && !failedSrcs.has(bodySrc));

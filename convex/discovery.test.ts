@@ -198,7 +198,7 @@ function knownNow(fight: Fight, knownBefore: Discovered[], events: readonly Batt
 /**
  * Reads everything the browser was sent at one moment, as text, and checks it against what the player knows:
  * - nothing of a Test Veil skill the player may not see is anywhere in it: not its id, its name, its words or its numbers;
- * - every wild creature lists its five parts, a discovered skill as its real card and any other as a bare "?" card;
+ * - every wild creature lists its four parts, a discovered skill as its real card and any other as a bare "?" card;
  * - the player's own creatures never show a "?".
  * Returns how many "?" cards there were, and which versions of wild skills were shown.
  */
@@ -471,7 +471,7 @@ test("a fight that was already going when this was built gives nothing away: a m
   }
   const pointing = view.events.filter((event) => event.type === "skillUsed" && event.skillId.startsWith("hidden:"));
   expect(pointing.length).toBeGreaterThan(0);
-  for (const event of pointing) expect(event).toMatchObject({ skillId: expect.stringMatching(/^hidden:wild-\d:(crown|eyes|arms|mantle|tail)$/), ex: false });
+  for (const event of pointing) expect(event).toMatchObject({ skillId: expect.stringMatching(/^hidden:wild-\d:(crown|arms|mantle|tail)$/), ex: false });
   expect(view.creatures.filter((creature) => creature.side === "wild").flatMap((creature) => creature.skills).every((card) => card.hidden)).toBe(true);
 
   // The next move saves every move the fight has had, the earlier ones included, and they read normally again.
@@ -651,7 +651,7 @@ test("collecting a hatched egg discovers the offspring's parts, a mutated part i
   const fight = await inAFight();
   const { _id: ownerId } = await fight.player();
   // An egg whose crown is a skill neither parent has, as a mutation gives, and which the player has never seen.
-  const offspring = { crown: "gloam-horn", eyes: "placeholder-blue-eyes-1", arms: "placeholder-blue-arms-1", mantle: "placeholder-blue-mantle-1", tail: "placeholder-blue-tail-1" };
+  const offspring = { crown: "gloam-horn", arms: "placeholder-blue-arms-1", mantle: "placeholder-blue-mantle-1", tail: "placeholder-blue-tail-1" };
   const eggId = await fight.t.run((ctx) =>
     ctx.db.insert("eggs", { ownerId, nest: 1, parentIds: [fight.creatureIds[0], fight.creatureIds[1]], genes: offspring, seed: 1, hatchesAt: Date.now() - 1 }),
   );
@@ -734,13 +734,13 @@ test("a saved creature's cards are read from its genes, for a screen outside a b
   expect(cards.map((card) => card.part)).toEqual([...BODY_PARTS]);
   expect(cards[0]).toEqual(shownSkillCard(skillOf(genes.crown.skillId), false));
   // The tail is EX on this creature, and only the plain version is known.
-  expect(cards.slice(1)).toEqual((["eyes", "arms", "mantle", "tail"] as const).map((part) => hiddenCard("theirs", skillOf(genes[part].skillId))));
-  // The owner sees all five, EX where the gene is EX.
+  expect(cards.slice(1)).toEqual((["arms", "mantle", "tail"] as const).map((part) => hiddenCard("theirs", skillOf(genes[part].skillId))));
+  // The owner sees all four, EX where the gene is EX.
   const own = skillCardsFromGenes(knowing(), { id: "theirs", genes }, true);
   expect(own).toEqual(BODY_PARTS.map((part) => shownSkillCard(skillOf(genes[part].skillId), genes[part].ex)));
   // A gene whose skill the game no longer knows has nothing to show, so it is a "?" for everyone.
   const lost = { ...genes, arms: { skillId: "a-skill-taken-out-of-the-game", ex: false, exPoints: 0 } };
-  expect(skillCardsFromGenes(knowing(), { id: "theirs", genes: lost }, true)[2]).toEqual({ hidden: true, key: "hidden:theirs:arms", part: "arms" });
+  expect(skillCardsFromGenes(knowing(), { id: "theirs", genes: lost }, true)[1]).toEqual({ hidden: true, key: "hidden:theirs:arms", part: "arms" });
 });
 
 /** A creature as it enters a battle, from its genes. */
@@ -806,7 +806,7 @@ test("in a match between two players, each side's undiscovered skills are hidden
       const known = await knownTo(ctx, viewer);
       return battle.fighters.map((fighter) => skillCards(known, fighter, fighter.side === viewer.displayName));
     });
-  // Before anything is used: each sees their own five cards, and five "?" cards for the other's creature.
+  // Before anything is used: each sees their own four cards, and four "?" cards for the other's creature.
   for (const [viewer, own, other] of [[tala, 0, 1], [bayani, 1, 0]] as const) {
     const cards = await cardsFor(viewer);
     expect(cards[own].every((card) => !card.hidden)).toBe(true);

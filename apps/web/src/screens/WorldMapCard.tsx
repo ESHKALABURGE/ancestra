@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { WORLD_SIZE, type Cell } from "../../../../packages/contracts/src/index.ts";
 import { sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
-import { Card, Loading, PixelIcon, picture } from "../ui-kit";
+import { Card, ClassEmblemIcon, isCreatureClassId, Loading, PixelIcon, picture } from "../ui-kit";
 import { Chevron } from "../ui-kit/Chevron";
 import { TerrainTileSwatch, TravelerFallbackSvg } from "./Grid";
 import { useAction } from "./useAction";
@@ -774,6 +774,19 @@ export interface WorldAtlasViewProps {
  *   painted terrain completely unobstructed.
  * - Region Zoom View: Replaces the entire Atlas interior with the chosen region's Daylight Shrine 3x3 map chart.
  */
+/** The two classes most wild creatures of a map are of. What else there is to find, a player finds out by going. */
+function WhoLivesHere({ classIds }: { classIds: readonly string[] }) {
+  const known = classIds.filter(isCreatureClassId);
+  if (known.length === 0) return null;
+  return (
+    <span className="anc-region-tile__home" role="img" aria-label={`${known.map((id) => id.charAt(0).toUpperCase() + id.slice(1)).join(" and ")} live here`}>
+      {known.map((id) => (
+        <ClassEmblemIcon key={id} classId={id} size={22} />
+      ))}
+    </span>
+  );
+}
+
 export function WorldAtlasView({
   world,
   inContest,
@@ -878,6 +891,7 @@ export function WorldAtlasView({
                       className="anc-region-tile__bg"
                     />
                     <span className="anc-region-tile__coord">{coord}</span>
+                    <WhoLivesHere classIds={entry.classIds} />
                     <span className="anc-region-tile__center">
                       <span className="anc-region-tile__traveler-ring" aria-hidden="true">
                         <CompassStarCrest size={42} className="anc-region-tile__compass-star" />
@@ -923,6 +937,7 @@ export function WorldAtlasView({
                       className="anc-region-tile__bg"
                     />
                     <span className="anc-region-tile__coord">{coord}</span>
+                    <WhoLivesHere classIds={entry.classIds} />
                     <span className="anc-region-tile__center">
                       {entry.boss ? (
                         <span className="anc-region-tile__boss-badge">
@@ -959,6 +974,7 @@ export function WorldAtlasView({
                       className="anc-region-tile__bg"
                     />
                     <span className="anc-region-tile__coord">{coord}</span>
+                    <WhoLivesHere classIds={entry.classIds} />
                     <span className="anc-region-tile__center">
                       {entry.boss ? (
                         <span className="anc-region-tile__boss-badge">
@@ -982,6 +998,7 @@ export function WorldAtlasView({
                     <span className="anc-mist-puff anc-mist-puff--a" />
                     <span className="anc-mist-puff anc-mist-puff--b" />
                   </span>
+                  <WhoLivesHere classIds={entry.classIds} />
                   <span className="anc-region-tile__center">
                     <span className="anc-region-tile__q">?</span>
                   </span>

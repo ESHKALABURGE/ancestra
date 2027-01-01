@@ -53,9 +53,9 @@ const WRONG_BOOSTS = "A capture takes from 0 to 3 boosts.";
 
 /** Three made-up red creatures win the fight against three Hunters with this seed, and lose it with the other. */
 const WINNING_SEED = 1;
-const LOSING_SEED = 3;
+const LOSING_SEED = 4;
 
-/** Five genes: skill number 1 of one made-up class on every part. */
+/** Four genes: skill number 1 of one made-up class on every part. */
 function genes(colour: Colour, change: Partial<Genes> = {}): Genes {
   const entries = BODY_PARTS.map((part) => [part, { skillId: `placeholder-${colour}-${part}-1`, ex: false, exPoints: 0 }]);
   return { ...(Object.fromEntries(entries) as Genes), ...change };
@@ -64,13 +64,13 @@ function genes(colour: Colour, change: Partial<Genes> = {}): Genes {
 // The three made-up rare skills, each on a different part.
 const RARE_SKILLS = [
   ["arms", "placeholder-red-arms-4"],
-  ["eyes", "placeholder-blue-eyes-3"],
+  ["mantle", "placeholder-blue-mantle-5"],
   ["tail", "placeholder-green-tail-3"],
 ] as const;
-/** A made-up red creature with this many rare parts, from none to three: Easy, Normal, Hard, Very hard. */
+/** A made-up red creature with this many rare parts, from none to two: Easy, Normal, Hard. */
 const withRareParts = (count: number): Genes =>
   genes("red", Object.fromEntries(RARE_SKILLS.slice(0, count).map(([part, skillId]) => [part, { skillId, ex: false, exPoints: 0 }])));
-const LEVELS = ["easy", "normal", "hard", "veryHard"] as const;
+const LEVELS = ["easy", "normal", "hard"] as const;
 
 /** The chance the capture rule gives. Only ever used here to check the server against the rule. */
 const chanceOf = (rareParts: number, boosts = 0, modifier = 0) =>
@@ -238,9 +238,9 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
     boostPrices: [15, 30, 55],
     // The price is 5 to try, and 5 more for up to three skills that are new or still a "?".
     creatures: [
-      { id: "wild-1", ...untried, price: { energy: 10, newSkills: 1, unknownSkills: 2, rareSkills: 0 } },
-      { id: "wild-2", ...untried, price: { energy: 10, newSkills: 1, unknownSkills: 0, rareSkills: 0 } },
-      { id: "wild-3", ...untried, price: { energy: 10, newSkills: 1, unknownSkills: 1, rareSkills: 0 } },
+      { id: "wild-1", ...untried, price: { energy: 10, newSkills: 1, unknownSkills: 1, rareSkills: 0 } },
+      { id: "wild-2", ...untried, price: { energy: 10, newSkills: 1, unknownSkills: 1, rareSkills: 0 } },
+      { id: "wild-3", ...untried, price: { energy: 10, newSkills: 0, unknownSkills: 3, rareSkills: 0 } },
     ],
   });
   // With no fight named it is the last fight the player won.
@@ -274,7 +274,7 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
   expect(await won.spentToday()).toBe(spentBefore + 35);
 
   // Catching that one gave the player a skill this one has as well, and the screen says so.
-  expect((await won.view())!.creatures[2].price).toEqual({ energy: 10, newSkills: 0, unknownSkills: 1, rareSkills: 0 });
+  expect((await won.view())!.creatures[2].price).toEqual({ energy: 10, newSkills: 0, unknownSkills: 3, rareSkills: 0 });
   // Three boosts cost 15, 30 and 55 on top of the try, and here they make the difference.
   const boosted = await won.attempt("wild-3", 3);
   expect(boosted).toMatchObject({ wildId: "wild-3", boosts: 3, energySpent: 110, caught: true });
@@ -540,7 +540,6 @@ test("over many seeds a capture succeeds about as often as its chance, for every
     { name: "Easy", rareParts: 0, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.35 },
     { name: "Normal", rareParts: 1, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.25 },
     { name: "Hard", rareParts: 2, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.17 },
-    { name: "Very hard", rareParts: 3, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.1 },
     // The table's capture modifier moves the chance: Hard with 20 points added is 37%.
     { name: "Hard on a kinder table", rareParts: 2, table: MODIFIER_TABLES.plus20, modifier: 0.2, boosts: 0, chance: 0.37 },
     // Boosts move it too: Hard with three boosts is the design's worked example, 74.2%.
@@ -584,12 +583,6 @@ test("the word follows the capture level, the table's capture modifier and the b
     ["Fair", "Good", "Strong", "Strong"],
     ["Slim", "Good", "Good", "Strong"],
   ]);
-  // Very hard is 10%, and three or more rare parts are all Very hard.
-  await won.setRareParts([3, 3, 0]);
-  const veryHard = hints(await won.view());
-  expect(veryHard[0]).toEqual(hintsOf(3));
-  expect(veryHard[0][0]).toBe("Slim");
-  expect(veryHard[1]).toEqual(veryHard[0]);
 
   // A table with 20 points added: Easy becomes 55%. With 20 taken away it becomes 15%.
   const kinder = await afterAWin({ table: MODIFIER_TABLES.plus20 });
@@ -597,8 +590,8 @@ test("the word follows the capture level, the table's capture modifier and the b
   const harsher = await afterAWin({ table: MODIFIER_TABLES.minus20 });
   expect(hints(await harsher.view())).toEqual([0, 1, 2].map(() => ["Slim", "Good", "Good", "Strong"]));
   // The modifier moves every level on its table, and the answer is always the capture rule's own word.
-  await kinder.setRareParts([1, 2, 3]);
-  expect(hints(await kinder.view())).toEqual([hintsOf(1, 0.2), hintsOf(2, 0.2), hintsOf(3, 0.2)]);
+  await kinder.setRareParts([1, 2, 0]);
+  expect(hints(await kinder.view())).toEqual([hintsOf(1, 0.2), hintsOf(2, 0.2), hintsOf(0, 0.2)]);
 });
 
 test("nothing sent to the browser gives away the chance or the roll", async () => {
@@ -606,7 +599,7 @@ test("nothing sent to the browser gives away the chance or the roll", async () =
   const sent: unknown[] = [];
   for (const [table, modifier, rareParts] of [
     [TEST_TABLE_IDS.threeHunters, 0, [0, 1, 2]],
-    [MODIFIER_TABLES.plus20, 0.2, [3, 2, 0]],
+    [MODIFIER_TABLES.plus20, 0.2, [1, 2, 0]],
   ] as const) {
     const won = await afterAWin({ table });
     await won.setEnergy(100);
@@ -685,7 +678,7 @@ test("a ? never shows in the price: creatures that look the same to the player c
   // With every part a "?" it is the same again.
   const blue = await firstCreatureIs(won, genes("blue"));
   const green = await firstCreatureIs(won, genes("green", { tail: { skillId: "placeholder-green-tail-3", ex: true, exPoints: 0 } }));
-  expect(blue.price).toEqual({ energy: 15, newSkills: 0, unknownSkills: 5, rareSkills: 0 });
+  expect(blue.price).toEqual({ energy: 15, newSkills: 0, unknownSkills: 4, rareSkills: 0 });
   expect(green.price).toEqual(blue.price);
 
   // The refusal of a wrong price says no more than the page does.
@@ -700,10 +693,10 @@ test("the price follows what the player can see: rare skills, and the skills the
 
   // Every skill is on the player's own team.
   expect(await priceOf(genes("red"))).toEqual({ energy: 5, newSkills: 0, unknownSkills: 0, rareSkills: 0 });
-  expect(await priceOf(genes("blue"))).toEqual({ energy: 15, newSkills: 5, unknownSkills: 0, rareSkills: 0 });
-  // One rare skill they have not got, and three.
+  expect(await priceOf(genes("blue"))).toEqual({ energy: 15, newSkills: 4, unknownSkills: 0, rareSkills: 0 });
+  // One rare skill they have not got, and two, which is the most.
   expect(await priceOf(withRareParts(1))).toEqual({ energy: 20, newSkills: 1, unknownSkills: 0, rareSkills: 1 });
-  expect(await priceOf(withRareParts(3))).toEqual({ energy: 40, newSkills: 3, unknownSkills: 0, rareSkills: 3 });
+  expect(await priceOf(withRareParts(2))).toEqual({ energy: 30, newSkills: 2, unknownSkills: 0, rareSkills: 2 });
   // It is the same however often the page asks.
   const again = await won.view();
   expect(await won.view()).toEqual(again);

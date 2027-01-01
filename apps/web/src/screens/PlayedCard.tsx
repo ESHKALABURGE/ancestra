@@ -38,7 +38,6 @@ export function PlayedCard({ card, kind = "rest" }: { card: Played | null; kind?
   return (
     <span className="anc-b-used anc-b-used--none" data-kind={kind}>
       {kind === "stunned" && <SkillMetricIcon kind="stun" size={26} />}
-      {kind === "fell" && <SkillMetricIcon kind="dot" size={26} />}
     </span>
   );
 }

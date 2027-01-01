@@ -41,15 +41,15 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "breeding.answerRare": ["creatureId", "take"],
   "breeding.collect": ["eggId"],
   "breeding.nests": [],
-  "breeding.pair": ["firstId", "secondId"],
+  "breeding.pair": ["echo", "firstId", "secondId"],
   // Only reads the player's own creatures: the pair, and those they think of feeding. It takes nothing. It never names a skill they have not discovered, and never reads an egg
   // (convex/breeding.test.ts).
-  "breeding.preview": ["fed", "firstId", "rarePart", "secondId"],
+  "breeding.preview": ["echo", "fed", "firstId", "gold", "rarePart", "secondId"],
   // Skips the wait of the player's own egg, on purpose, only while the game is being tried out (convex/testingHelp.ts).
   "breeding.rushHatch": ["eggId"],
   // What is fed has to be the player's own, once each, out of the team, and at most three. It is gone in the same step.
   // `rarePart` only names a part: whether a rare skill comes, and which, is rolled here.
-  "breeding.start": ["fed", "firstId", "rarePart", "secondId"],
+  "breeding.start": ["echo", "fed", "firstId", "gold", "rarePart", "secondId"],
   "capture.attempt": ["boosts", "encounterId", "price", "wildId"],
   "capture.leaveRest": ["encounterId"],
   "capture.view": ["encounterId"],
@@ -539,8 +539,8 @@ describe("made-up XP or energy", () => {
     await expectRefused(t, () => tick("running-5km", "2026-12-27"), "on the day you did it");
     await tick("running-5km");
     expect(await entries()).toEqual([entry("2026-12-27", "running-1km"), entry("2026-12-28", "running-5km")]);
-    // Yesterday's energy is gone, and only today's tick paid new energy.
-    expect((await t.run((ctx) => ctx.db.get(tala.id)))!.energy).toBe(findTask("running-5km")!.energy);
+    // Yesterday's energy lasts today, and today's tick paid its own in full.
+    expect((await t.run((ctx) => ctx.db.get(tala.id)))!.energy).toBe(findTask("running-1km")!.energy + findTask("running-5km")!.energy);
   });
 
   test("changing a tick cannot clear energy that is owed, shake off an objection or open a closed region", async () => {

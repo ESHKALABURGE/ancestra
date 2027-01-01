@@ -13,12 +13,12 @@ vi.mock("./encounterTables", async () => ({ ENCOUNTER_TABLES: (await import("./t
 type Game = ReturnType<typeof emptyGame>;
 type Colour = "red" | "blue" | "green";
 
-/** Five genes: skill number 1 of one made-up class for each part, in the order crown, eyes, arms, mantle, tail. */
+/** Four genes: skill number 1 of one made-up class for each part, in the order crown, arms, mantle, tail. */
 function genes(colours: Colour[]): Creature["genes"] {
   const entries = BODY_PARTS.map((part, i) => [part, { skillId: `placeholder-${colours[i]}-${part}-1`, ex: false, exPoints: 0 }]);
   return Object.fromEntries(entries) as Creature["genes"];
 }
-const allRed = genes(["red", "red", "red", "red", "red"]);
+const allRed = genes(["red", "red", "red", "red"]);
 
 /** Puts a creature straight into the database for a player. Nothing in the game gives creatures out yet. */
 async function give(t: Game, displayName: string, creature: Partial<Omit<Creature, "ownerId" | "parentIds">> = {}) {
@@ -37,10 +37,10 @@ async function give(t: Game, displayName: string, creature: Partial<Omit<Creatur
   });
 }
 
-test("a player sees their creature with its class, purity, stats and five skills in body-part order", async () => {
+test("a player sees their creature with its class, purity, stats and four skills in body-part order", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
-  const id = await give(t, "tala", { genes: genes(["red", "red", "blue", "red", "red"]), origin: "starter" });
+  const id = await give(t, "tala", { genes: genes(["red", "blue", "red", "red"]), origin: "starter" });
 
   const [creature, ...others] = (await tala.query(api.creatures.list, {}))!;
   expect(others).toEqual([]);
@@ -50,21 +50,20 @@ test("a player sees their creature with its class, purity, stats and five skills
     readable: true,
     classId: "placeholder-red",
     className: "Placeholder Red",
-    matchingParts: 4,
-    purity: 0.8,
+    matchingParts: 3,
+    purity: 0.75,
     // The made-up classes have no bonus, so these are the plain stats and the plain chance of a lucky hit.
     stats: { ...STARTING_PLAIN_STATS, luck: 0.1 },
     teamHealingShare: 0,
   });
-  expect(creature.parts.map((part) => part.part)).toEqual(["crown", "eyes", "arms", "mantle", "tail"]);
+  expect(creature.parts.map((part) => part.part)).toEqual(["crown", "arms", "mantle", "tail"]);
   expect(creature.parts.map((part) => part.skill?.name)).toEqual([
     "Placeholder Red Crown 1",
-    "Placeholder Red Eyes 1",
     "Placeholder Blue Arms 1",
     "Placeholder Red Mantle 1",
     "Placeholder Red Tail 1",
   ]);
-  expect(creature.parts[2]).toEqual({
+  expect(creature.parts[1]).toEqual({
     part: "arms",
     skillId: "placeholder-blue-arms-1",
     skill: {
@@ -95,7 +94,7 @@ test("each gene shows its own EX points, and an EX gene shows what its EX versio
   });
 
   const [creature] = (await tala.query(api.creatures.list, {}))!;
-  const [crown, , arms, mantle] = creature.parts;
+  const [crown, arms, mantle] = creature.parts;
   expect(crown).toMatchObject({ ex: false, exPoints: 0, exPointsNeeded: 100 });
   expect(arms).toMatchObject({ ex: true, exPoints: 100, exPointsNeeded: 100 });
   // Every skill says what it does, and only an EX one says what EX adds.
@@ -113,7 +112,7 @@ test("each gene shows its own EX points, and an EX gene shows what its EX versio
 test("a creature with no three parts from one class is a Wanderyn", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
-  await give(t, "tala", { genes: genes(["red", "red", "blue", "blue", "green"]) });
+  await give(t, "tala", { genes: genes(["red", "red", "blue", "blue"]) });
 
   const [creature] = (await tala.query(api.creatures.list, {}))!;
   expect(creature).toMatchObject({
@@ -186,12 +185,11 @@ test("a creature with a skill the class list does not have is still listed, and 
   // The parts that are known still show, and the missing one keeps its saved id and EX points.
   expect(broken.parts.map((part) => part.skill?.name ?? null)).toEqual([
     "Placeholder Red Crown 1",
-    "Placeholder Red Eyes 1",
     "Placeholder Red Arms 1",
     "Placeholder Red Mantle 1",
     null,
   ]);
-  expect(broken.parts[4]).toEqual({
+  expect(broken.parts[3]).toEqual({
     part: "tail",
     skillId: "a-skill-taken-out-of-the-game",
     skill: null,

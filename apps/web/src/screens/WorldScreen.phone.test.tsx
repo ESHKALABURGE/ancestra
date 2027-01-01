@@ -71,6 +71,7 @@ const sampleHere: NonNullable<Here> = {
 const sampleMaps = Array.from({ length: 9 }, (_, i) => ({
   map: { x: i % 3, y: Math.floor(i / 3) },
   boss: i === 2,
+  classIds: [] as string[],
   visited: i === 0 || i === 2 || i === 4,
   travelCost: i === 0 ? 3 : i === 2 ? 7 : null,
 }));

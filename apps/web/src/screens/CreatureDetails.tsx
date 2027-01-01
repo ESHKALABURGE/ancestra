@@ -10,7 +10,7 @@ import { cardOf } from "./skillCardOf";
 import { TreeIcon } from "./TreeButton";
 import { useSettled } from "./useSettled";
 
-export const PART_NAMES: Record<BodyPart, string> = { crown: "Crown", eyes: "Eyes", arms: "Arms", mantle: "Mantle", tail: "Tail" };
+export const PART_NAMES: Record<BodyPart, string> = { crown: "Crown", arms: "Arms", mantle: "Mantle", tail: "Tail" };
 export const ORIGIN_NAMES: Record<OwnCreature["origin"], string> = { starter: "Starter", captured: "Captured", bred: "Bred" };
 export const UNREADABLE = "This creature is safe, but its class and stats cannot be shown until its missing skill is back.";
 export const TEAM_FULL = "Your team is full. Take a creature out to add this one.";
@@ -41,8 +41,8 @@ export function NameForm({ creature, sending, onName }: { creature: OwnCreature;
   );
 }
 
-/** The pictures of a creature's five skills. A press opens one. */
-export const FiveSkills = ({ creature, onCard }: { creature: OwnCreature; onCard: (skillId: string) => void }) => (
+/** The pictures of a creature's four skills. A press opens one. */
+export const ItsSkills = ({ creature, onCard }: { creature: OwnCreature; onCard: (skillId: string) => void }) => (
   <span className="anc-coll__five">
     {creature.parts.map((part) => {
       const card = cardOf(creature, part);
@@ -80,7 +80,7 @@ export interface CreatureDetailsProps {
   onName: (name: string) => void;
   /** Opens its family tree. */
   onFamily: () => void;
-  /** Opens one of its five skills. Without it they are not shown: they stand right behind this. */
+  /** Opens one of its four skills. Without it they are not shown: they stand right behind this. */
   onCard?: (skillId: string) => void;
   onClose: () => void;
 }
@@ -98,7 +98,7 @@ export function CreatureDetails({ creature, stats, full, sending, message, onTea
         <span className="anc-quiet">{ORIGIN_NAMES[creature.origin]}</span>
       </p>
       {stats && <CreatureStats creature={creature} />}
-      {onCard && <FiveSkills creature={creature} onCard={onCard} />}
+      {onCard && <ItsSkills creature={creature} onCard={onCard} />}
       {!creature.readable && <p>{UNREADABLE}</p>}
       {creature.locked && <p className="anc-details__locked">{creature.locked}</p>}
       {!inTeam && full && <p>{TEAM_FULL}</p>}

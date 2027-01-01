@@ -15,12 +15,12 @@ interface NewStarter {
 export function newStarter(classId: string, roll: () => number): NewStarter | null {
   const creatureClass = starterClasses().find((c) => c.id === classId);
   if (!creatureClass) return null;
-  const { crown, eyes, arms, mantle, tail } = drawStarter(creatureClass, roll);
+  const { crown, arms, mantle, tail } = drawStarter(creatureClass, roll);
   const gene = (skill: CreatureSkill): Gene => ({ skillId: skill.id, ex: false, exPoints: 0 });
-  const genes: Creature["genes"] = { crown: gene(crown), eyes: gene(eyes), arms: gene(arms), mantle: gene(mantle), tail: gene(tail) };
+  const genes: Creature["genes"] = { crown: gene(crown), arms: gene(arms), mantle: gene(mantle), tail: gene(tail) };
   const { stats } = classAndStats(genes, starterClasses(), STARTING_CREATURE_STAT_SETTINGS);
   // The creature is the player's from now on, so its skills are discovered and nothing on them is hidden (D-75).
-  const skills = [crown, eyes, arms, mantle, tail].map((skill) => ({
+  const skills = [crown, arms, mantle, tail].map((skill) => ({
     skillId: skill.id,
     part: skill.part,
     ...withOrigin(skill, skillDetails(skill, false, undefined, stats)),

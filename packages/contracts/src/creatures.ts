@@ -2,8 +2,8 @@ import { z } from "zod";
 
 const id = z.string().regex(/^[a-z0-9-]+$/);
 
-/** The five body parts, one gene each (D-23). Names from Jason (pull request 190). */
-export const BODY_PARTS = ["crown", "eyes", "arms", "mantle", "tail"] as const;
+/** The four body parts, one gene each (D-23). The eyes belong to the body and are no part. Names from Jason (pull request 190). */
+export const BODY_PARTS = ["crown", "arms", "mantle", "tail"] as const;
 export const bodyPart = z.enum(BODY_PARTS);
 export type BodyPart = z.infer<typeof bodyPart>;
 
@@ -165,7 +165,7 @@ export const creatureSchema = z
     ownerId: z.string(),
     /** The name its owner gave it (#375). Left out until they give one. Never empty or only spaces. */
     name: z.string().trim().min(1).max(LONGEST_CREATURE_NAME).optional(),
-    genes: z.object({ crown: geneSchema, eyes: geneSchema, arms: geneSchema, mantle: geneSchema, tail: geneSchema }),
+    genes: z.object({ crown: geneSchema, arms: geneSchema, mantle: geneSchema, tail: geneSchema }),
     origin: z.enum(["starter", "captured", "bred"]),
     /** Both parents of a bred creature; empty for any other. */
     parentIds: z.union([z.tuple([]), z.tuple([z.string(), z.string()])]),

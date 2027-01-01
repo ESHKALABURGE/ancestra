@@ -39,13 +39,13 @@ afterEach(() => {
 type Game = ReturnType<typeof emptyGame>;
 type Colour = "red" | "blue" | "green";
 
-/** Five genes: skill number 1 of one made-up class for each part, in the order crown, eyes, arms, mantle, tail. */
+/** Four genes: skill number 1 of one made-up class for each part, in the order crown, arms, mantle, tail. */
 function genes(colours: Colour[]): Creature["genes"] {
   const entries = BODY_PARTS.map((part, i) => [part, { skillId: `placeholder-${colours[i]}-${part}-1`, ex: false, exPoints: 0 }]);
   return Object.fromEntries(entries) as Creature["genes"];
 }
-const allRed = genes(["red", "red", "red", "red", "red"]);
-const allBlue = genes(["blue", "blue", "blue", "blue", "blue"]);
+const allRed = genes(["red", "red", "red", "red"]);
+const allBlue = genes(["blue", "blue", "blue", "blue"]);
 const skillIds = (from: Creature["genes"]) => Object.fromEntries(BODY_PARTS.map((part) => [part, from[part].skillId])) as Genes;
 
 async function playerId(t: Game, displayName: string) {
@@ -92,13 +92,13 @@ const expectAt = (time: number, expected: number) => expect(Math.abs(time - expe
 test("an egg takes longer when the parents' parts are rarer, and the server holds it to that time (3.4)", async () => {
   const t = emptyGame();
   const { person: tala, red, blue, pair } = await breeder(t, "tala");
-  const swap = (from: Creature["genes"], part: "crown" | "eyes" | "arms", skillId: string) => ({ ...from, [part]: { ...from[part], skillId } });
-  // Two rare genes and one uncommon one among the ten: 48 hours more, times the average of 1, 1, a half and seven zeros.
+  const swap = (from: Creature["genes"], part: "crown" | "arms" | "mantle", skillId: string) => ({ ...from, [part]: { ...from[part], skillId } });
+  // Two rare genes and one uncommon one among the eight: 48 hours more, times the average of 1, 1, a half and five zeros.
   await t.run(async (ctx) => {
     await ctx.db.patch(red, { genes: swap(swap(allRed, "arms", "placeholder-red-arms-4"), "crown", "placeholder-red-crown-2") });
-    await ctx.db.patch(blue, { genes: swap(allBlue, "eyes", "placeholder-blue-eyes-3") });
+    await ctx.db.patch(blue, { genes: swap(allBlue, "mantle", "placeholder-blue-mantle-5") });
   });
-  const hours = 24 + (48 * 2.5) / 10;
+  const hours = 24 + (48 * 2.5) / 8;
   expect((await tala.query(api.breeding.pair, pair))!.hatchHours).toBeCloseTo(hours);
 
   const { eggId, hatchesAt } = await tala.mutation(api.breeding.start, pair);
@@ -115,8 +115,8 @@ test("with the real classes an egg takes from 24 to 72 hours: the rarest level i
   const { CLASSES } = await vi.importActual<typeof import("./classes")>("./classes");
   const levels = CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => skill.tier);
   expect([Math.min(...levels), Math.max(...levels)]).toEqual([1, BREEDING_SETTINGS.rarestLevel]);
-  const tenOf = (level: number) => Array.from({ length: 10 }, () => level);
-  expect([1, 2, 3].map((level) => hatchHours(tenOf(level), BREEDING_SETTINGS))).toEqual([24, 48, 72]);
+  const eightOf = (level: number) => Array.from({ length: 8 }, () => level);
+  expect([1, 2, 3].map((level) => hatchHours(eightOf(level), BREEDING_SETTINGS))).toEqual([24, 48, 72]);
 });
 
 test("a full breed: pay, wait a day, collect a creature with both parents, no EX and its class worked out", async () => {
@@ -196,8 +196,8 @@ test("every gene comes from a parent or a mutation, and matches the rule for the
   const tala = await newPlayer(t, "tala");
   await setEnergy(t, "tala", COST * 4);
   // A red creature with one blue part and a creature of no class, so the two parents differ on most parts.
-  const firstGenes = genes(["red", "red", "red", "blue", "red"]);
-  const secondGenes = genes(["blue", "green", "red", "green", "blue"]);
+  const firstGenes = genes(["red", "red", "red", "blue"]);
+  const secondGenes = genes(["blue", "green", "red", "green"]);
   const firstId = await give(t, "tala", { genes: firstGenes, breedCount: 1 });
   const secondId = await give(t, "tala", { genes: secondGenes });
 
@@ -206,7 +206,7 @@ test("every gene comes from a parent or a mutation, and matches the rule for the
   for (let past = 0; past < 4; past += 1) {
     const { eggId } = await tala.mutation(api.breeding.start, { firstId, secondId });
     const egg = (await allEggs(t)).find((row) => row._id === eggId)!;
-    const first: Parent = { genes: skillIds(firstGenes), purity: 4, breedCount: 1 + past };
+    const first: Parent = { genes: skillIds(firstGenes), purity: 3, breedCount: 1 + past };
     const second: Parent = { genes: skillIds(secondGenes), purity: 0, breedCount: past };
     const replay = breedOffspring(first, second, SKILLS, STARTING_INHERITANCE_SETTINGS, seededRandom(egg.seed));
 
@@ -226,8 +226,8 @@ test("every gene comes from a parent or a mutation, and matches the rule for the
 });
 
 test("a mutation the seed rolls is saved with the egg and hatches", async () => {
-  const red: Parent = { genes: skillIds(allRed), purity: 5, breedCount: 0 };
-  const blue: Parent = { genes: skillIds(allBlue), purity: 5, breedCount: 0 };
+  const red: Parent = { genes: skillIds(allRed), purity: 4, breedCount: 0 };
+  const blue: Parent = { genes: skillIds(allBlue), purity: 4, breedCount: 0 };
   const roll = (seed: number) => breedOffspring(red, blue, SKILLS, STARTING_INHERITANCE_SETTINGS, seededRandom(seed));
   let seed = 0;
   while (roll(seed).mutatedParts.length === 0) seed += 1;
@@ -410,11 +410,13 @@ test("two quick presses with energy for one egg make one egg", async () => {
   expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 0 });
 });
 
-test("energy from a day that has ended cannot pay for an egg", async () => {
+test("energy still pays for an egg on the next day, and not on the one after", async () => {
   const t = emptyGame();
   const { person: tala, pair } = await breeder(t, "tala");
 
   vi.setSystemTime(NOON + 24 * HOUR);
+  expect(await tala.query(api.breeding.pair, pair)).toMatchObject({ mayBreed: true });
+  vi.setSystemTime(NOON + 48 * HOUR);
   const refused = `Breeding costs ${COST} energy and you have 0.`;
   expect(await tala.query(api.breeding.pair, pair)).toMatchObject({ mayBreed: false, reason: refused });
   await expect(tala.mutation(api.breeding.start, pair)).rejects.toThrow(refused);
@@ -535,7 +537,7 @@ test("someone signed out, or with no player yet, is refused and told nothing", a
 test("the mutation word rises for mixed parents and for parents that have bred before (3.2)", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
-  const noClass = genes(["red", "red", "blue", "blue", "green"]);
+  const noClass = genes(["red", "red", "blue", "blue"]);
   const pure = { firstId: await give(t, "tala"), secondId: await give(t, "tala", { genes: allBlue }) };
   const bred = {
     firstId: await give(t, "tala", { breedCount: 4 }),
@@ -792,8 +794,10 @@ describe("the preview of an egg", () => {
     expect(preview.parts[0]!.parents[0]).toMatchObject({ skillId: allRed.crown.skillId, name: "Placeholder Red Crown 1", look: { classId: "placeholder-red" } });
     expect(preview.classes).toEqual(
       expect.arrayContaining([
-        { classId: "placeholder-red", className: "Placeholder Red", percent: 50, fewestParts: 3, mostParts: 5 },
-        { classId: "placeholder-blue", className: "Placeholder Blue", percent: 50, fewestParts: 3, mostParts: 5 },
+        { classId: "placeholder-red", className: "Placeholder Red", percent: 31, fewestParts: 3, mostParts: 4 },
+        // Two parts of each is no majority, so it is a Wanderyn.
+        { classId: "wanderyn", className: "Wanderyn", percent: 38, fewestParts: 0, mostParts: 0 },
+        { classId: "placeholder-blue", className: "Placeholder Blue", percent: 31, fewestParts: 3, mostParts: 4 },
       ]),
     );
     expect(Number.isInteger(preview.mutationPercent)).toBe(true);
@@ -803,24 +807,24 @@ describe("the preview of an egg", () => {
     const t = emptyGame();
     const { person: tala, red, blue, pair } = await breeder(t, "tala");
     // The second skill of a part is a level up, so both parents can mutate back into the first one.
-    const second = (colour: string) => genes([colour, colour, colour, colour, colour] as Colour[]);
-    const up = (from: Creature["genes"]) => ({ ...from, crown: { ...from.crown, skillId: from.crown.skillId.replace("-1", "-2") } });
+    const second = (colour: string) => genes([colour, colour, colour, colour] as Colour[]);
+    const up = (from: Creature["genes"]) => ({ ...from, tail: { ...from.tail, skillId: from.tail.skillId.replace("-1", "-2") } });
     await t.run(async (ctx) => {
       await ctx.db.patch(red, { genes: up(second("red")) });
       await ctx.db.patch(blue, { genes: up(second("blue")) });
     });
-    const before = (await tala.query(api.breeding.preview, pair))!.parts[0]!.other!;
+    const before = (await tala.query(api.breeding.preview, pair))!.parts[3]!.other!;
     expect(before).toMatchObject({ known: [], undiscovered: true });
     expect(before.percent).toBeGreaterThan(0);
     // Nothing about it reaches the browser, not even its id.
-    expect(JSON.stringify(await tala.query(api.breeding.preview, pair))).not.toContain("red-crown-1");
+    expect(JSON.stringify(await tala.query(api.breeding.preview, pair))).not.toContain("red-tail-1");
 
     await give(t, "tala", { genes: allRed });
-    const after = (await tala.query(api.breeding.preview, pair))!.parts[0]!.other!;
-    expect(after.known.map(({ skillId }) => skillId)).toEqual(["placeholder-red-crown-1"]);
+    const after = (await tala.query(api.breeding.preview, pair))!.parts[3]!.other!;
+    expect(after.known.map(({ skillId }) => skillId)).toEqual(["placeholder-red-tail-1"]);
     expect(after.undiscovered).toBe(true);
     await give(t, "tala", { genes: allBlue });
-    expect((await tala.query(api.breeding.preview, pair))!.parts[0]!.other).toMatchObject({ undiscovered: false });
+    expect((await tala.query(api.breeding.preview, pair))!.parts[3]!.other).toMatchObject({ undiscovered: false });
   });
 
   test("there is none for the same creature twice, for somebody else's, or for nobody", async () => {

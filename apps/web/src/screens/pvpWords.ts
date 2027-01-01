@@ -167,7 +167,7 @@ export const sureWords = (act: string) => `Are you sure? ${act} cannot be undone
 export function wagerOutcomeWords(wager: number, winner: Winner, name: string): string {
   if (wager === 0) return "Nothing was wagered, so no energy moved.";
   if (winner === "you") {
-    return `You took both wagers, ${energy(wager)} from each player. Like all energy, it is gone at your next daily reset.`;
+    return `You took both wagers, ${energy(wager)} from each player. It is gone at your next daily reset.`;
   }
   if (winner === "them") return `${name} took both wagers, ${energy(wager)} from each player.`;
   return `Each of you got your own ${energy(wager)} back.`;

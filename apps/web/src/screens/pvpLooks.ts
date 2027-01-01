@@ -1,6 +1,6 @@
 // How PvP draws what the server sends: the parts of a creature and the class of a skill. Pictures only, no game rules.
 import {
-  CREATURE_PART_SLOTS,
+  BODY_PART_SLOTS,
   extractCreaturePartLooks,
   getDefaultPartForSlot,
   isRootClassId,
@@ -9,7 +9,7 @@ import {
   resolveHiddenPartVisual,
   resolveSidedPartArtUrls,
   resolveSkillCardVisual,
-  type CreaturePartSlot,
+  type BodyPartSlot,
   type CreatureSpritePart,
   type RootClassId,
   type ServerPartLook,
@@ -35,7 +35,7 @@ export function resolveSkillElement(
   return "emberoth";
 }
 
-function defaultPartFor(classId: string | null | undefined, slot: CreaturePartSlot): CreatureSpritePart {
+function defaultPartFor(classId: string | null | undefined, slot: BodyPartSlot): CreatureSpritePart {
   const root: RootClassId = classId && isRootClassId(classId) ? classId : "emberoth";
   return getDefaultPartForSlot(root, slot) ?? { part: slot, skillId: `${root}-${slot}`, classId: root };
 }
@@ -45,13 +45,13 @@ export function partsForDraftCreature(creature: {
   classId: string | null;
   parts: readonly (
     | (HiddenCard & Partial<ServerPartLook> & { partVisual?: Partial<ServerPartLook> | null })
-    | ({ part: CreaturePartSlot; skillId: string; ex: boolean } & Partial<ServerSkillMetadata>)
+    | ({ part: BodyPartSlot; skillId: string; ex: boolean } & Partial<ServerSkillMetadata>)
   )[];
   partLooks?: readonly ServerPartLook[];
   visualParts?: readonly ServerPartLook[];
 }): CreatureSpritePart[] {
   const fallbackRoot: RootClassId = creature.classId && isRootClassId(creature.classId) ? creature.classId : "emberoth";
-  const lookBySlot = new Map<CreaturePartSlot, ServerPartLook>();
+  const lookBySlot = new Map<BodyPartSlot, ServerPartLook>();
   for (const look of extractCreaturePartLooks(creature) ?? []) {
     lookBySlot.set(look.part, look);
   }
@@ -121,17 +121,17 @@ export function partsForMatchCreature(creature: {
   classId: string;
   skills: readonly (
     | (HiddenCard & Partial<ServerPartLook> & { partVisual?: Partial<ServerPartLook> | null })
-    | ({ part: CreaturePartSlot | null; skillId: string; ex: boolean } & Partial<ServerSkillMetadata>)
+    | ({ part: BodyPartSlot | null; skillId: string; ex: boolean } & Partial<ServerSkillMetadata>)
   )[];
   partLooks?: readonly ServerPartLook[];
   visualParts?: readonly ServerPartLook[];
 }): CreatureSpritePart[] {
   const fallbackRoot: RootClassId = isRootClassId(creature.classId) ? creature.classId : "emberoth";
-  const lookBySlot = new Map<CreaturePartSlot, ServerPartLook>();
+  const lookBySlot = new Map<BodyPartSlot, ServerPartLook>();
   for (const look of extractCreaturePartLooks(creature) ?? []) {
     lookBySlot.set(look.part, look);
   }
-  const bySlot = new Map<CreaturePartSlot, CreatureSpritePart>();
+  const bySlot = new Map<BodyPartSlot, CreatureSpritePart>();
   for (const card of creature.skills) {
     if (card.part === null) continue;
     const slotLook = lookBySlot.get(card.part);
@@ -195,7 +195,7 @@ export function partsForMatchCreature(creature: {
       ...(sided.right ? { artUrlRight: sided.right } : {}),
     });
   }
-  return CREATURE_PART_SLOTS.map((slot) => {
+  return BODY_PART_SLOTS.map((slot) => {
     const existing = bySlot.get(slot);
     if (existing) return existing;
     const slotLook = lookBySlot.get(slot);

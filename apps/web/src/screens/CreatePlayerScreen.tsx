@@ -72,7 +72,7 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
                 <p className="anc-quiet anc-ob-about__story">{chosen.theme}</p>
               </>
             ) : (
-              <p className="anc-quiet">Press one to read what it is good at. Its five skills are a surprise.</p>
+              <p className="anc-quiet">Press one to read what it is good at. Its four skills are a surprise.</p>
             )}
           </div>
           <fieldset className="anc-ob-fields" disabled={asking}>

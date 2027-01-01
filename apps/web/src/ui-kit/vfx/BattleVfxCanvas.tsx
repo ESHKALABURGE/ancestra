@@ -3,7 +3,7 @@
 // Every frame is a pure function of time t, so `scrubProgress` renders exact, repeatable QA frames.
 // Decorative only: every battle outcome comes from the server.
 import { useEffect, useRef } from "react";
-import type { CreaturePartSlot } from "../creatureRegistry";
+import type { BodyPartSlot } from "../creatureRegistry";
 import {
   VFX_SPRITE_IDS,
   vfxSpriteUrl,
@@ -301,14 +301,13 @@ interface Frame {
   scene: Scene;
 }
 
-const PART_OFFSET: Readonly<Record<CreaturePartSlot, readonly [number, number]>> = {
+const PART_OFFSET: Readonly<Record<BodyPartSlot, readonly [number, number]>> = {
   crown: [0.05, -0.42],
-  eyes: [0.14, -0.2],
   arms: [0.3, 0.02],
   mantle: [0, -0.04],
   tail: [-0.32, 0.14],
 };
-const partPoint = (p: Pt, part: CreaturePartSlot | undefined, dir: number): Pt => {
+const partPoint = (p: Pt, part: BodyPartSlot | undefined, dir: number): Pt => {
   const o = part ? PART_OFFSET[part] : ([0.12, -0.08] as const);
   return { x: p.x + o[0] * p.s * dir, y: p.y + o[1] * p.s, s: p.s };
 };

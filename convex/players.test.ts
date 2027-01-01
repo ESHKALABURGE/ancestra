@@ -128,8 +128,8 @@ test("the server draws the creature, so two players of one class can get differe
     vi.restoreAllMocks();
     return skills.map((s) => s.name);
   };
-  expect(await draw("tala", 0)).toEqual(["Spark Tuft", "Spark Glance", "Fiery Fists", "Smoke Cloak", "Spark Trail"]);
-  expect(await draw("luis", 0.999)).toEqual(["Ember Circlet", "Ember Gaze", "Ember Claws", "Ash Coat", "Ember Lash"]);
+  expect(await draw("tala", 0)).toEqual(["Spark Tuft", "Fiery Fists", "Smoke Cloak", "Spark Trail"]);
+  expect(await draw("luis", 0.999)).toEqual(["Ember Circlet", "Ember Claws", "Ash Coat", "Ember Lash"]);
 });
 
 test("a class that does not exist, or a Wanderyn, is refused and no player is made", async () => {

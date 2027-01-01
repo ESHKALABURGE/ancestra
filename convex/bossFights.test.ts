@@ -1,6 +1,7 @@
 // @vitest-environment edge-runtime
 import { afterEach, expect, test, vi } from "vitest";
 import economy from "../content/economy.json";
+import awakenedBoss from "../content/encounters/locked-region-practice-boss.json";
 import practiceBoss from "../content/encounters/region-2-practice-boss.json";
 import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import { PLAIN_ATTACK_ID, type BattleEvent, type Move } from "../packages/game-rules/src/battle/battle.ts";
@@ -216,9 +217,9 @@ const seenUsed = (events: readonly BattleEvent[]) =>
 // Where a boss comes from
 // ---------------------------------------------------------------------------------------------------------------
 
-test("the only boss that can be read is the practice world's, and no made-up one is listed for players", async () => {
+test("the only bosses that can be read are the practice world's, and no made-up one is listed for players", async () => {
   const real = await vi.importActual<typeof import("./bossEncounters")>("./bossEncounters");
-  expect(real.BOSS_ENCOUNTERS).toEqual([practiceBoss]);
+  expect(real.BOSS_ENCOUNTERS).toEqual([practiceBoss, awakenedBoss]);
   // The made-up bosses are in this test's list and nowhere else.
   expect(BOSS_ENCOUNTERS).toBe(TEST_BOSS_ENCOUNTERS);
 });

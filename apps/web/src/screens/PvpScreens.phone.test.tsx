@@ -235,12 +235,14 @@ describe("Screen 2: PvP Team Draft / Ban-Pick Grid on phone", () => {
 
 describe("Screen 3: Live 3v3 PvP Colosseum Match arena, card dock, timer & log drawer on phone", () => {
   test("the clock, giving up and the cards of the next creature have their place on a phone", () => {
-    // The stage, the six cards and their sizes are the ones of every fight: BattleCaptureCollection.phone.test.tsx.
+    // The stage, the cards and their sizes are the ones of every fight: BattleCaptureCollection.phone.test.tsx.
     const phone = mediaBlock(fightScreenCss, PHONE_QUERY);
-    // On the stage's own ground, under the effects, the signs and the messages.
-    expect(rule(phone, ".anc-b-clock, .anc-b-missed")).toContain("grid-area: 2 / 1 / 3 / 2; top: auto;");
+    // On the ground between the two rows, where it covers no Health bar.
+    expect(phone).toMatch(/\.anc-b-clock, \.anc-b-missed,[^{]*\{ grid-area: 2 \/ 1 \/ 3 \/ 2; top: 49\.5%; \}/);
     expect(rule(phone, ".anc-b-shell--going .anc-b-run .anc-ask")).toContain("left: 12px; right: 12px;");
-    expect(rule(phone, ".anc-b-deck--waiting .anc-b-say")).toContain("position: static");
+    // Whom you wait for stands on the thin line over the cards, and is not said a second time over the stage.
+    expect(rule(phone, ".anc-b-deck--waiting .anc-b-say")).toContain("clip-path: inset(50%)");
+    expect(rule(phone, ".anc-b-whose")).toContain("display: block");
   });
 
   test("renders 3v3 active turn, target picker, opponent waiting turn, skill inspector, ready card, and ended match cleanly", () => {

@@ -2,7 +2,8 @@ import { ConvexError, v } from "convex/values";
 import { tileAt } from "../packages/contracts/src/index.ts";
 import { mapsAway } from "../packages/game-rules/src/travel.ts";
 import { DIRECTIONS, neighbour, takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
-import { findMap, findRegion, mapKey } from "../packages/game-rules/src/worldMap.ts";
+import { homeOn } from "../packages/game-rules/src/encounter/wild-group.ts";
+import { encounterTableId, findMap, findRegion, mapKey } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { bossOfferFor } from "./bossTile";
@@ -15,7 +16,7 @@ import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { WALKING } from "./walkSettings";
 import { closedUntil, gateOf, regionsOpenTo } from "./unlocks";
-import { regionList } from "./theWorld";
+import { encounterTables, regionList } from "./theWorld";
 import { newWildFightSeed } from "./wildGroup";
 
 /** The map the signed-in player stands on. */
@@ -74,6 +75,8 @@ export const worldMap = query({
         /** When it opens again, for a region this player closed to themself by removing a task. Null for any other. */
         closedUntil: closedUntil(region, player),
         maps: region.maps.map(({ map, boss }) => {
+          // The land of a map says who lives there. Only for a region that is open, so a closed one keeps its secrets.
+          const land = isOpen(region) ? encounterTables().find(({ id }) => id === encounterTableId(region, "land")) : undefined;
           const key = mapKey({ region: region.cell, map });
           const visited = player.visitedMaps.includes(key);
           const distance = away.get(key);
@@ -82,6 +85,8 @@ export const worldMap = query({
             /** Whether the boss is here. Always false for a map they have not been to, so nobody is told where it is. */
             boss: visited && boss !== undefined,
             visited,
+            /** The classes most wild creatures here are of. Which skills are at home here, and whether a rare one hides here, is never said. */
+            classIds: [...((land && homeOn(land, { region: region.cell, map }))?.classIds ?? [])],
             /** What travelling there costs. Null when you cannot: not visited, locked away, or already there. */
             travelCost: visited && distance ? distance * ENERGY_COSTS.fastTravelPerMap : null,
           };

@@ -1,0 +1,221 @@
+{
+  "id": "locked-region-boss",
+  "name": "Practice Boss 2",
+  "tileLine": "A stand-in for testing, and stronger.",
+  "picture": "boss-region-2",
+  "awakened": true,
+  "sharpness": 0.8,
+  "manaGain": 3,
+  "captureModifier": 0,
+  "exValue": 10,
+  "creatures": [
+    {
+      "role": "boss",
+      "style": "hunter",
+      "genes": {
+        "crown": {
+          "skillId": "awake-rush",
+          "ex": false,
+          "exPoints": 0
+        },
+        "arms": {
+          "skillId": "awake-slam",
+          "ex": false,
+          "exPoints": 0
+        },
+        "mantle": {
+          "skillId": "awake-rest",
+          "ex": false,
+          "exPoints": 0
+        },
+        "tail": {
+          "skillId": "awake-mist",
+          "ex": false,
+          "exPoints": 0
+        }
+      }
+    },
+    {
+      "role": "escort",
+      "style": "disruptor",
+      "genes": {
+        "crown": {
+          "skillId": "eclipse-crown",
+          "ex": true,
+          "exPoints": 0
+        },
+        "arms": {
+          "skillId": "midnight-blades",
+          "ex": true,
+          "exPoints": 0
+        },
+        "mantle": {
+          "skillId": "eclipse-veil",
+          "ex": true,
+          "exPoints": 0
+        },
+        "tail": {
+          "skillId": "venom-barb",
+          "ex": true,
+          "exPoints": 0
+        }
+      }
+    },
+    {
+      "role": "escort",
+      "style": "guardian",
+      "genes": {
+        "crown": {
+          "skillId": "mountain-crown",
+          "ex": true,
+          "exPoints": 0
+        },
+        "arms": {
+          "skillId": "boulder-fists",
+          "ex": true,
+          "exPoints": 0
+        },
+        "mantle": {
+          "skillId": "mountain-back",
+          "ex": true,
+          "exPoints": 0
+        },
+        "tail": {
+          "skillId": "boulder-flail",
+          "ex": true,
+          "exPoints": 0
+        }
+      }
+    }
+  ],
+  "ownSkills": [
+    {
+      "id": "awake-rush",
+      "classId": "briaroth",
+      "part": "crown",
+      "name": "Heavy Rush",
+      "tier": 2,
+      "rare": false,
+      "cost": 2,
+      "target": "self",
+      "effects": [
+        {
+          "effect": "speed",
+          "direction": "up",
+          "strength": 30,
+          "turns": 3
+        }
+      ],
+      "exEffects": [
+        {
+          "effect": "speed",
+          "direction": "up",
+          "strength": 35,
+          "turns": 3
+        }
+      ],
+      "description": "Speeds itself up.",
+      "exDescription": "Makes it faster still.",
+      "originStory": "It is faster than anything that size should be.",
+      "artAssetKey": "boss-region-2-crown"
+    },
+    {
+      "id": "awake-slam",
+      "classId": "briaroth",
+      "part": "arms",
+      "name": "Crushing Slam",
+      "tier": 2,
+      "rare": false,
+      "cost": 8,
+      "target": "oneEnemy",
+      "strongerIf": {
+        "who": "target",
+        "has": "poison",
+        "makes": "hit",
+        "byPercent": 200
+      },
+      "effects": [
+        {
+          "effect": "strike",
+          "strength": 35
+        }
+      ],
+      "exEffects": [
+        {
+          "effect": "strike",
+          "strength": 40
+        }
+      ],
+      "description": "Slams one enemy. Hits three times as hard on a poisoned one.",
+      "exDescription": "Hits harder.",
+      "originStory": "The ground remembers every place it has landed.",
+      "artAssetKey": "boss-region-2-arms"
+    },
+    {
+      "id": "awake-rest",
+      "classId": "briaroth",
+      "part": "mantle",
+      "name": "Deep Rest",
+      "tier": 2,
+      "rare": false,
+      "cost": 3,
+      "target": "self",
+      "effects": [
+        {
+          "effect": "heal",
+          "strength": 8
+        },
+        {
+          "effect": "shield",
+          "strength": 8,
+          "turns": 2
+        }
+      ],
+      "exEffects": [
+        {
+          "effect": "heal",
+          "strength": 11
+        },
+        {
+          "effect": "shield",
+          "strength": 11,
+          "turns": 2
+        }
+      ],
+      "description": "Heals and shields itself.",
+      "exDescription": "Heals more.",
+      "originStory": "It sleeps with its eyes open. The snoring shakes the stones.",
+      "artAssetKey": "boss-region-2-mantle"
+    },
+    {
+      "id": "awake-mist",
+      "classId": "briaroth",
+      "part": "tail",
+      "name": "Foul Mist",
+      "tier": 2,
+      "rare": false,
+      "cost": 3,
+      "target": "oneEnemy",
+      "effects": [
+        {
+          "effect": "damageOverTime",
+          "strength": 10,
+          "turns": 2,
+          "kind": "poison"
+        }
+      ],
+      "exEffects": [
+        {
+          "effect": "damageOverTime",
+          "strength": 13,
+          "turns": 2,
+          "kind": "poison"
+        }
+      ],
+      "description": "Poisons one enemy.",
+      "exDescription": "The poison is stronger.",
+      "originStory": "It has slept there for a very long time.",
+      "artAssetKey": "boss-region-2-tail"
+    }
+  ]
+}

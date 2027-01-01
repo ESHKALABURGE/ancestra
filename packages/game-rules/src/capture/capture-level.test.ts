@@ -14,9 +14,9 @@ import {
 // The classes and skills here are made up. The rule is Jason's (#47), still in review when this was written.
 const skills = PLACEHOLDER_CLASSES.flatMap((creatureClass) => creatureClass.skills);
 // The three made-up rare skills, each on a different part.
-const RARE = { arms: "placeholder-red-arms-4", eyes: "placeholder-blue-eyes-3", tail: "placeholder-green-tail-3" } as const;
+const RARE = { arms: "placeholder-red-arms-4", mantle: "placeholder-blue-mantle-5", tail: "placeholder-green-tail-3" } as const;
 
-/** Five red parts that are not rare, with some swapped for a rare one. */
+/** Four red parts that are not rare, with some swapped for a rare one. */
 function genes(...rareParts: (keyof typeof RARE)[]): PartSkills {
   const plain = Object.fromEntries(BODY_PARTS.map((part) => [part, { skillId: `placeholder-red-${part}-1` }]));
   const swapped = Object.fromEntries(rareParts.map((part) => [part, { skillId: RARE[part] }]));
@@ -28,7 +28,7 @@ describe("how many parts are rare", () => {
     expect(rarePartCount(genes(), skills)).toBe(0);
     expect(rarePartCount(genes("arms"), skills)).toBe(1);
     expect(rarePartCount(genes("arms", "tail"), skills)).toBe(2);
-    expect(rarePartCount(genes("arms", "eyes", "tail"), skills)).toBe(3);
+    expect(rarePartCount(genes("arms", "mantle", "tail"), skills)).toBe(3);
   });
 
   test("EX does not count: only the skill on each part is read", () => {
@@ -47,18 +47,17 @@ describe("how many parts are rare", () => {
 });
 
 describe("from rare parts to a capture level (creatures.md 5)", () => {
-  test("none is Easy, 1 is Normal, 2 is Hard, and 3 or more is Very hard", () => {
-    expect([0, 1, 2, 3, 4, 5].map((rareParts) => captureLevelFor(rareParts, settings))).toEqual([
+  test("none is Easy, 1 is Normal, and 2 or more is Hard", () => {
+    expect([0, 1, 2, 3, 4].map((rareParts) => captureLevelFor(rareParts, settings))).toEqual([
       "easy",
       "normal",
       "hard",
-      "veryHard",
-      "veryHard",
-      "veryHard",
+      "hard",
+      "hard",
     ]);
   });
 
-  test("two rare parts make a creature Hard, whatever its other three parts are", () => {
+  test("two rare parts make a creature Hard, whatever its other two parts are", () => {
     expect(captureLevel(genes("arms", "tail"), skills, settings)).toBe("hard");
     const otherParts = { ...genes("arms", "tail"), crown: { skillId: "placeholder-blue-crown-2" } };
     expect(captureLevel(otherParts, skills, settings)).toBe("hard");
@@ -66,17 +65,17 @@ describe("from rare parts to a capture level (creatures.md 5)", () => {
 
   test("a creature of any class or none is counted the same way", () => {
     // Three rare parts from three classes: a creature of no class.
-    expect(captureLevel(genes("arms", "eyes", "tail"), skills, settings)).toBe("veryHard");
+    expect(captureLevel(genes("arms", "mantle", "tail"), skills, settings)).toBe("hard");
   });
 
   test("the levels for each number of rare parts are settings", () => {
     const changed = { levelByRareParts: ["easy", "hard"] as const };
-    expect([0, 1, 5].map((rareParts) => captureLevelFor(rareParts, changed))).toEqual(["easy", "hard", "hard"]);
+    expect([0, 1, 4].map((rareParts) => captureLevelFor(rareParts, changed))).toEqual(["easy", "hard", "hard"]);
   });
 
-  test("the number of rare parts must be a whole number from 0 to 5", () => {
-    for (const wrong of [-1, 6, 1.5, Number.NaN]) {
-      expect(() => captureLevelFor(wrong, settings)).toThrow("from 0 to 5 rare parts");
+  test("the number of rare parts must be a whole number from 0 to 4", () => {
+    for (const wrong of [-1, 5, 1.5, Number.NaN]) {
+      expect(() => captureLevelFor(wrong, settings)).toThrow("from 0 to 4 rare parts");
     }
   });
 

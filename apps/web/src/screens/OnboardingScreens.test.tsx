@@ -56,7 +56,6 @@ const SAMPLE_STARTER: Starter = {
   className: "Emberoth",
   skills: [
     { part: "crown", name: "Ember Circlet", description: "Scorches a target with a hot crown spark." },
-    { part: "eyes", name: "Spark Glance", description: "Sharpens focus and rallies an ally." },
     { part: "arms", name: "Ember Claws", description: "Rakes an enemy with fiery claws." },
     { part: "mantle", name: "Smoke Cloak", description: "Wraps itself in cinders and shields against hits." },
     { part: "tail", name: "Spark Trail", description: "Whips a blazing arc to quicken its step." },
@@ -73,7 +72,7 @@ describe("Styles of the pages before the game (#387)", () => {
     expect(onboardingCss).toContain(".anc-ob-stage { position: relative; display: grid; min-height: 100%; overflow: clip;");
     const phone = onboardingCss.slice(onboardingCss.indexOf("@media (max-width: 767.98px)"));
     expect(phone).toContain(".anc-ob-choices.anc-ob-choices { grid-template-columns: repeat(3, minmax(0, 1fr))");
-    expect(phone).toContain(".anc-sr-hand { order: 1; grid-template-columns: repeat(5, minmax(0, 1fr))");
+    expect(phone).toContain(".anc-sr-hand { order: 1; grid-template-columns: repeat(4, minmax(0, 1fr))");
     expect(phone).toContain("env(safe-area-inset-bottom");
   });
 
@@ -178,10 +177,9 @@ describe("StarterScreen (#387)", () => {
     expect(resolveStarterClassId("Thalune")).toBe("thalune");
 
     const resolved = resolveStarterParts(SAMPLE_STARTER);
-    expect(resolved).toHaveLength(5);
+    expect(resolved).toHaveLength(4);
     expect(resolved.map((p) => p.skillId)).toEqual([
       "ember-circlet",
-      "spark-glance",
       "ember-claws",
       "smoke-cloak",
       "spark-trail",
@@ -194,7 +192,7 @@ describe("StarterScreen (#387)", () => {
     expect(fallback).toEqual([{ skillId: "dew-drops", classId: "thalune", part: "crown" }]);
   });
 
-  test("shows the creature with its own parts, its class, its five skills and one button", () => {
+  test("shows the creature with its own parts, its class, its four skills and one button", () => {
     const html = renderToStaticMarkup(<StarterScreen starter={SAMPLE_STARTER} onContinue={() => {}} />);
     const words = textOf(html);
 
@@ -205,8 +203,8 @@ describe("StarterScreen (#387)", () => {
     expect(html).toContain("/assets/creatures/emberoth/crown/ember-circlet.png");
     expect(html).toContain("/assets/creatures/emberoth/arms/ember-claws.png");
 
-    expect(html.match(/data-skill-part="/g)).toHaveLength(5);
-    for (const [skill, label] of SAMPLE_STARTER.skills.map((skill, i) => [skill, ["Crown", "Eyes", "Arms", "Mantle", "Tail"][i]] as const)) {
+    expect(html.match(/data-skill-part="/g)).toHaveLength(4);
+    for (const [skill, label] of SAMPLE_STARTER.skills.map((skill, i) => [skill, ["Crown", "Arms", "Mantle", "Tail"][i]] as const)) {
       expect(html).toContain(`aria-label="${label}: ${skill.name}. ${skill.description}"`);
       expect(words).toContain(skill.name);
     }

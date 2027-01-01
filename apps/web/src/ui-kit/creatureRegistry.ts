@@ -1,4 +1,4 @@
-// Canonical creature class metadata, 5-part anatomy, z-order layers, and calibrated per-class
+// Canonical creature class metadata, its anatomy of four parts and the eyes of the body, z-order layers, and calibrated per-class
 // Cartoon Cel-Shaded anchor sockets (#39, #523, D-23, amends D-83).
 import { BODY_FIT, DEFAULT_PART_FIT, crownReach, fitPart, type BodyFit, type Piece, type Point } from "./creatureFit";
 import type { CreatureLayer } from "./CreatureLayers";
@@ -11,8 +11,12 @@ export type RootClassId = (typeof ROOT_CLASS_IDS)[number];
 export const CREATURE_CLASS_IDS = [...ROOT_CLASS_IDS, "wanderyn"] as const;
 export type CreatureClassId = (typeof CREATURE_CLASS_IDS)[number];
 
+/** The places a picture can stand on a body. The eyes are no part a creature can inherit: they belong to its body (`BODY_EYES`). */
 export const CREATURE_PART_SLOTS = ["crown", "eyes", "arms", "mantle", "tail"] as const;
 export type CreaturePartSlot = (typeof CREATURE_PART_SLOTS)[number];
+/** The four parts a creature can inherit, each with its skill. */
+export const BODY_PART_SLOTS = ["crown", "arms", "mantle", "tail"] as const satisfies readonly CreaturePartSlot[];
+export type BodyPartSlot = (typeof BODY_PART_SLOTS)[number];
 
 /** High-resolution cel-shaded base body PNG canvas size in pixels (#523). */
 export const CREATURE_ART_CANVAS_SIZE = 512;
@@ -179,6 +183,8 @@ export const CLASS_META: Record<CreatureClassId, ClassMetadata> = {
 export function getClassMeta(classId: string): ClassMetadata {
   const key = classId.trim().toLowerCase();
   if (isCreatureClassId(key)) return CLASS_META[key];
+  // The ultra skills are of no class. They wear the gold of something rare.
+  if (key === "ultra") return { ...CLASS_META.wanderyn, name: "Ultra", element: "Ultra", color: "#F5C242" };
   const titled = key ? key.charAt(0).toUpperCase() + key.slice(1) : "Creature";
   return {
     ...CLASS_META.wanderyn,
@@ -382,6 +388,22 @@ const PIECE_LAYERS: Record<NonNullable<Piece["half"]>, readonly [name: string, z
   left: ["armLeft", CREATURE_Z_ORDER.armLeft],
   right: ["armRight", CREATURE_Z_ORDER.armRight],
 };
+
+/** The eye picture of each body. It is laid over the painted eyes, so that a creature can blink. */
+export const BODY_EYES: Readonly<Partial<Record<string, CreaturePartSpec>>> = {
+  emberoth: { part: "eyes", classId: "emberoth", skillId: "ember-gaze" },
+  gravorn: { part: "eyes", classId: "gravorn", skillId: "slate-stare" },
+  thalune: { part: "eyes", classId: "thalune", skillId: "river-stare" },
+  zephyrn: { part: "eyes", classId: "zephyrn", skillId: "breeze-eyes" },
+  noctharn: { part: "eyes", classId: "noctharn", skillId: "shadow-stare" },
+  briaroth: { part: "eyes", classId: "briaroth", skillId: "bramble-glare" },
+};
+
+/** A creature's parts with the eyes of its body. A body without a picture of its own keeps the eyes painted on it. */
+export function withBodyEyes<T extends CreaturePartSpec>(classId: string, parts: readonly T[]): readonly (T | CreaturePartSpec)[] {
+  const eyes = BODY_EYES[classId];
+  return !eyes || parts.some(({ part }) => part === "eyes") ? parts : [...parts, eyes];
+}
 
 /**
  * Builds the sorted CreatureLayer[] stack for a creature from its classId and genetic parts.

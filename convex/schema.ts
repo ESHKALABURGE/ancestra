@@ -17,7 +17,7 @@ const gene = v.object({ skillId: v.string(), ex: v.boolean(), exPoints: v.number
 
 /** A rare skill for one part, that came from feeding an egg (docs/design/breeding-ex.md 1.6). */
 const rareOffer = v.object({
-  part: v.union(v.literal("crown"), v.literal("eyes"), v.literal("arms"), v.literal("mantle"), v.literal("tail")),
+  part: v.union(v.literal("crown"), v.literal("arms"), v.literal("mantle"), v.literal("tail")),
   skillId: v.string(),
 });
 
@@ -67,7 +67,7 @@ export default defineSchema({
     ownerId: v.id("players"),
     // The name its owner gave it. Left out until they give one.
     name: v.optional(v.string()),
-    genes: v.object({ crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene }),
+    genes: v.object({ crown: gene, arms: gene, mantle: gene, tail: gene }),
     origin: v.union(v.literal("starter"), v.literal("captured"), v.literal("bred")),
     parentIds: v.array(v.id("creatures")),
     // The regions it comes from (#429). Left out only until `creatureRegions:fillIn` has run on an older creature.
@@ -140,7 +140,7 @@ export default defineSchema({
     // eggSchema first.
     parentIds: v.array(v.id("creatures")),
     // The skill the offspring will carry on each part, worked out when breeding starts and never changed.
-    genes: v.object({ crown: v.string(), eyes: v.string(), arms: v.string(), mantle: v.string(), tail: v.string() }),
+    genes: v.object({ crown: v.string(), arms: v.string(), mantle: v.string(), tail: v.string() }),
     seed: v.number(),
     hatchesAt: v.number(),
     // The creatures that were fed to it, and a rare skill its owner may take when it hatches. Left out without them.
@@ -168,7 +168,7 @@ export default defineSchema({
     wild: v.array(
       v.object({
         id: v.string(),
-        genes: v.object({ crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene }),
+        genes: v.object({ crown: gene, arms: gene, mantle: gene, tail: gene }),
         style: v.union(v.literal("hunter"), v.literal("guardian"), v.literal("disruptor"), v.literal("erratic")),
       }),
     ),
@@ -187,7 +187,7 @@ export default defineSchema({
       v.array(
         v.object({
           creatureId: v.id("creatures"),
-          part: v.union(v.literal("crown"), v.literal("eyes"), v.literal("arms"), v.literal("mantle"), v.literal("tail")),
+          part: v.union(v.literal("crown"), v.literal("arms"), v.literal("mantle"), v.literal("tail")),
           skillId: v.string(),
           points: v.number(),
           exPoints: v.number(),

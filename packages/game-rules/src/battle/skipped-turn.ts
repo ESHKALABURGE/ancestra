@@ -13,10 +13,9 @@
 //   - The turn was counted when it began, like every turn (`moveOn` in turns.ts): the creature's bar is already
 //     empty and the turn already counts in its cycle. So nothing more is needed for the guardrail, and the turn
 //     order afterwards is exactly what it would be after a real move that changed nothing.
-//   - Everything at the start of the turn (sudden death, damage over time, Recovery) already happened when the
-//     turn began. It is not undone and does not happen twice. The mana for the turn was gained then too, and a
-//     skipped turn gives nothing more: running out of time is never as good as choosing Rest.
-//   - The end of the turn happens as for every turn (battle.md 7.3): the creature's effect timers count down.
+//   - The mana for the turn was gained when the turn began, and a skipped turn gives nothing more: running out of
+//     time is never as good as choosing Rest.
+//   - If it was the last turn of a round, the round ends after it, as after every turn (battle.md 1.2).
 //   - It is not a real turn. No move was played, so `movesPlayed` does not go up, nothing a creature does by
 //     itself after a move is asked for, and a creature that cannot be stunned again "until it has taken a real
 //     turn" (7.3) still cannot.
@@ -35,7 +34,7 @@ export function skipTurn(battle: Battle, rules: BattleRules): MoveResult {
   if (battle.winner !== null || battle.actorId === null) throw new Error("The battle is over.");
   const working = workingCopy(battle);
   const events: BattleEvent[] = [{ type: "turnLost", creatureId: battle.actorId, reason: "timedOut" }];
-  endOfTurn(working, battle.actorId, { realTurn: false }, rules, events);
+  endOfTurn(working, battle.actorId, { realTurn: false });
   moveOn(working, rules, events);
   return { battle: working, events };
 }
@@ -53,7 +52,7 @@ export function takeRest(battle: Battle, rules: BattleRules): MoveResult {
   const actor = fighterOf(working, battle.actorId);
   const amount = gainMana(actor, rules.settings.mana.rest, rules);
   const events: BattleEvent[] = [{ type: "rested", creatureId: actor.id, amount, manaLeft: actor.mana }];
-  endOfTurn(working, actor.id, { realTurn: true }, rules, events);
+  endOfTurn(working, actor.id, { realTurn: true });
   working.movesPlayed += 1;
   moveOn(working, rules, events);
   return { battle: working, events };

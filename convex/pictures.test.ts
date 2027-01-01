@@ -79,14 +79,14 @@ async function draw(t: Game, skill: CreatureSkill) {
   }
 }
 
-const rareEyes = () => skillById().get(sealedSkill("blue-eyes-3").id)!;
+const rareMantle = () => skillById().get(sealedSkill("blue-mantle-5").id)!;
 
 test("a rare part can be opened by the player it stands in front of, and by nobody else", async () => {
   const t = emptyGame();
   const [tala, luis] = [await aPlayer(t, "tala"), await aPlayer(t, "luis")];
-  const skill = rareEyes();
+  const skill = rareMantle();
   await draw(t, skill);
-  const where = await meet(t, tala.id, sealedGenes("blue", { eyes: "blue-eyes-3" }));
+  const where = await meet(t, tala.id, sealedGenes("blue", { mantle: "blue-mantle-5" }));
   const link = (await linkFor(tala, skill, "part", where))!;
 
   const answer = await open(t, link);
@@ -105,11 +105,11 @@ test("a rare part can be opened by the player it stands in front of, and by nobo
 test("a rare part can be opened as soon as the creature stands there, before the fight, and not after running away", async () => {
   const t = emptyGame();
   const [tala, luis] = [await aPlayer(t, "tala"), await aPlayer(t, "luis")];
-  const skill = rareEyes();
+  const skill = rareMantle();
   await draw(t, skill);
   const { classes, encounterTables } = readWorld(MADE_UP_WORLD);
   const has = (dice: number) =>
-    makeWildGroup(encounterTables[0], classes, STARTING_WILD_GROUP_SETTINGS, fightRandom(dice).next).some(({ genes }) => genes.eyes.skillId === skill.id);
+    makeWildGroup(encounterTables[0], classes, STARTING_WILD_GROUP_SETTINGS, fightRandom(dice).next).some(({ genes }) => genes.mantle.skillId === skill.id);
   const dice = Array.from({ length: 500 }, (_, one) => one).find(has)!;
   /** What the dice give when rare creatures are open to the player (2), and when they are not (1). */
   const met = (open: 1 | 2) =>
@@ -128,17 +128,17 @@ test("a rare part can be opened as soon as the creature stands there, before the
 test("the card opens only once the skill is discovered, and then from every screen with the same link", async () => {
   const t = emptyGame();
   const tala = await aPlayer(t, "tala");
-  const skill = rareEyes();
+  const skill = rareMantle();
   await draw(t, skill);
-  const where = await meet(t, tala.id, sealedGenes("blue", { eyes: "blue-eyes-3" }));
+  const where = await meet(t, tala.id, sealedGenes("blue", { mantle: "blue-mantle-5" }));
   // It is not even offered before.
   expect(await linkFor(tala, skill, "card", where)).toBeUndefined();
   const asked = { playerId: tala.id, day: (await tala.row()).day, skillId: skill.id, picture: "card" as const, seenIn: where };
   expect(await t.query(internal.pictures.find, { ticket: asked })).toBeNull();
 
-  await give(t, tala.id, sealedGenes("blue", { eyes: "blue-eyes-3" }));
-  const creature = (await tala.person.query(api.creatures.list, {}))!.find(({ parts }) => parts[1].skillId === skill.id)!;
-  const { rareArtUrl, rarePartArtUrl, artAssetKey } = creature.parts[1].skill!;
+  await give(t, tala.id, sealedGenes("blue", { mantle: "blue-mantle-5" }));
+  const creature = (await tala.person.query(api.creatures.list, {}))!.find(({ parts }) => parts[2].skillId === skill.id)!;
+  const { rareArtUrl, rarePartArtUrl, artAssetKey } = creature.parts[2].skill!;
   expect(artAssetKey).toBeUndefined();
   expect(await (await open(t, rareArtUrl!)).text()).toBe("drawing of the card");
   expect(await (await open(t, rarePartArtUrl!)).text()).toBe("drawing of the part");
@@ -149,10 +149,10 @@ test("the card opens only once the skill is discovered, and then from every scre
 test("the server checks again each time: a request made up by hand for what is not in front of the player finds nothing", async () => {
   const t = emptyGame();
   const [tala, luis] = [await aPlayer(t, "tala"), await aPlayer(t, "luis")];
-  const skill = rareEyes();
+  const skill = rareMantle();
   await draw(t, skill);
   const { day } = await tala.row();
-  const withIt = await meet(t, tala.id, sealedGenes("blue", { eyes: "blue-eyes-3" }));
+  const withIt = await meet(t, tala.id, sealedGenes("blue", { mantle: "blue-mantle-5" }));
   const without = await meet(t, tala.id, sealedGenes("blue"));
   const ask = (change: object) =>
     t.query(internal.pictures.find, { ticket: { playerId: tala.id, day, skillId: skill.id, picture: "part" as const, seenIn: withIt, ...change } });
@@ -167,9 +167,9 @@ test("the server checks again each time: a request made up by hand for what is n
     { playerId: "not-an-id" },
     { day: "2000-01-01" },
     { skillId: "not-a-skill" },
-    // Eyes have no left hand, and an ordinary skill has no private picture.
+    // A mantle has no left hand, and an ordinary skill has no private picture.
     { picture: "left" },
-    { skillId: sealedSkill("blue-eyes-1").id },
+    { skillId: sealedSkill("blue-mantle-3").id },
   ]) {
     expect(await ask(change), JSON.stringify(change)).toBeNull();
   }
@@ -178,9 +178,9 @@ test("the server checks again each time: a request made up by hand for what is n
 test("in a 1v1 draft the other player's pick stays unseen until both have picked, its picture too", async () => {
   const t = emptyGame();
   const [tala, luis] = [await aPlayer(t, "tala"), await aPlayer(t, "luis")];
-  const skill = rareEyes();
+  const skill = rareMantle();
   await draw(t, skill);
-  const his = await give(t, luis.id, sealedGenes("blue", { eyes: "blue-eyes-3" }));
+  const his = await give(t, luis.id, sealedGenes("blue", { mantle: "blue-mantle-5" }));
   const hers = await give(t, tala.id, sealedGenes("red"));
   const picks = [{ side: "B" as const, creatureId: his, pickedAt: 1 }];
   const id = await t.run(async (ctx) => {
@@ -207,9 +207,9 @@ test("in a 1v1 draft the other player's pick stays unseen until both have picked
 test("a link stops working when the player's day ends, and one that was changed never works", async () => {
   const t = emptyGame();
   const tala = await aPlayer(t, "tala");
-  const skill = rareEyes();
+  const skill = rareMantle();
   await draw(t, skill);
-  const where = await meet(t, tala.id, sealedGenes("blue", { eyes: "blue-eyes-3" }));
+  const where = await meet(t, tala.id, sealedGenes("blue", { mantle: "blue-mantle-5" }));
   const link = (await linkFor(tala, skill, "part", where))!;
   // Asked again it is the same link, so a screen that is told something new does not load its pictures again.
   expect(await linkFor(tala, skill, "part", where)).toBe(link);
@@ -244,7 +244,7 @@ test("every link is equally long, whatever it is for", async () => {
 
 test("a rare arms part has a picture for each hand, before and after it is discovered", async () => {
   const links = (_skill: unknown, picture: PictureKind) => `/${picture}`;
-  const arms: CreatureSkill = { ...rareEyes(), part: "arms", rarePictures: { card: "x1", part: "x2", left: "x3", right: "x4" } };
+  const arms: CreatureSkill = { ...rareMantle(), part: "arms", rarePictures: { card: "x1", part: "x2", left: "x3", right: "x4" } };
   const hands = { rarePartArtUrl: "/part", rarePartArtUrlLeft: "/left", rarePartArtUrlRight: "/right" };
   expect(partLook(arms, links)).toEqual({ part: "arms", classId: "season-blue", rare: true, ...hands });
   expect(skillLook(arms, links)).toEqual({ classId: "season-blue", rare: true, rareArtUrl: "/card", ...hands });
@@ -254,8 +254,8 @@ test("a picture can be drawn again, and the check says only how many are missing
   const t = emptyGame();
   const wanted = [...skillById().values()].flatMap(({ rarePictures }) => Object.values(rarePictures ?? {})).length;
   expect(await t.query(internal.pictures.check, {})).toEqual({ wanted, missing: wanted });
-  await draw(t, rareEyes());
-  await draw(t, rareEyes());
+  await draw(t, rareMantle());
+  await draw(t, rareMantle());
   expect(await t.query(internal.pictures.check, {})).toEqual({ wanted, missing: wanted - 2 });
   expect(await t.run((ctx) => ctx.db.system.query("_storage").collect())).toHaveLength(2);
 });

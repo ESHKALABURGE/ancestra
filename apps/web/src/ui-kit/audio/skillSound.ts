@@ -4,7 +4,7 @@
 import { air, clip, creak, dice, finish, grains, pluck, ring, room, seedOf, SYNTH_RATE, tone, type Clip, type Dice } from "./synth";
 import type { AudioClassId } from "./types";
 
-export type SoundPart = "crown" | "eyes" | "arms" | "mantle" | "tail";
+export type SoundPart = "crown" | "arms" | "mantle" | "tail";
 export const SOUND_EFFECTS = [
   "strike",
   "sweep",
@@ -105,7 +105,7 @@ const AIR: Readonly<Record<AudioClassId, { hz: number; q: number }>> = {
   briaroth: { hz: 900, q: 0.8 },
   wanderyn: { hz: 700, q: 1.1 },
 };
-const WINDUPS: Readonly<Record<SoundPart, number>> = { arms: 0.24, tail: 0.36, crown: 0.42, eyes: 0.4, mantle: 0.4 };
+const WINDUPS: Readonly<Record<SoundPart, number>> = { arms: 0.24, tail: 0.36, crown: 0.42, mantle: 0.4 };
 
 function windupOf(classId: AudioClassId, part: SoundPart | null, own: Own): Clip {
   const { roll, long, bright, first } = own;
@@ -126,12 +126,6 @@ function windupOf(classId: AudioClassId, part: SoundPart | null, own: Own): Clip
     // It gathers above the head: a tone climbs with the air.
     air(into, roll, { at: 0, dur: end + 0.04, gain: 0.3, rise: end * 0.9, fall: 8, q: q * 1.4, hz: [hz * 0.7, hz * 1.8], flutter: [roll.in(9, 15), 0.45] });
     tone(into, { at: end * 0.1, dur: end * 0.92, gain: 0.16, rise: end * 0.7, fall: 4, hz: Math.max(150, first) * 0.75, to: Math.max(150, first) * 1.5, shape: "round" });
-  } else if (moves === "eyes") {
-    // A steady look: one held tone that trembles, and goes on through the hit.
-    const look = Math.max(220, first) * (first < 200 ? 2 : 1);
-    tone(into, { at: 0, dur: end + 0.05, gain: 0.2, rise: end * 0.55, fall: 1.5, hz: look, to: look * 1.03, shape: "round", tremble: [roll.in(16, 26), 0.012] });
-    tone(into, { at: end * 0.2, dur: end * 0.8 + 0.05, gain: 0.09, rise: end * 0.5, fall: 1.5, hz: look * 1.5, tremble: [roll.in(7, 12), 0.01] });
-    air(into, roll, { at: end * 0.3, dur: end * 0.7 + 0.04, gain: 0.12, rise: end * 0.5, fall: 5, q: 4, hz: [hz * 1.6, hz * 2.2] });
   } else {
     // Cloth and wings: soft beats that come closer.
     const beats = roll.of([2, 3]);
@@ -258,10 +252,6 @@ function touch(into: Clip, part: SoundPart | null, { roll, first, bright, long }
     air(into, roll, { at: 0.02, dur: 0.16 * long, gain: 0.2, rise: 0.01, fall: 5, q: 1.4, hz: [2000 * bright, 700] });
   }
   if (part === "crown") air(into, roll, { at: 0.005, dur: 0.34 * long, gain: 0.24, rise: 0.02, fall: 4, q: 0.8, hz: [700, 2000 * bright, 1100] });
-  if (part === "eyes") {
-    const look = Math.max(220, first) * (first < 200 ? 2 : 1);
-    tone(into, { dur: 0.3 * long, gain: 0.2, rise: 0.004, fall: 2.5, hz: look * 1.03, to: look, shape: "round", tremble: [roll.in(18, 30), 0.018] });
-  }
   if (part === "mantle") air(into, roll, { at: 0.01, dur: 0.36 * long, gain: 0.34, rise: 0.05, fall: 4, q: 0.8, kind: "low", hz: [900 * bright, 1500 * bright, 500], flutter: [roll.in(10, 16), 0.6] });
 }
 

@@ -454,7 +454,7 @@ export function OverworldViewport({
                 icon="crown"
                 says={here.bossOffer.name ? `${here.bossOffer.name} is here!` : "A boss and its escorts are here!"}
                 choices={
-                  <Button variant="primary" disabled={!here.bossOffer.canPay || here.bossOffer.opensAgainAt !== undefined} onClick={onBossFight}>
+                  <Button variant="primary" disabled={!here.bossOffer.canPay || here.bossOffer.opensAgainAt !== undefined || here.bossOffer.lockedReason !== undefined} onClick={onBossFight}>
                     Fight
                   </Button>
                 }

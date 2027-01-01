@@ -247,7 +247,7 @@ export interface CreatureInBattle {
 }
 
 /**
- * The five skill cards of a creature in a battle, as one viewer may see them. `own` is true when the creature
+ * The four skill cards of a creature in a battle, as one viewer may see them. `own` is true when the creature
  * is the viewer's own. `links` are the picture links made for this viewer (`pictureLinks` in convex/pictures.ts), and
  * `numbers` what the creatures of this battle really do (`numbersIn`).
  */
@@ -258,7 +258,7 @@ export function skillCards(known: Known, creature: CreatureInBattle, own: boolea
 }
 
 /**
- * The five skill cards of a saved creature, read from its genes, as one viewer may see them: for a screen that
+ * The four skill cards of a saved creature, read from its genes, as one viewer may see them: for a screen that
  * shows a creature outside a battle, such as the PvP draft. A gene whose skill is no longer in the class list
  * for its part has nothing to show, so it is a "?" card for everyone.
  */

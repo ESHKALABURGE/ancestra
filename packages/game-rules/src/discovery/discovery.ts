@@ -72,11 +72,11 @@ export function revealedByEvents(events: readonly BattleEvent[]): Discovered[] {
   return [...withDiscovered([], revealed)];
 }
 
-/** What these rules read from a creature's five genes. */
+/** What these rules read from a creature's four genes. */
 export type OwnedGenes = Readonly<Record<BodyPart, Readonly<{ skillId: string; ex: boolean }>>>;
 
 /**
- * The skills owning a creature reveals (5.1, "they own a creature that has it"): the skill on each of its five
+ * The skills owning a creature reveals (5.1, "they own a creature that has it"): the skill on each of its four
  * parts. A gene that is EX reveals the EX version as well as the plain one, because a gene only becomes EX on a
  * creature its player already owns, so they have owned the plain version too.
  */

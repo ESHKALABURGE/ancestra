@@ -185,7 +185,7 @@ const dayBefore = (day: string) => new Date(Date.parse(day) - A_DAY).toISOString
 
 /**
  * Ends the player's day now. Everything they did is moved back by one day, as if they had done it a day earlier, and
- * then the game ends the day itself (`moveToToday`): energy is cleared, an open fight is lost and every daily task opens
+ * then the game ends the day itself (`moveToToday`): yesterday's energy ends, an open fight is lost and every daily task opens
  * again. What belongs to two players stays where it is: their matches, and with them the energy wagered today. Eggs keep
  * their time too. They have a button of their own.
  */

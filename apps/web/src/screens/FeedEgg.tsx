@@ -7,6 +7,7 @@ import { cx } from "../ui-kit/cx";
 import { PART_NAMES } from "./CreatureDetails";
 import { CreatureFace, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
+import type { Echo } from "./EchoLook";
 import { FeedEggStyles } from "./feedEggStyles";
 import { Over } from "./Over";
 import { PartPicture } from "./PartPicture";
@@ -22,6 +23,14 @@ export interface Food {
   rarePart?: BodyPart;
 }
 export const NO_FOOD: Food = { fed: [] };
+
+/** Two creatures, or one and an echo with the part whose ultra skill the egg may get. */
+export type PairAsked = { firstId: CreatureId } & ({ secondId: CreatureId } | { echo: { id: Echo["id"]; part: BodyPart } });
+/** The part an echo has taken for its ultra skill. Nothing else can touch it. */
+export const ultraPartOf = (pair: PairAsked): BodyPart | undefined => ("echo" in pair ? pair.echo.part : undefined);
+
+/** What the server is asked about an egg: the pair, and what is fed and which parts are gold when there is any. */
+export const eggAsked = (pair: PairAsked, food: Food, gold: BodyPart[]) => ({ ...pair, ...(food.fed.length > 0 && food), ...(gold.length > 0 && { gold }) });
 
 /** The food without anybody who left, became a parent or joined the team, and without a rare roll when nobody is left. */
 export function foodThatCan(food: Food, creatures: readonly OwnCreature[], parents: readonly CreatureId[]): Food {
@@ -44,10 +53,11 @@ export function dearIn(creature: OwnCreature): string | null {
 }
 
 /** Choosing who is fed, the part each of them helps, and the part for the rare roll. */
-export function FeedEgg({ first, second, creatures, food, onFood, onClose }: { first: OwnCreature; second: OwnCreature; creatures: readonly OwnCreature[]; food: Food; onFood: (food: Food) => void; onClose: () => void }) {
-  const preview = useQuery(api.breeding.preview, { firstId: first.id, secondId: second.id, fed: food.fed, rarePart: food.rarePart });
+export function FeedEgg({ pair, creatures, food, gold = [], onFood, onClose }: { pair: PairAsked; creatures: readonly OwnCreature[]; food: Food; gold?: BodyPart[]; onFood: (food: Food) => void; onClose: () => void }) {
+  const preview = useQuery(api.breeding.preview, { ...pair, fed: food.fed, rarePart: food.rarePart, ...(gold.length > 0 && { gold }) });
+  const taken = ultraPartOf(pair);
   const [refused, setRefused] = useState<string | null>(null);
-  const could = creatures.filter(({ id }) => id !== first.id && id !== second.id);
+  const could = creatures.filter(({ id }) => id !== pair.firstId && !("secondId" in pair && id === pair.secondId));
   const isFed = (id: CreatureId) => food.fed.some((one) => one.id === id);
   const without = (id: CreatureId): Food => {
     const fed = food.fed.filter((one) => one.id !== id);
@@ -57,7 +67,7 @@ export function FeedEgg({ first, second, creatures, food, onFood, onClose }: { f
     if (isFed(creature.id)) return onFood(without(creature.id));
     const reason = whyNotFood(creature) ?? (food.fed.length >= MOST_FED ? `An egg eats ${MOST_FED} at most.` : null);
     setRefused(reason);
-    if (reason === null) onFood({ ...food, fed: [...food.fed, { id: creature.id, part: "crown" }] });
+    if (reason === null) onFood({ ...food, fed: [...food.fed, { id: creature.id, part: taken === "crown" ? "arms" : "crown" }] });
   };
   const percentOf = (part: BodyPart, skillId: string) => preview?.parts.find((row) => row.part === part)?.parents.find((one) => one.skillId === skillId)?.percent;
 
@@ -87,6 +97,7 @@ export function FeedEgg({ first, second, creatures, food, onFood, onClose }: { f
                         type="button"
                         aria-label={`${PART_NAMES[part.part]}: ${name}`}
                         aria-pressed={part.part === helps}
+                        disabled={part.part === taken}
                         title={`${PART_NAMES[part.part]}: ${name}`}
                         onClick={() => onFood({ ...food, fed: food.fed.map((one) => (one.id === id ? { id, part: part.part } : one)) })}
                       >
@@ -112,12 +123,13 @@ export function FeedEgg({ first, second, creatures, food, onFood, onClose }: { f
           ) : (
             <div className="anc-feed__places">
               {BODY_PARTS.map((part) => (
-                <button key={part} type="button" disabled={!preview.rare.parts.includes(part)} aria-pressed={food.rarePart === part} onClick={() => onFood({ ...food, rarePart: food.rarePart === part ? undefined : part })}>
+                <button key={part} type="button" disabled={!preview.rare.parts.includes(part) || part === taken} aria-pressed={food.rarePart === part} onClick={() => onFood({ ...food, rarePart: food.rarePart === part ? undefined : part })}>
                   {PART_NAMES[part]}
                 </button>
               ))}
             </div>
           )}
+          {preview.gold.choices.length > 0 && <p>Choose the {preview.gold.most} gold parts under Chances.</p>}
         </section>
       )}
       <div className="anc-five anc-feed__creatures">

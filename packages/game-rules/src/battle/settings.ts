@@ -50,17 +50,17 @@ export interface BattleSettings {
    * nothing is drawn for it. Jason owns it (#28).
    */
   damageSpread: number;
-  /** Owner: Jason. How many of its own turns a creature stays invisible. The menu says "for a turn" (7.1). */
-  invisibleTurns: number;
-  /** Owner: Justin. The full turns of its own a creature must be targetable before it can hide again (7.3, Invisible rule 2). */
-  seenTurnsBeforeHidingAgain: number;
+  /** Owner: Jason. How many rounds a creature stays invisible, counting the round it hides in (7.1). */
+  invisibleRounds: number;
+  /** Owner: Justin. The full rounds a creature must be targetable before it can hide again (7.3, Invisible rule 2). */
+  seenRoundsBeforeHidingAgain: number;
   /** Owner: Justin. Sudden death (7.4). To be tuned after playing. */
   suddenDeath: {
-    /** Sudden death starts once this many turns have been taken in the battle, counting every creature's turns. */
-    startsAfterTurns: number;
+    /** The last round without sudden death. Every round after it ends with sudden death damage to everyone. */
+    startsAfterRound: number;
     /** The first sudden death damage, as a share of the creature's full Health. */
     firstDamageShare: number;
-    /** How much that share grows with every turn taken in the battle after sudden death has started. */
+    /** How much that share grows with every round after the first one of sudden death. */
     growthShare: number;
   };
   /**
@@ -87,10 +87,11 @@ export const STARTING_BATTLE_SETTINGS: BattleSettings = {
   luckyHitMultiplier: 1.5,
   // Jason's number (#28, creatures.md 6.2): a hit moves by up to 10% up or down.
   damageSpread: 0.1,
-  invisibleTurns: 1,
-  seenTurnsBeforeHidingAgain: 1,
-  // Justin's starting numbers. In a 3 against 3 battle, 60 turns is ten turns for every creature.
-  suddenDeath: { startsAfterTurns: 60, firstDamageShare: 0.05, growthShare: 0.01 },
+  // The round it hides in, and the whole next one.
+  invisibleRounds: 2,
+  seenRoundsBeforeHidingAgain: 1,
+  // Justin's numbers for Season 1: 5% at the end of round 11, then 10%, 15% and so on.
+  suddenDeath: { startsAfterRound: 10, firstDamageShare: 0.05, growthShare: 0.05 },
   // Jason's rule (#28): every percentage is added up and applied once.
   combineAdjustments: "add",
 };

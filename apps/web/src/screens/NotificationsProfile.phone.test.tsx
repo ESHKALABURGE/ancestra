@@ -115,6 +115,7 @@ const LONG_PROFILE_ME: NonNullable<Me> & Partial<ServerProfilePlayer> = {
   displayName: LONG_PLAYER_NAME,
   day: "2026-12-28",
   energy: 140,
+  energyEndsToday: 0,
   resetsAt: NOW + 4 * HOUR + 5 * MINUTE,
   totalLevel: 38,
   resetTime: "04:00",

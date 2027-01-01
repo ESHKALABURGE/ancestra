@@ -5,6 +5,8 @@ export const breedingScreenCss = `
 .anc-breed { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 48px; margin-top: 30px; }
 .anc-breed__pair { display: grid; grid-template-columns: minmax(0, 1fr) 160px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; gap: 12px 0; overflow: clip; text-align: center; }
 .anc-parent { --anc-fig: 330; display: grid; align-content: center; justify-items: center; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: 700 1.06rem/1.3 var(--anc-font-body); cursor: pointer; }
+/* On a smaller laptop the figure is as wide as its place, so neither parent is cut off. */
+@media (max-width: 1480px) { .anc-parent { --anc-fig: 228; } }
 .anc-parent > b { max-width: 100%; overflow: hidden; color: var(--anc-heading); font: 800 1.5rem/1.3 var(--anc-font-heading); text-overflow: ellipsis; white-space: nowrap; }
 .anc-parent > .anc-fig { position: relative; }
 .anc-parent > .anc-fig::before { content: ""; position: absolute; left: 8%; right: 8%; bottom: 1%; height: 11%; border-radius: 50%; background: radial-gradient(closest-side, rgba(36, 21, 12, 0.55), transparent); }
@@ -14,6 +16,18 @@ export const breedingScreenCss = `
 .anc-parent:focus-visible, .anc-nest--egg:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 4px; border-radius: 22px; }
 .anc-parent__hole { display: grid; place-items: center; width: calc(var(--anc-fig) * 0.75px); height: calc(var(--anc-fig) * 0.75px); border-radius: 50%; box-shadow: inset 0 4px 14px rgba(74, 42, 18, 0.45), inset 0 0 0 2px var(--anc-line); color: var(--anc-mark); font: 700 2.6rem/1 var(--anc-font-body); }
 .anc-parent__bred { display: inline-flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* An echo is the boss it is left of, dark and with a light round it. */
+.anc-echo { position: relative; display: grid; place-items: center; aspect-ratio: 1; }
+.anc-echo > img { width: 100%; height: 100%; object-fit: contain; opacity: 0.92; filter: drop-shadow(0 0 2px #FFD35A) drop-shadow(0 0 14px rgba(255, 171, 46, 0.75)); }
+.anc-echo > span { width: 60%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #FFD35A, rgba(255, 171, 46, 0.1) 70%); }
+.anc-parentbox--echo { align-content: center; gap: 8px; }
+.anc-parent > .anc-echo { width: calc(var(--anc-fig) * 1px); max-width: 100%; }
+.anc-parentbox--echo .anc-parent { --anc-fig: 220; }
+.anc-echo__ultras { --anc-bead: 44; display: flex; justify-content: center; gap: 6px; }
+.anc-echo__ultras button { display: grid; justify-items: center; gap: 3px; min-width: 48px; min-height: 48px; padding: 2px 0; border: 0; background: none; color: var(--anc-quiet); font: 700 0.82rem/1.1 var(--anc-font-body); cursor: pointer; }
+.anc-echo__ultras button[aria-pressed="true"] { color: inherit; }
+.anc-echo__ultras button[aria-pressed="true"] .anc-bead { box-shadow: 0 0 0 4px #FFD35A, 0 0 14px #FFAB2E; }
+.anc-echo__ultras button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 2px; border-radius: 12px; }
 .anc-breed__middle b { font-size: 1.25rem; }
 .anc-breed__middle { display: grid; align-content: center; justify-items: center; gap: 6px; font-size: 1.06rem; line-height: 1.35; }
 .anc-egg { overflow: visible; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)); }
@@ -71,6 +85,9 @@ export const breedingScreenCss = `
   .anc-breed__pair { grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); gap: 4px 0; }
   .anc-parent { --anc-fig: 106; gap: 0; font-size: 0.94rem; }
   .anc-parent > b { font-size: 1rem; }
+  .anc-parentbox--echo .anc-parent { --anc-fig: 112; }
+  /* Four in a row do not fit in half a phone, so they stand two by two. */
+  .anc-echo__ultras { display: grid; grid-template-columns: repeat(2, 54px); justify-content: center; gap: 2px 6px; }
   .anc-parentbox > .anc-treebtn { left: 3px; top: 3px; width: 34px; height: 34px; }
   .anc-parentbox--right > .anc-treebtn { left: auto; right: 3px; }
   .anc-breed__middle .anc-button { position: relative; min-height: 32px; margin-top: 2px; padding: 0 9px; font-size: 0.8rem; }

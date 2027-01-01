@@ -176,13 +176,13 @@ describe("Season 1 Seed server-first skillLookup & visual asset decoupling (#522
         skillId="s1-unknown-id"
         name="Cinder Omen"
         rootClassId="emberoth"
-        partSlot="eyes"
+        partSlot="mantle"
         rarity="rare"
         mode="lore"
         size="inspector"
         originStory="Born inside the quiet glow before eruption."
         rareArtUrl="https://cdn.example/s1/card-cinder-omen.png"
-        description="Burns all enemies for 2 turns."
+        description="Burns all enemies for 2 rounds."
       />,
     );
     expect(cardHtml).toContain("Cinder Omen");

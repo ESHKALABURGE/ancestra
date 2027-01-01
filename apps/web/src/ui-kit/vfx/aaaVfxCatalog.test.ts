@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
-import { CREATURE_PART_SLOTS, ROOT_CLASS_IDS, type CreaturePartSlot, type RootClassId } from "../creatureRegistry";
+import { BODY_PART_SLOTS, ROOT_CLASS_IDS, type BodyPartSlot, type RootClassId } from "../creatureRegistry";
 import { BATTLE_EFFECT_TYPES } from "../SkillVfx";
 import { AAA_COMMON_VFX, AAA_RARE_VFX, PLAIN_ATTACK_VFX, resolveAaaSkillVfx } from "./aaaVfxCatalog";
 import { VFX_DURATION_RANGE, VFX_PARTICLE_RANGE, VFX_SPRITE_IDS } from "./aaaVfxTypes";
@@ -9,7 +9,7 @@ import { VFX_DURATION_RANGE, VFX_PARTICLE_RANGE, VFX_SPRITE_IDS } from "./aaaVfx
 interface ClassSkillJson {
   id: string;
   name: string;
-  part: CreaturePartSlot;
+  part: BodyPartSlot;
   rare?: boolean;
 }
 
@@ -30,8 +30,8 @@ function loadAllClassFiles(): ClassFileJson[] {
   });
 }
 
-describe("AAA 150-skill battle VFX catalog (#565)", () => {
-  test("covers all 120 common skills from content/classes/*.json with valid recipes and matching body parts", () => {
+describe("AAA 96-skill battle VFX catalog (#565)", () => {
+  test("covers all 72 common skills from content/classes/*.json with valid recipes and matching body parts", () => {
     const classFiles = loadAllClassFiles();
     const commonSkills: Array<{ classId: RootClassId; skill: ClassSkillJson }> = [];
     for (const cls of classFiles) {
@@ -42,8 +42,8 @@ describe("AAA 150-skill battle VFX catalog (#565)", () => {
       }
     }
 
-    expect(commonSkills).toHaveLength(120);
-    expect(Object.keys(AAA_COMMON_VFX)).toHaveLength(120);
+    expect(commonSkills).toHaveLength(72);
+    expect(Object.keys(AAA_COMMON_VFX)).toHaveLength(72);
 
     for (const { classId, skill } of commonSkills) {
       const entry = AAA_COMMON_VFX[skill.id];
@@ -60,14 +60,14 @@ describe("AAA 150-skill battle VFX catalog (#565)", () => {
     }
   });
 
-  test("covers all 30 rare slots (rare:<class>:<part>) and resolves without any rare skillId", () => {
+  test("covers all 24 rare slots (rare:<class>:<part>) and resolves without any rare skillId", () => {
     const classFiles = loadAllClassFiles();
     const rareCount = classFiles.reduce((sum, cls) => sum + cls.skills.filter((s) => s.rare).length, 0);
-    expect(rareCount).toBe(30);
-    expect(Object.keys(AAA_RARE_VFX)).toHaveLength(30);
+    expect(rareCount).toBe(24);
+    expect(Object.keys(AAA_RARE_VFX)).toHaveLength(24);
 
     for (const classId of ROOT_CLASS_IDS) {
-      for (const part of CREATURE_PART_SLOTS) {
+      for (const part of BODY_PART_SLOTS) {
         const expectedKey = `rare:${classId}:${part}`;
         const entry = AAA_RARE_VFX[expectedKey];
         expect(entry, `Missing AAA_RARE_VFX entry for ${expectedKey}`).toBeDefined();
@@ -90,7 +90,7 @@ describe("AAA 150-skill battle VFX catalog (#565)", () => {
   test("contains ZERO rare skill IDs or rare skill names anywhere inside apps/web/src/ui-kit/vfx/", () => {
     const classFiles = loadAllClassFiles();
     const rareSkills = classFiles.flatMap((cls) => cls.skills.filter((s) => s.rare));
-    expect(rareSkills).toHaveLength(30);
+    expect(rareSkills).toHaveLength(24);
 
     const vfxFiles = fs
       .readdirSync(VFX_CODE_DIR)

@@ -1,6 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError } from "convex/values";
-import { gameDay } from "../packages/game-rules/src/day.ts";
+import { dayAfter, gameDay } from "../packages/game-rules/src/day.ts";
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { finishFight, openFight } from "./fightEnd";
@@ -28,12 +28,15 @@ export async function requireUserId(ctx: QueryCtx) {
 }
 
 /**
- * The player as they are today: a new day clears energy, but not energy owed (D-68).
+ * The player as they are today. What is left of a day's energy lasts one more day, and energy owed stays (D-68).
  * The day only ever moves forward, so a corrected reset time can never repeat one.
  */
 export function asOfToday(player: Doc<"players">, now: number): Doc<"players"> {
   const day = gameDay(now, player.timeZone, player.resetTime);
-  return day <= player.day ? player : { ...player, day, energy: Math.min(0, player.energy) };
+  if (day <= player.day) return player;
+  const left = player.energy < 0 ? player.energy : Math.max(0, player.energy - (player.energyEndsToday ?? 0));
+  const energy = day === dayAfter(player.day) ? left : Math.min(0, left);
+  return { ...player, day, energy, energyEndsToday: Math.max(0, energy) };
 }
 
 /** Saves the end of a player's day, if it has ended. The timer in crons.ts does this too. */

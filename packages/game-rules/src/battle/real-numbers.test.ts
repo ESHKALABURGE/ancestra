@@ -15,8 +15,8 @@ const MEND = testSkill("mend", { target: "oneAlly", effects: [{ effect: "heal", 
 const ROCK = testSkill("rock", { target: "oneEnemy", effects: [{ effect: "strike", strength: 20 }, { effect: "shield", strength: 15, turns: 2 }], cost: 0, strongerIf: { who: "self", has: "shield", makes: "hit", byPercent: 50 } });
 const PREY = testSkill("prey", { target: "oneEnemy", effects: [{ effect: "strike", strength: 20 }], cost: 0, strongerIf: { who: "target", has: "burn", makes: "hit", byPercent: 50 } });
 
-/** Five parts of Emberoth: Attack 136.5. */
-const { stats } = statsFor("emberoth", 5, STARTING_CREATURE_STAT_SETTINGS);
+/** Four parts of Emberoth: Attack 136.5. */
+const { stats } = statsFor("emberoth", 4, STARTING_CREATURE_STAT_SETTINGS);
 const SKILLS = [LASH, FLURRY, CHEER, MEND, ROCK];
 const fight = (more: Partial<BattleCreature> = {}, skills = SKILLS, enemy = {}): Battle =>
   startBattle([creature("mine", "player", skills, { ...stats, speed: 200 }, more), creature("wild", "wild", [LASH], enemy)], rules, seededRandom(1));
@@ -33,7 +33,7 @@ describe("the normal number", () => {
     expect(now(fight(), PLAIN_ATTACK_ID)).toEqual(plain(14));
     expect(strengths(normalEffects(stats, LASH.effects, rules))).toEqual([14, 27]);
     // A softer creature does less than what is written on the skill.
-    const { stats: soft } = statsFor("gravorn", 5, STARTING_CREATURE_STAT_SETTINGS);
+    const { stats: soft } = statsFor("gravorn", 4, STARTING_CREATURE_STAT_SETTINGS);
     expect(strengths(normalEffects(soft, LASH.effects, rules))).toEqual([9, 18]);
   });
 
@@ -69,7 +69,7 @@ describe("a number that something on the creature changes", () => {
   });
 
   test("a class effect says its name while it is true", () => {
-    const battle = fight({ classId: "emberoth", matchingParts: 5 });
+    const battle = fight({ classId: "emberoth", matchingParts: 4 });
     expect(now(battle, "lash")).toEqual(plain(14, 27));
     const hurt = { ...battle, fighters: battle.fighters.map((fighter) => ({ ...fighter, health: 10 })) };
     expect(now(hurt, "lash")).toEqual({ now: [16, 33], normal: [14, 27], causes: [{ kind: "classEffect", percent: 20, effectId: "flare-up" }] });

@@ -45,7 +45,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
     label: "Your day",
     tips: [
       { id: "real-tasks", words: "Do something real and tick it. You get XP and energy.", picture: <PixelIcon name="tasks" scale={2} /> },
-      { id: "daily-reset", words: "Walking costs energy. What is left is gone tomorrow.", picture: <PixelIcon name="energy" scale={2} /> },
+      { id: "daily-reset", words: "Walking costs energy. It lasts until the end of the next day.", picture: <PixelIcon name="energy" scale={2} /> },
     ],
   },
   {

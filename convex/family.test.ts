@@ -18,8 +18,8 @@ const genes = (spec: string) =>
   Object.fromEntries(
     spec.split(" ").map((one, i) => [BODY_PARTS[i], { skillId: `placeholder-${COLOURS[one[0]!]}-${BODY_PARTS[i]}-${one[1]}`, ex: false, exPoints: 0 }]),
   ) as Creature["genes"];
-const RED = "r1 r1 r1 r1 r1";
-const BLUE = "b1 b1 b1 b1 b1";
+const RED = "r1 r1 r1 r1";
+const BLUE = "b1 b1 b1 b1";
 
 /** A player and a way to put creatures straight into the database for them. */
 async function keeper(t: Game, name: string) {
@@ -66,11 +66,11 @@ test("six generations from a first creature, with its name, and seen from the ot
 
 test("each part says which parent has the same one, and a new one is a mutation", async () => {
   const { give, tree } = await keeper(emptyGame(), "tala");
-  const first = await give("r1 r1 r1 r1 r1");
-  const second = await give("b1 r1 b1 b1 b1");
-  const child = await give("r1 r1 b1 r2 b1", [first, second]);
+  const first = await give("r1 r1 r1 r1");
+  const second = await give("b1 r1 b1 b1");
+  const child = await give("r1 r1 r2 b1", [first, second]);
   const view = await tree(child);
-  expect(member(view, child).from).toEqual({ crown: "first", eyes: "both", arms: "second", mantle: "new", tail: "second" });
+  expect(member(view, child).from).toEqual({ crown: "first", arms: "both", mantle: "new", tail: "second" });
   // Every skill in the family is named and drawn once.
   expect(Object.keys(view.skills)).toHaveLength(new Set(view.members.flatMap((one) => (one.mine ? Object.values(one.skillIds) : []))).size);
   expect(view.skills["placeholder-red-mantle-2"]).toMatchObject({ name: "Placeholder Red Mantle 2", part: "mantle", look: { classId: "placeholder-red" } });
@@ -96,7 +96,7 @@ test("nobody can look at another player's family, and a parent that is theirs sa
   expect(await t.query(api.family.tree, { creatureId: theirs })).toBeNull();
 
   const own = await tala.give(RED);
-  const child = await tala.give("r1 b1 r2 r1 r1", [own, theirs]);
+  const child = await tala.give("r1 b1 r2 r1", [own, theirs]);
   const view = await tala.tree(child);
   expect(view.members.find(({ id }) => id === theirs)).toEqual({ id: theirs, side: "ancestor", most: 1, fewest: 1, mine: false });
   // Nor does the child: what is not the own parent's would otherwise be theirs, or a mutation.
@@ -121,7 +121,7 @@ test("a creature with a skill that has left the game still has its place, withou
 test("a big family: same names, no names, bred among each other. One read, everybody once, and no more than the limit", async () => {
   const t = emptyGame();
   const { person, ownerId } = await keeper(t, "tala");
-  const spec = [RED, BLUE, "g1 g1 g1 g1 g1"].map(genes);
+  const spec = [RED, BLUE, "g1 g1 g1 g1"].map(genes);
   const WIDE = 25;
   const GENERATIONS = 22;
   const ids = await t.run(async (ctx) => {

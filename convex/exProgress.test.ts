@@ -47,12 +47,12 @@ type Colour = "red" | "blue" | "green";
 type Genes = Creature["genes"];
 type Going = Extract<BattleView, { status: "going" | "over" }>;
 
-/** Five genes: skill number 1 of one made-up class on every part, with no EX points. */
+/** Four genes: skill number 1 of one made-up class on every part, with no EX points. */
 function genes(colour: Colour, change: Partial<Genes> = {}): Genes {
   const entries = BODY_PARTS.map((part) => [part, { skillId: `placeholder-${colour}-${part}-1`, ex: false, exPoints: 0 }]);
   return { ...(Object.fromEntries(entries) as Genes), ...change };
 }
-/** The same five genes, all EX but the parts named, which have these points. */
+/** The same four genes, all EX but the parts named, which have these points. */
 function nearlyAllEx(colour: Colour, open: Partial<Record<BodyPart, number>>): Genes {
   const plain = genes(colour);
   const entries = BODY_PARTS.map((part) => [
@@ -179,7 +179,7 @@ async function playOut(fight: TestFight, choose: Chooser = attack, beforeMove?: 
   return { moves, answers, last, result: last.result! };
 }
 
-/** The points on each of a creature's five genes, in body-part order. */
+/** The points on each of a creature's four genes, in body-part order. */
 const points = (row: Doc<"creatures"> | null) => BODY_PARTS.map((part) => row!.genes[part].exPoints);
 const totalPoints = (row: Doc<"creatures"> | null) => points(row).reduce((sum, one) => sum + one, 0);
 const everyCreature = (t: Game) => t.run((ctx) => ctx.db.query("creatures").collect());
@@ -291,7 +291,7 @@ test("a gene that reaches the line becomes EX, points past the line are dropped,
 
   // The collection screen's list shows the gene as EX, with the EX version's effects.
   const listed = (await fight.person.query(api.creatures.list, {}))!.find((creature) => creature.id === almost)!;
-  expect(listed.parts.map((part) => part.ex)).toEqual([true, true, true, true, true]);
+  expect(listed.parts.map((part) => part.ex)).toEqual([true, true, true, true]);
   expect(listed.parts.find((part) => part.part === "arms")).toMatchObject({
     ex: true,
     exPoints: NEEDED,
@@ -308,7 +308,7 @@ test("a gene that reaches the line becomes EX, points past the line are dropped,
   expect(used.length).toBeGreaterThan(0);
   expect(used).not.toContain(false);
 
-  // With all five genes EX it earns nothing more (2.1). The other two still do.
+  // With all four genes EX it earns nothing more (2.1). The other two still do.
   expect(second.last.exAwards.map((award) => award.creatureId)).toEqual(fight.creatureIds.slice(1));
   expect((await fight.team())[0]!.genes).toEqual(nearlyAllEx("red", {}));
 });
@@ -457,7 +457,7 @@ test("a bred creature and a captured creature start with no EX and can earn it",
   expect(bredBefore).toMatchObject({ origin: "bred", parentIds: [parent, otherParent] });
   expect(capturedBefore).toMatchObject({ origin: "captured" });
   for (const row of [bredBefore, capturedBefore]) {
-    expect(points(row)).toEqual([0, 0, 0, 0, 0]);
+    expect(points(row)).toEqual([0, 0, 0, 0]);
     expect(BODY_PARTS.some((part) => row!.genes[part].ex)).toBe(false);
   }
 

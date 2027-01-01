@@ -22,7 +22,7 @@ import {
   useZoneMusic,
   VFX_PLAYBACK_PACE,
   type BattleEffectType,
-  type CreaturePartSlot,
+  type BodyPartSlot,
   type RootClassId,
   type ServerSkillMetadata,
   type SoundEffect,
@@ -37,7 +37,7 @@ import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
 import { FightScreenStyles } from "./fightScreenStyles";
 import { FightLog } from "./FightLog";
 import { FightOpening, TurnCall, useFightOpening } from "./FightMoments";
-import { Arena, TurnUpright, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
+import { Arena, TurnUpright, Hand, handOf, Inspector, manaLookedAt, RoundSign, SuddenDeath, TurnOrder, turnsToCome, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
 import { useLastLook } from "./lastLook";
 import { battleNames, eventSentence, isHiddenCard } from "./matchWords";
@@ -132,7 +132,7 @@ export interface PvpCastBeat {
   key: number;
   skillId: string;
   artKey?: string | null;
-  partSlot?: CreaturePartSlot | null;
+  partSlot?: BodyPartSlot | null;
   attackerId: string;
   targetIds: string[];
   rootClassId: RootClassId;
@@ -366,12 +366,13 @@ export function PvpMatch({
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const matchId = view.status === "notStarted" ? null : view.matchId;
   const { opening, skip: skipOpening } = useFightOpening(matchId, hasJustBegun(view, now));
-  const { fx, resting, move, ahead, shown, gains, ticks, playing, done, skip } = useFightPlayback({
+  const { fx, resting, move, ahead, shown, gains, ticks, roundStarts, playing, done, skip } = useFightPlayback({
     fightId: matchId,
     eventCount,
     events: view.status === "notStarted" ? [] : view.events,
     creatures: view.status === "notStarted" ? [] : view.creatures,
     turnId: view.status === "going" ? (view.turn?.creatureId ?? null) : null,
+    round: view.status === "notStarted" ? 1 : view.round,
     beatsOf: (fresh, nextKey) => (view.status === "notStarted" ? [] : parsePvpCastBeats(fresh, view.creatures, view.youAre, nextKey)),
     first: initialActiveFx,
     opening,
@@ -559,11 +560,11 @@ export function PvpMatch({
   const inARow = view.timedOutTurnsInARow;
   const missed = inARow && timedOutWords(inARow, view.youAre, view.timedOutTurnsToForfeit, name);
 
-  const order = [...ahead, ...view.upcomingTurns];
-  const first = opening ? creatures.find(({ id }) => id === order[0]) : undefined;
+  const order = [...ahead, ...turnsToCome(view)];
+  const first = opening ? creatures.find(({ id }) => id === order[0]?.id) : undefined;
 
   return (
-    <div {...shell} className={cx("anc-b-shell", opening && "anc-b-shell--opening", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind="pvp">
+    <div {...shell} className={cx("anc-b-shell", opening && "anc-b-shell--opening", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind="pvp" data-sudden={(going && view.suddenDeath.share > 0) || undefined}>
       <FightScreenStyles />
       {/* How it ended says more than why the last press came too late. */}
       <p role="status">{isEnded ? null : message}</p>
@@ -598,7 +599,7 @@ export function PvpMatch({
       )}
       {first && (
         <FightOpening
-          order={order}
+          order={order.map(({ id }) => id)}
           creatures={creatures}
           partsById={partsById}
           words={`${first.side === "wild" ? `${name}'s ${first.name ?? first.className}` : (first.name ?? `Your ${first.className}`)} goes first`}
@@ -606,6 +607,8 @@ export function PvpMatch({
         />
       )}
       <TurnOrder order={going ? order : []} creatures={creatures} partsById={partsById} nameOf={names.creature} />
+      {going && !opening && <SuddenDeath {...view.suddenDeath} round={view.round} />}
+      {!isEnded && <RoundSign starts={roundStarts} startsAfterRound={view.suddenDeath.startsAfterRound} />}
       {turn && (
         <>
           <TurnClock turn={turn} turnSeconds={view.turnSeconds} now={now} />

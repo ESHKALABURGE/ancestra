@@ -2,7 +2,7 @@
 //
 // What the docs decide, and where:
 // - a group is one to three creatures, set per table: D-17, docs/design/battle.md section 2.5;
-// - a wild creature is a class plus five genes, one skill on each body part: D-20, D-23;
+// - a wild creature is a class plus four genes, one skill on each body part: D-20, D-23;
 // - every table has a sharpness, and each wild creature in it has a style: battle.md 2.1 and 2.3;
 // - every table has a capture modifier and an EX value: docs/design/capture.md section 2,
 //   docs/design/breeding-ex.md section 2.2;
@@ -14,10 +14,11 @@
 //
 // Everything random comes from the fight's own seeded source, so the same table and the same
 // seed always give the same group (battle.md 2.2).
-import { BODY_PARTS, type BodyPart, type Creature, type CreatureClass, type CreatureSkill } from "../../../contracts/src/index.ts";
+import { BODY_PARTS, type BodyPart, type Cell, type Creature, type CreatureClass, type CreatureSkill } from "../../../contracts/src/index.ts";
 import { WILD_STYLES, type WildStyle } from "../battle/wild-picker";
+import { MOST_RARE_PARTS } from "../creature/rare-parts";
 import { randomIndex, shuffled, type Random } from "../random";
-import { mapKey, START_MAP, type MapPlace } from "../worldMap";
+import { mapKey, sameCell, START_MAP, type MapPlace } from "../worldMap";
 
 /** The most wild creatures in one group (D-17, D-45). */
 export const MOST_WILD_CREATURES = 3;
@@ -45,6 +46,20 @@ export interface EncounterTableGroupSize {
 }
 
 /**
+ * Who lives on one map of the region (docs/decisions/2027-01-01-every-map-has-its-own-creatures.md). A player is told
+ * the classes. Which skills are at home there is for them to find out.
+ */
+export interface MapHome {
+  map: Cell;
+  /** The classes most wild creatures of this map are of. */
+  classIds: readonly string[];
+  /** The common and uncommon skills that are seen here much more often than anywhere else in the region. */
+  skillIds: readonly string[];
+  /** The rare skills that hide here. They turn up here, and hardly ever on another map of the region. */
+  rareSkillIds: readonly string[];
+}
+
+/**
  * STAND-IN for the shared shape of an encounter table. That shape is not agreed yet. Once it is, it
  * lives in packages/contracts, the real tables are files in content/encounters/ (card #67), and this goes.
  *
@@ -66,7 +81,7 @@ export interface EncounterTable {
   /** What a win against this table adds to one gene of each winning creature (breeding-ex.md 2.2). Not read here. */
   exValue: number;
   /**
-   * How many of each wild creature's five genes are EX, from 0 to 5 (breeding-ex.md 2.4).
+   * How many of each wild creature's four genes are EX, from 0 to 4 (breeding-ex.md 2.4).
    * Justin sets it for each table (content/encounters/README.md). Which of its genes they are is drawn at random.
    */
   exGenes: number;
@@ -95,6 +110,8 @@ export interface EncounterTable {
    * (`withRareSteps`).
    */
   rareSkillIds: readonly string[];
+  /** Who lives on each map. Left out, every map of the region is alike. */
+  homes?: readonly MapHome[];
 }
 
 export interface WildGroupSettings {
@@ -111,12 +128,24 @@ export interface WildGroupSettings {
    * wherever a rare one would have been: that is what a player below the level for rare creatures meets.
    */
   rareSkillChance: number;
+  /** On a map with a home (`MapHome`): the chance that a creature is of one of the classes that live there, and not just of any. */
+  homeClassChance: number;
+  /** There, how often a skill that is not at home turns up, next to 1 for a skill that is. By rarity level: common, then uncommon. */
+  awaySkillWeight: Readonly<Record<number, number>>;
+  /** There, the chance that one creature carries a rare skill that hides on this map. For each of those skills. */
+  homeRareChance: number;
+  /** There, the chance that one creature carries any rare skill of the region, wherever it hides. */
+  strayRareChance: number;
 }
 
 /** Starting settings, for a table that does not say. Both are to be tuned after playing (#138). */
 export const STARTING_WILD_GROUP_SETTINGS: WildGroupSettings = {
   mixedPartChance: 0.2,
   rareSkillChance: 0.08,
+  homeClassChance: 0.75,
+  awaySkillWeight: { 1: 0.35, 2: 0.12 },
+  homeRareChance: 0.035,
+  strayRareChance: 0.007,
 };
 
 /** What these rules read from a class. The shared class shape fits it, and so do the placeholder classes. */
@@ -126,7 +155,7 @@ export type WildGroupClass = Pick<CreatureClass, "id"> & {
 
 /** One wild creature, ready for a fight. Its class, purity and stats are worked out from its genes (D-22). */
 export interface WildCreature {
-  /** Five genes in the shared shape, one skill on each body part. */
+  /** Four genes in the shared shape, one skill on each body part. */
   genes: Creature["genes"];
   /** Its behaviour style, from its entry in the table (battle.md 2.3). */
   style: WildStyle;
@@ -149,21 +178,29 @@ export function withRareSteps(table: EncounterTable, open: number, steps: number
   return { ...table, rareSkillIds: table.rareSkillIds.slice(0, Math.ceil((table.rareSkillIds.length * open) / steps)) };
 }
 
+/** Who lives on this map. Undefined where the table does not say. */
+export const homeOn = (table: EncounterTable, place: MapPlace): MapHome | undefined => table.homes?.find(({ map }) => sameCell(map, place.map));
+
 /** How many wild creatures a fight has. It is the first thing drawn from the fight's seed, so it can be known before the group is made. */
 export const wildGroupSize = (table: EncounterTable, random: Random): number => pickByWeight(table.groupSizes, random).size;
 
 /**
- * Makes the wild group for one fight: one to three wild creatures, each with five genes.
+ * Makes the wild group for one fight: one to three wild creatures, each with four genes.
  *
  * How a group is drawn:
  * 1. The group size is drawn from the table's sizes, by weight.
  * 2. Each creature is drawn from the table's creatures, by weight. The same entry can be drawn more than once.
- * 3. Each of its five parts comes from its own class, or, with the table's chance of a mixed part, from
+ * 3. Each of its four parts comes from its own class, or, with the table's chance of a mixed part, from
  *    another class in the table. A creature with many mixed parts can come out as another class or as a Wanderyn.
  * 4. The part's skill is one of that class's skills for that part that are not rare and of a rarity level the
  *    table allows, each equally likely.
- *    If the table allows a rare skill for that class and part, the part carries it with the chance in the settings.
+ *    If the table allows a rare skill for that class and part, the part carries it with the chance in the settings,
+ *    until the creature has as many as one may have. The parts are drawn in a random order, so none is favoured.
  * 5. As many genes as the table says are EX, on parts picked at random.
+ *
+ * On a map with a home, steps 2 and 4 are different: most creatures are of the classes that live there, and the skills that
+ * are at home there are much likelier. Rare skills are rolled first, one by one, for the whole creature: one that turns up
+ * decides the class of the creature that carries it.
  *
  * `classes` is every class in the game. `random` is the fight's own seeded source.
  * The sharpness, capture modifier and EX value are not copied onto the creatures: read them from the table.
@@ -173,6 +210,7 @@ export function makeWildGroup(
   classes: readonly WildGroupClass[],
   settings: WildGroupSettings,
   random: Random,
+  home?: MapHome,
 ): WildCreature[] {
   checkSettings(settings);
   checkEncounterTable(table, classes);
@@ -181,18 +219,28 @@ export function makeWildGroup(
   const size = wildGroupSize(table, random);
   const group: WildCreature[] = [];
   for (let count = 0; count < size; count += 1) {
-    const entry = pickByWeight(table.creatures, random);
+    const found = home ? raresAt(home, table, classes, settings, random) : [];
+    const entry = home ? creatureAt(home, table, found[0]?.classId, settings, random) : pickByWeight(table.creatures, random);
     const others = table.creatures.filter((other) => other.classId !== entry.classId);
 
     const genes = {} as Creature["genes"];
-    for (const part of BODY_PARTS) {
+    let rareParts = 0;
+    for (const part of shuffled(BODY_PARTS, random)) {
       const mixed = random() < mixedPartChance && others.length > 0;
       const classId = mixed ? pickByWeight(others, random).classId : entry.classId;
       const { common, rare } = skillsFor(classId, part, table, classes);
-      const useRare = rare.length > 0 && random() < settings.rareSkillChance;
+      if (home) {
+        const weighed = common.map((skill) => ({ skill, weight: home.skillIds.includes(skill.id) ? 1 : (settings.awaySkillWeight[skill.tier] ?? 1) }));
+        genes[part] = { skillId: pickByWeight(weighed, random).skill.id, ex: false, exPoints: 0 };
+        continue;
+      }
+      // The chance is always rolled, so a full creature does not shift what the seed gives the next one.
+      const useRare = rare.length > 0 && random() < settings.rareSkillChance && rareParts < MOST_RARE_PARTS;
+      if (useRare) rareParts += 1;
       const choices = useRare ? rare : common;
-      genes[part] = { skillId: choices[randomIndex(random, choices.length)], ex: false, exPoints: 0 };
+      genes[part] = { skillId: choices[randomIndex(random, choices.length)].id, ex: false, exPoints: 0 };
     }
+    for (const rare of found) genes[rare.part].skillId = rare.id;
     // A wild creature earned no EX points: `ex` alone says the gene uses the EX version of its skill.
     if (table.exGenes > 0) {
       for (const part of shuffled(BODY_PARTS, random).slice(0, table.exGenes)) genes[part].ex = true;
@@ -257,6 +305,8 @@ export function checkEncounterTable(table: EncounterTable, classes: readonly Wil
     }
   }
 
+  if (table.homes) checkHomes(table, name, tableClassIds, skills);
+
   for (const classId of tableClassIds) {
     for (const part of BODY_PARTS) {
       // A rare skill is not enough: a player below the level for rare creatures needs an ordinary one in its place.
@@ -267,21 +317,70 @@ export function checkEncounterTable(table: EncounterTable, classes: readonly Wil
   }
 }
 
-/** The ids of the skills a part of one class can carry from this table: the ordinary ones of its rarity levels, and the rare ones it allows. */
+/** Every skill of the region has to be at home somewhere, or a player could look for it on the wrong map for ever. */
+function checkHomes(table: EncounterTable, name: string, tableClassIds: ReadonlySet<string>, skills: ReadonlyMap<string, WildSkill>): void {
+  const homes = table.homes!;
+  if (new Set(homes.map(({ map }) => `${map.x},${map.y}`)).size !== homes.length) throw new Error(`${name} gives one map two homes.`);
+  for (const { map, classIds, skillIds, rareSkillIds } of homes) {
+    const where = `${name}, map ${map.x},${map.y}`;
+    for (const id of skillIds) {
+      const skill = skills.get(id);
+      if (!skill || skill.rare || (table.skillTiers && !table.skillTiers.includes(skill.tier))) throw new Error(`${where}: ${id} is not an ordinary skill of this region.`);
+    }
+    for (const id of rareSkillIds) if (!table.rareSkillIds.includes(id)) throw new Error(`${where}: the rare skill ${id} is not one of this region.`);
+    if (classIds.length === 0) throw new Error(`${where} is home to no class.`);
+  }
+  const hidden = table.rareSkillIds.filter((id) => !homes.some(({ rareSkillIds }) => rareSkillIds.includes(id)));
+  if (hidden.length > 0) throw new Error(`${name} has a rare skill that hides on no map: ${hidden.join(", ")}.`);
+  const highest = Math.max(...(table.skillTiers ?? [1, 2]));
+  const nowhere = [...skills.values()].filter((skill) => !skill.rare && skill.tier === highest && tableClassIds.has(skill.classId) && !homes.some(({ skillIds }) => skillIds.includes(skill.id)));
+  if (nowhere.length > 0) throw new Error(`${name} has a skill that is at home on no map: ${nowhere.map(({ id }) => id).join(", ")}.`);
+}
+
+type WildSkill = WildGroupClass["skills"][number];
+
+/**
+ * The rare skills one creature on this map carries, at most `MOST_RARE_PARTS` and each on a part of its own. The dice are
+ * rolled as often whatever is open to the player, so the same seed gives the same creature without them.
+ */
+function raresAt(home: MapHome, table: EncounterTable, classes: readonly WildGroupClass[], settings: WildGroupSettings, random: Random): WildSkill[] {
+  const open = settings.rareSkillChance > 0 ? table.rareSkillIds : [];
+  const hits = home.rareSkillIds.filter(() => random() < settings.homeRareChance);
+  const strays = random() < settings.strayRareChance;
+  const stray = open[randomIndex(random, Math.max(1, open.length))];
+  if (strays && stray !== undefined) hits.push(stray);
+  const found: WildSkill[] = [];
+  for (const id of hits) {
+    const skill = open.includes(id) ? classes.flatMap(({ skills }) => skills).find((one) => one.id === id) : undefined;
+    if (skill && found.length < MOST_RARE_PARTS && !found.some(({ part }) => part === skill.part)) found.push(skill);
+  }
+  return found;
+}
+
+/** Which of the table's creatures turns up on this map. `classId` is set when a rare skill has already decided it. */
+function creatureAt(home: MapHome, table: EncounterTable, classId: string | undefined, settings: WildGroupSettings, random: Random): EncounterTableCreature {
+  const livesHere = random() < settings.homeClassChance;
+  // The classes that live here are equally common here, whatever the region favours.
+  const local = table.creatures.filter((one) => home.classIds.includes(one.classId)).map((one) => ({ ...one, weight: 1 }));
+  const drawn = pickByWeight(livesHere && local.length > 0 ? local : table.creatures, random);
+  return table.creatures.find((one) => one.classId === classId) ?? drawn;
+}
+
+/** The skills a part of one class can carry from this table: the ordinary ones of its rarity levels, and the rare ones it allows. */
 function skillsFor(
   classId: string,
   part: BodyPart,
   table: EncounterTable,
   classes: readonly WildGroupClass[],
-): { common: string[]; rare: string[] } {
-  const common: string[] = [];
-  const rare: string[] = [];
+): { common: WildSkill[]; rare: WildSkill[] } {
+  const common: WildSkill[] = [];
+  const rare: WildSkill[] = [];
   for (const creatureClass of classes) {
     for (const skill of creatureClass.skills) {
       if (skill.classId !== classId || skill.part !== part) continue;
       if (!skill.rare) {
-        if (!table.skillTiers || table.skillTiers.includes(skill.tier)) common.push(skill.id);
-      } else if (table.rareSkillIds.includes(skill.id)) rare.push(skill.id);
+        if (!table.skillTiers || table.skillTiers.includes(skill.tier)) common.push(skill);
+      } else if (table.rareSkillIds.includes(skill.id)) rare.push(skill);
     }
   }
   return { common, rare };

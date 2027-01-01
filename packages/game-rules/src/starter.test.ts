@@ -16,16 +16,16 @@ describe.each(classes)("a $name starter", (creatureClass) => {
     for (const part of BODY_PARTS) expect(starterSkills(creatureClass, part)).toHaveLength(2);
   });
 
-  test("can be any of 32 creatures, all of the class, with common skills only", () => {
+  test("can be any of 16 creatures, all of the class, with common skills only", () => {
     const seen = new Set<string>();
-    for (let bits = 0; bits < 32; bits++) {
+    for (let bits = 0; bits < 16; bits++) {
       let at = 0;
       const starter = drawStarter(creatureClass, () => ((bits >> at++) & 1 ? 0.999 : 0));
       expect(Object.keys(starter)).toEqual([...BODY_PARTS]);
       for (const part of BODY_PARTS) expect(starter[part]).toMatchObject({ part, classId: creatureClass.id, tier: 1, rare: false });
       seen.add(Object.values(starter).map((skill) => skill.id).join());
     }
-    expect(seen.size).toBe(32);
+    expect(seen.size).toBe(16);
   });
 });
 

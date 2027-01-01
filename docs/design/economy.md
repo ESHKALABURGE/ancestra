@@ -8,10 +8,11 @@
 ## 1. Daily Energy Rule — No Hard Daily Cap (`D-59` — Settles `#12`)
 
 - **No hard daily energy maximum (`MAX_DAILY_ENERGY = null` / uncapped).** Players earn Energy for every real-life daily task they complete without hitting an artificial daily ceiling.
-- Unspent Energy still resets to `0` each day (**use it or lose it**, `D-09`, using the agreed daily reset rule).
+- **Energy lasts until the end of the next day** (`docs/decisions/2027-01-01-energy-lasts-two-days.md`, which replaces use it or lose it in `D-09`). What is left of yesterday's is spent first and ends at the next reset. The header says how much ends and when.
+- **Energy won in a match is as old as yesterday's,** so it ends at the next reset. Otherwise two players could pass it to each other and keep it for ever.
 - Only **Daily tasks** award Energy (`D-52`). Weekly tasks, monthly tasks, and quests award larger XP and unlock progress only (`0` Energy).
 - **Anti-spam without a hard cap:** Each skill's finite tick-box daily task list (checked against anti-padding rules) plus the shared honesty feed (`D-11`) naturally bound daily Energy without penalizing a player who genuinely has a huge active day (e.g., running + tennis + cooking + survival).
-- **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy is the yardstick the prices were set against. It is neither a typical day nor an earning cap: an average day with all six skills brings about 425, see 1.2), so `1` move = **`1` Energy** and `Run away` = **`2` Energy** with zero decimals and zero second counter. Daily Energy resets to `0` every morning (`0` welcome gift — earn it, `D-09`).
+- **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy is the yardstick the prices were set against. It is neither a typical day nor an earning cap: an average day with all six skills brings about 425, see 1.2), so `1` move = **`1` Energy** and `Run away` = **`2` Energy** with zero decimals and zero second counter. There is no welcome gift: earn it (`D-09`).
 - **The server uses this scale everywhere:** every price and every task reward comes from [`content/economy.json`](../../content/economy.json) (`#37`, `#502`).
 - **Scope note:** What each task pays is in section 3; all unit economics (`#37`, folding in `#62` and `#151`) live canonically in [`content/economy.json`](../../content/economy.json).
 
@@ -26,7 +27,7 @@ Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`. Calibra
 | **Run away (flee)** | `energyCosts.runAway` | **`2` Energy** | Exact `2×` move cost (`D-67`, Round `#359`). |
 | **Wild PvE battle** | `energyCosts.wildBattle` | **`0` Energy** | FREE beyond the steps that started it (`D-44`). |
 | **Fast travel** | `energyCosts.fastTravelPerMap` / `fastTravelMin` | **`5` / map** (`5` min) | 3x cheaper than walking a 15-tile map (`D-69`). From Start (`1,1/1,1`): Start -> Boss (`region-2` `0,1/0,1`, `4` maps) = `20`; Start -> Region 3 (`locked-region` `0,0/*`, `3-5` maps via 8-direction `mapsAway()`) = `15-25` (`15` to entrance map `(1,2)`, `20` to mid maps, `25` to the far row). |
-| **One try to catch** | `energyCosts.captureTry` | **`5`** and up | `5`, plus `5` for 1 to 3 new or unknown skills or `10` for 4 or 5, plus `10` for each rare skill the player can see (`docs/design/capture.md` section 7). An ordinary first catch is `10` or `15`, the price of 1 or 2 fights. What it does to a season is in 1.3. |
+| **One try to catch** | `energyCosts.captureTry` | **`5`** and up | `5`, plus `5` for 1 to 3 new or unknown skills or `10` for 4, plus `10` for each rare skill the player can see (`docs/design/capture.md` section 7). An ordinary first catch is `10` or `15`, the price of 1 or 2 fights. What it does to a season is in 1.3. |
 | **Capture boosts (up to 3, additive, on top of the try)** | `energyCosts.captureBoosts` | **`[15, 30, 55]`** | Cumulative totals: **`15` / `45` / `100`**. Tempting under rarer catches (`1` boost ≈ 2 fights, `2` boosts ≈ 1 egg, `3` boosts = `20%` of `500` — two all-in throws still leave `60%` of a strong day). |
 | **Breeding (1 egg)** | `energyCosts.breedingEgg` | **`50` Energy** | **`5` open-ground fights** or **`10` wild-growth fights** (about `6` when travelling around) — fixes Round `#359`'s lopsided 10+-fight egg price so breeding vs. fighting/catching is a real choice. All 5 nests = `250` (`50%` of `500`). |
 | **Boss attempt (win or lose)** | `energyCosts.bossAttempt` | **`75` Energy** | Unlimited paid tries before first win, `1/day` after first win (settled in Justin's 2026-12-28 boss daily-limit decision). From Start to Boss map (`0,1/0,1`, main entrance `(7,7)` to boss tile `(7,5)` = `2` steps): 3 pre-kill tries = `20` travel + `225` entry (`3 x 75`) + `6` minimum approach steps (`3 x 2`) = **`251` Energy** (up to `265` on side-entrance loss wake-ups; ~70% win odds at 1-in-3), about half of the `500` benchmark. Post-kill `1/day` visit = `20` travel + `2` approach steps + `75` entry = **`97` Energy** (`~19%` of `500`). |
@@ -197,12 +198,12 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 | Run | Race | 25 | Ran a race of 10 km or more | 550 | 165 | 1 a week |
 | Run | Race | 30 | Ran a race of 15 km or more | 690 | 180 | 1 a week |
 | Run | Race | 40 | Ran a race of 21 km or more | 910 | 200 | 1 a week |
-| Run | Hills or intervals | 25 | Hill runs or intervals, 30 minutes | 460 | 160 | 1 a week |
+| Run | Hills or intervals | 10 | Hill runs or intervals, 30 minutes | 460 | 160 | 1 a week |
 
 - A distance can be one run or several on the same day. From 21 km on it is one go.
 - **A long run counts on 2 days a week, and a race and hills or intervals on 1.** Easy runs count every day.
 - **A race** is a run where somebody else set the time and the place. It pays about 20% more XP than the same distance alone.
-- Hills or intervals open at level 25, so nobody starts them too early.
+- Hills or intervals open at level 10 (Justin, 1 January 2027: 25 was too late for people who already train).
 - A treadmill, run and walk in turns, and rolling in a wheelchair all count.
 - Stretching is not a task, and strength exercises belong to Strength.
 
@@ -535,10 +536,10 @@ Decision log: `docs/decisions/2026-12-29-rare-skills-open-in-steps.md`, which re
 | **Launch play** | Total level `6` | Day 1 | Day 1 | Day 1 | Starter creature, **Regions 1 & 2** (zero gate), wild fights, captures, live PvP, wagers, tournaments. |
 | **Breeding** | Total level `25` | Day 9 | Day 7 | Day 4 | Breeding nests (5 slots) & egg hatching (`#56`) once a player owns 2+ creatures (`D-30`). |
 | **Rare creatures** | Total level `35` | Day 14 | Day 10 | Day 5 | 6 of the 12 rare skills of region 2, one of each class. |
-| **More rares** | Total level `55` | Day 28 | Day 19 | Day 8 | The other 6 rare skills of region 2. |
-| **Region 3** | Total level `60` **and** a win over the boss of region 2 | Day 33 | Day 25 | Day 15 | Underglow, inside the volcano, with 6 of its 18 rare skills. |
-| **Deeper rares** | Total level `80` | Day 51 | Day 34 | Day 16 | 6 more rare skills of region 3. |
-| **The last rares** | Total level `100` | about day 65 | about day 45 | about day 20 | The last 6 rare skills of region 3. |
+| **More rares** | Total level `50` | Day 26 | Day 17 | Day 8 | The other 6 rare skills of region 2. |
+| **Region 3** | Total level `60` **and** a win over the boss of region 2 | Day 33 | Day 25 | Day 15 | Underglow, inside the volcano, with 6 of its 12 rare skills. |
+| **The awakened boss** | Total level `65` | about day 40 | about day 26 | Day 15 | A stronger version of the season's boss, with one try a day (`docs/design/battle.md` section 3.6). |
+| **The last rares** | Total level `70` | about day 45 | about day 28 | Day 15 | The other 6 rare skills of region 3. |
 
 - **Every step has one rare skill of each class,** so nobody waits longer because of the class they play. Which ones is fixed for the season and the same for everybody (`docs/design/world.md` section 6.2).
 - **Nothing opens by date.** Whoever logs more gets there earlier.

@@ -45,7 +45,6 @@ const EMBEROTH_STARTER: Starter = {
   className: "Emberoth",
   skills: [
     { part: "crown", name: "Ember Circlet", description: descriptionOf("ember-circlet") },
-    { part: "eyes", name: "Spark Glance", description: descriptionOf("spark-glance") },
     { part: "arms", name: "Ember Claws", description: descriptionOf("ember-claws") },
     { part: "mantle", name: "Smoke Cloak", description: descriptionOf("smoke-cloak") },
     { part: "tail", name: "Spark Trail", description: descriptionOf("spark-trail") },
@@ -58,7 +57,6 @@ const ALL_STARTER_SAMPLES: readonly Starter[] = [
     className: "Gravorn",
     skills: [
       { part: "crown", name: "Pebble Ring", description: descriptionOf("pebble-ring") },
-      { part: "eyes", name: "Slate Stare", description: descriptionOf("slate-stare") },
       { part: "arms", name: "Slate Blades", description: descriptionOf("slate-blades") },
       { part: "mantle", name: "Pebble Coat", description: descriptionOf("pebble-coat") },
       { part: "tail", name: "Slate Tail", description: descriptionOf("slate-tail") },
@@ -68,7 +66,6 @@ const ALL_STARTER_SAMPLES: readonly Starter[] = [
     className: "Thalune",
     skills: [
       { part: "crown", name: "Dew Drops", description: descriptionOf("dew-drops") },
-      { part: "eyes", name: "Stream Gaze", description: descriptionOf("stream-gaze") },
       { part: "arms", name: "Dew Ribbons", description: descriptionOf("dew-ribbons") },
       { part: "mantle", name: "Dew Veil", description: descriptionOf("dew-veil") },
       { part: "tail", name: "Dew Trail", description: descriptionOf("dew-trail") },
@@ -78,7 +75,6 @@ const ALL_STARTER_SAMPLES: readonly Starter[] = [
     className: "Zephyrn",
     skills: [
       { part: "crown", name: "Breath Plume", description: descriptionOf("breath-plume") },
-      { part: "eyes", name: "Breeze Eyes", description: descriptionOf("breeze-eyes") },
       { part: "arms", name: "Breath Fins", description: descriptionOf("breath-fins") },
       { part: "mantle", name: "Breeze Scarf", description: descriptionOf("breeze-scarf") },
       { part: "tail", name: "Breath Ribbon", description: descriptionOf("breath-ribbon") },
@@ -88,7 +84,6 @@ const ALL_STARTER_SAMPLES: readonly Starter[] = [
     className: "Noctharn",
     skills: [
       { part: "crown", name: "Dusk Ears", description: descriptionOf("dusk-ears") },
-      { part: "eyes", name: "Shadow Stare", description: descriptionOf("shadow-stare") },
       { part: "arms", name: "Dusk Claws", description: descriptionOf("dusk-claws") },
       { part: "mantle", name: "Shadow Shroud", description: descriptionOf("shadow-shroud") },
       { part: "tail", name: "Dusk Tail", description: descriptionOf("dusk-tail") },
@@ -98,7 +93,6 @@ const ALL_STARTER_SAMPLES: readonly Starter[] = [
     className: "Briaroth",
     skills: [
       { part: "crown", name: "Seed Cap", description: descriptionOf("seed-cap") },
-      { part: "eyes", name: "Seed Eyes", description: descriptionOf("seed-eyes") },
       { part: "arms", name: "Sprout Fists", description: descriptionOf("sprout-fists") },
       { part: "mantle", name: "Sprout Cloak", description: descriptionOf("sprout-cloak") },
       { part: "tail", name: "Sprout Tail", description: descriptionOf("sprout-tail") },
@@ -108,7 +102,6 @@ const ALL_STARTER_SAMPLES: readonly Starter[] = [
     className: "Wanderyn",
     skills: [
       { part: "crown", name: "Spark Tuft", description: descriptionOf("spark-tuft") },
-      { part: "eyes", name: "Dew Eyes", description: descriptionOf("dew-eyes") },
       { part: "arms", name: "Pebble Knuckles", description: descriptionOf("pebble-knuckles") },
       { part: "mantle", name: "Breath Wisps", description: descriptionOf("breath-wisps") },
       { part: "tail", name: "Seed Rattle", description: descriptionOf("seed-rattle") },
@@ -117,7 +110,7 @@ const ALL_STARTER_SAMPLES: readonly Starter[] = [
 ];
 
 describe("StarterScreen (#487)", () => {
-  test("shows the creature with its class body, its own five parts, its story, and one button", () => {
+  test("shows the creature with its class body, its own four parts, its story, and one button", () => {
     const html = renderToStaticMarkup(<StarterScreen starter={EMBEROTH_STARTER} onContinue={() => {}} />);
     const words = textOf(html);
 
@@ -132,22 +125,22 @@ describe("StarterScreen (#487)", () => {
     expect(words).toContain("Start playing");
   });
 
-  test("shows all five skills as cards of their class, each a button that says what it does, without battle numbers", () => {
+  test("shows all four skills as cards of their class, each a button that says what it does, without battle numbers", () => {
     const html = renderToStaticMarkup(<StarterScreen starter={EMBEROTH_STARTER} onContinue={() => {}} />);
     const words = textOf(html);
 
-    expect(html.match(/data-skill-card="true"/g)).toHaveLength(5);
-    expect(html.match(/data-size="inspector"/g)).toHaveLength(5);
-    expect(html.match(/data-card-mode="lore"/g)).toHaveLength(5);
-    expect(html.match(/anc-skill-card--emberoth/g)).toHaveLength(5);
-    expect(html.match(/class="anc-skill-card__desc"/g)).toHaveLength(5);
-    expect(html.match(/class="anc-slot" aria-pressed="false"/g)).toHaveLength(5);
+    expect(html.match(/data-skill-card="true"/g)).toHaveLength(4);
+    expect(html.match(/data-size="inspector"/g)).toHaveLength(4);
+    expect(html.match(/data-card-mode="lore"/g)).toHaveLength(4);
+    expect(html.match(/anc-skill-card--emberoth/g)).toHaveLength(4);
+    expect(html.match(/class="anc-skill-card__desc"/g)).toHaveLength(4);
+    expect(html.match(/class="anc-slot" aria-pressed="false"/g)).toHaveLength(4);
 
     expect(html).not.toContain('data-has-metrics="true"');
     expect(html).not.toContain('data-skill-metrics="true"');
     expect(html).not.toContain("anc-skill-card__metrics");
 
-    for (const picture of ["ember-circlet", "spark-glance", "ember-claws", "smoke-cloak", "spark-trail"]) {
+    for (const picture of ["ember-circlet", "ember-claws", "smoke-cloak", "spark-trail"]) {
       expect(html).toContain(`src="/assets/skill-cards/emberoth/${picture}.png"`);
     }
     for (const skill of EMBEROTH_STARTER.skills) {
@@ -167,17 +160,16 @@ describe("StarterScreen (#487)", () => {
       className: "Thalune",
       skills: [
         { part: "crown", name: "Dew Drops", description: "" },
-        { part: "eyes", name: "Stream Gaze", description: "   " },
-        { part: "arms", name: "Dew Ribbons", description: serverDescription },
-        { part: "mantle", name: "Dew Veil", description: "" },
+        { part: "arms", name: "Dew Ribbons", description: "   " },
+        { part: "mantle", name: "Dew Veil", description: serverDescription },
         { part: "tail", name: "Dew Trail", description: "" },
       ],
     };
 
     const cards = resolveStarterSkillCards(sparseStarter);
-    expect(cards.map((c) => c.skillId)).toEqual(["dew-drops", "stream-gaze", "dew-ribbons", "dew-veil", "dew-trail"]);
+    expect(cards.map((c) => c.skillId)).toEqual(["dew-drops", "dew-ribbons", "dew-veil", "dew-trail"]);
     expect(cards[0].description).toBe(`${PART_SLOT_META.crown.label} skill. ${PART_SLOT_META.crown.roleHint}.`);
-    expect(cards[1].description).toBe(`${PART_SLOT_META.eyes.label} skill. ${PART_SLOT_META.eyes.roleHint}.`);
+    expect(cards[1].description).toBe(`${PART_SLOT_META.arms.label} skill. ${PART_SLOT_META.arms.roleHint}.`);
     expect(cards[2].description).toBe(serverDescription);
 
     const html = renderToStaticMarkup(<StarterScreen starter={sparseStarter} onContinue={() => {}} />);
@@ -203,7 +195,7 @@ describe("StarterScreen (#487)", () => {
 
       expect(words).toContain(resolveStarterLore(classId));
       expect(words).not.toContain("\u2014");
-      expect(html.match(/data-skill-card="true"/g)).toHaveLength(5);
+      expect(html.match(/data-skill-card="true"/g)).toHaveLength(4);
     }
   });
 
@@ -226,7 +218,7 @@ describe("StarterScreen (#487)", () => {
 
     for (const starter of ALL_STARTER_SAMPLES) {
       const cards = resolveStarterSkillCards(withServerOrigins(starter));
-      expect(cards).toHaveLength(5);
+      expect(cards).toHaveLength(4);
       cards.forEach((card, i) => {
         // What a skill does and where it comes from are read apart, in that order, once it is pressed.
         const html = renderToStaticMarkup(<SkillWords card={card} />);
@@ -264,8 +256,7 @@ describe("StarterScreen (#487)", () => {
           description: "Cold drops find gaps.",
           ...({ originStory: serverOrigin } as object),
         } as Starter["skills"][number],
-        { part: "eyes", name: "Made-Up Eyes", description: "Custom test move." },
-        { part: "arms", name: "Dew Ribbons", description: descriptionOf("dew-ribbons") },
+        { part: "arms", name: "Made-Up Arms", description: "Custom test move." },
         { part: "mantle", name: "Dew Veil", description: descriptionOf("dew-veil") },
         { part: "tail", name: "Dew Trail", description: descriptionOf("dew-trail") },
       ],

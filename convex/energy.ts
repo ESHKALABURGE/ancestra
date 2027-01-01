@@ -1,5 +1,6 @@
 import type { ActivityLog } from "../packages/contracts/src/index.ts";
-import { owedByRemoving } from "../packages/game-rules/src/owedEnergy.ts";
+import { daysWithout, endsWith, energyOn, startAfter, type EnergyDay } from "../packages/game-rules/src/energyDays.ts";
+import { dayAfter } from "../packages/game-rules/src/day.ts";
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 
@@ -9,23 +10,33 @@ const dayRow = (ctx: MutationCtx, player: Doc<"players">, day: string) =>
     .withIndex("by_player_day", (q) => q.eq("playerId", player._id).eq("day", day))
     .unique();
 
-/** Adds to what the player earned and spent today. `player` is how they were just before this change. */
-export async function recordEnergy(ctx: MutationCtx, player: Doc<"players">, change: { earned?: number; spent?: number }) {
-  const { earned = 0, spent = 0 } = change;
-  if (earned === 0 && spent === 0) return;
+const dayOf = ({ energyFromBefore = 0, energyOwed = 0, energyEarned, energySpent }: Doc<"playerDays">): EnergyDay => ({
+  start: energyFromBefore - energyOwed,
+  earned: energyEarned,
+  spent: energySpent,
+});
+
+const saved = ({ start, earned, spent }: EnergyDay) => ({
+  energyFromBefore: Math.max(0, start),
+  energyOwed: Math.max(0, -start),
+  energyEarned: earned,
+  energySpent: spent,
+});
+
+/**
+ * Adds to what the player earned, won in a match and spent today, and notes how much of their energy ends with the day.
+ * `player` is how they were just before this change.
+ */
+export async function recordEnergy(ctx: MutationCtx, player: Doc<"players">, change: { earned?: number; won?: number; spent?: number }) {
+  const { earned = 0, won = 0, spent = 0 } = change;
+  if (earned === 0 && won === 0 && spent === 0) return;
   const row = await dayRow(ctx, player, player.day);
-  if (row) {
-    await ctx.db.patch(row._id, { energyEarned: row.energyEarned + earned, energySpent: row.energySpent + spent });
-  } else {
-    await ctx.db.insert("playerDays", {
-      playerId: player._id,
-      day: player.day,
-      energyEarned: earned,
-      energySpent: spent,
-      // The first change of a day: anything below zero was brought in from earlier days.
-      energyOwed: Math.max(0, -player.energy),
-    });
-  }
+  // The first change of a day: what the player has was brought in from the day before.
+  const before = row ? dayOf(row) : { start: player.energy, earned: 0, spent: 0 };
+  const day = { start: before.start + won, earned: before.earned + earned, spent: before.spent + spent };
+  if (row) await ctx.db.patch(row._id, saved(day));
+  else await ctx.db.insert("playerDays", { playerId: player._id, day: player.day, ...saved(day) });
+  await ctx.db.patch(player._id, { energyEndsToday: endsWith(day) });
 }
 
 /**
@@ -35,17 +46,17 @@ export async function recordEnergy(ctx: MutationCtx, player: Doc<"players">, cha
  */
 export async function takeBackEnergy(ctx: MutationCtx, player: Doc<"players">, log: Pick<ActivityLog, "day" | "energy">) {
   if (log.energy === 0) return;
-  const row = await dayRow(ctx, player, log.day);
-  if (!row) throw new Error("There is no record of the day this task was paid.");
-  await ctx.db.patch(row._id, { energyEarned: row.energyEarned - log.energy });
-  if (log.day === player.day) {
-    await ctx.db.patch(player._id, { energy: player.energy - log.energy });
-    return;
+  const rows = [];
+  const days: EnergyDay[] = [];
+  for (let day = log.day; day <= player.day; day = dayAfter(day)) {
+    const row = await dayRow(ctx, player, day);
+    if (!row && days.length === 0) throw new Error("There is no record of the day this task was paid.");
+    rows.push(row);
+    // A day without a record: nothing was earned or spent on it.
+    days.push(row ? dayOf(row) : { start: startAfter(days.at(-1)!), earned: 0, spent: 0 });
   }
-  const { energyOwed: owed = 0, energyEarned: earned, energySpent: spent } = row;
-  const more = owedByRemoving(log.energy, { owed, earned, spent });
-  await ctx.db.patch(player._id, { energy: player.energy - more });
-  // Today now has this to pay as well. If nothing happened yet today, recordEnergy notes it later.
-  const today = await dayRow(ctx, player, player.day);
-  if (today) await ctx.db.patch(today._id, { energyOwed: (today.energyOwed ?? 0) + more });
+  const after = daysWithout(log.energy, days);
+  for (const [place, row] of rows.entries()) if (row) await ctx.db.patch(row._id, saved(after[place]!));
+  const [was, is] = [days.at(-1)!, after.at(-1)!];
+  await ctx.db.patch(player._id, { energy: player.energy - energyOn(was) + energyOn(is), energyEndsToday: endsWith(is) });
 }

@@ -20,9 +20,9 @@ vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn(() => vi.
 
 /** The numbers in the crystals, in the order they are on the page. */
 const crystals = (html: string) => [...html.matchAll(/class="anc-mana" data-mana-cost="(\d+)" aria-hidden="true"><b[^>]*>(\d+)</g)].map(([, said, seen]) => (said === seen ? Number(seen) : NaN));
-const COSTS = [3, 0, 1, 10, 5];
+const COSTS = [3, 0, 1, 10];
 const skill = (name: string, cost?: number) => ({ name, target: "oneEnemy" as const, effects: [{ effect: "strike" as const, strength: 30 }], ...(cost !== undefined && { cost }) });
-const parts = madeUpParts(Object.fromEntries(["crown", "eyes", "arms", "mantle", "tail"].map((part, place) => [part, { skill: skill(`Made-up ${part}`, COSTS[place]) }])));
+const parts = madeUpParts(Object.fromEntries(["crown", "arms", "mantle", "tail"].map((part, place) => [part, { skill: skill(`Made-up ${part}`, COSTS[place]) }])));
 const alder = called("Alder", 1, { parts });
 
 describe("every skill card says what the skill costs, also when that is nothing", () => {
@@ -31,7 +31,7 @@ describe("every skill card says what the skill costs, also when that is nothing"
     const html = renderToStaticMarkup(<TeamPage onCollection={vi.fn()} onFamily={vi.fn()} />);
     expect(crystals(html)).toEqual(COSTS.flatMap((cost) => [cost, cost]));
     expect(heardButtons(html).map(({ label }) => label).filter((label) => /^[A-Z][a-z]+: /.test(label))).toEqual(
-      ["Crown", "Eyes", "Arms", "Mantle", "Tail"].map((part, place) => expect.stringMatching(new RegExp(`^${part}: .*Costs ${COSTS[place]} mana\\.$`))),
+      ["Crown", "Arms", "Mantle", "Tail"].map((part, place) => expect.stringMatching(new RegExp(`^${part}: .*Costs ${COSTS[place]} mana\\.$`))),
     );
   });
 
@@ -48,7 +48,7 @@ describe("every skill card says what the skill costs, also when that is nothing"
   });
 
   test("in the draft, and a skill the player has not met says nothing about its cost", () => {
-    const cedar = draftCreature("a1", "Cedar", { crown: { skill: skill("Made-up Spark", 4) }, eyes: { skill: skill("Made-up Look", 0) }, arms: hiddenCard("a1", "arms"), mantle: { skill: skill("Made-up Coat", 2) }, tail: { skill: null } });
+    const cedar = draftCreature("a1", "Cedar", { crown: { skill: skill("Made-up Spark", 4) }, arms: { skill: skill("Made-up Look", 0) }, mantle: hiddenCard("a1", "mantle"), tail: { skill: skill("Made-up Coat", 2) } });
     const html = renderToStaticMarkup(<PvpDraft view={draftGoing({ canPick: [cedar] })} now={NOW} />);
     expect(crystals(html)).toEqual([4, 0, 2]);
     expect(heard(html)).toContain("Costs 4 mana.");

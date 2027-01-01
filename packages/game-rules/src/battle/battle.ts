@@ -12,7 +12,7 @@
 //   effects.ts   the effects that sit on a creature, and `applyEffect`
 //   combos.ts    a skill that is stronger when something is already true
 //   moves.ts     which moves are legal: mana, the plain attack, Provoke and Invisible
-//   turns.ts     the start and the end of a turn, and sudden death
+//   turns.ts     the start and the end of a turn, the end of a round, and sudden death
 //   class-circle.ts  which class is strong against which
 //   class-effects.ts  each class's own effect and Thalune's healing, as settings
 //   region-modifier.ts  a region's modifier, added to a wild fight's rules by `rulesForWildFight`
@@ -52,7 +52,7 @@ import {
   type WorkingFighter,
 } from "./state";
 import { afterMove, endOfTurn, gainMana, moveOn, startOfBattle } from "./turns";
-import { startTurnOrder, STARTING_TURN_ORDER_SETTINGS, upcomingTurns } from "./turn-order";
+import { startTurnOrder, STARTING_TURN_ORDER_SETTINGS, upcomingTurnsInRounds, type UpcomingTurn } from "./turn-order";
 
 // Everything another file needs from the battle rules can be imported from this one.
 export * from "./state";
@@ -144,7 +144,7 @@ export function startBattleWithEvents(
       mana: rules.settings.mana.start,
       effects: [],
       cannotBeStunned: false,
-      turnsUntilItCanHide: 0,
+      roundsUntilItCanHide: 0,
     })),
     sides: [sides[0], sides[1]],
     turnOrder: startTurnOrder(
@@ -154,6 +154,7 @@ export function startBattleWithEvents(
     actorId: null,
     movesPlayed: 0,
     turnsStarted: 0,
+    round: 1,
     winner: null,
   };
   // What creatures do by themselves as the battle starts comes first, so it is there on the first turn.
@@ -190,7 +191,7 @@ export function playMove(battle: Battle, move: Move, rules: BattleRules, random:
   }
   const working = workingCopy(battle);
   const events = carryOut(battle, working, move, rules, random);
-  endOfTurn(working, actor.id, { realTurn: true }, rules, events);
+  endOfTurn(working, actor.id, { realTurn: true });
   working.movesPlayed += 1;
   moveOn(working, rules, events);
   return { battle: working, events };
@@ -251,7 +252,16 @@ function carryOut(before: Battle, working: WorkingBattle, move: Move, rules: Bat
  */
 export function turnQueue(battle: Battle, rules: BattleRules, count: number): string[] {
   if (battle.actorId === null || count <= 0) return [];
-  return [battle.actorId, ...upcomingTurns(battle.turnOrder, rules.turnOrder, count - 1)];
+  return turnQueueInRounds(battle, rules, count).map((turn) => turn.id);
+}
+
+/** The same turns, each with the round it is in, so the screen can show where the next round starts. */
+export function turnQueueInRounds(battle: Battle, rules: BattleRules, count: number): UpcomingTurn[] {
+  if (battle.actorId === null || count <= 0) return [];
+  return [
+    { id: battle.actorId, round: battle.round },
+    ...upcomingTurnsInRounds(battle.turnOrder, rules.turnOrder, count - 1),
+  ];
 }
 
 /**
