@@ -39,6 +39,12 @@ export const profileScreenCss = `
 .anc-look { display: flex; flex-basis: 100%; align-items: center; justify-content: center; gap: 18px; color: var(--anc-heading); font: 800 1.05rem/1.3 var(--anc-font-heading); }
 .anc-look > .anc-tabs { width: min(300px, 100%); }
 
+.anc-profile__avatar--own { position: relative; padding: 0; border: 0; color: inherit; cursor: pointer; }
+.anc-profile__avatar--own:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 5px; }
+.anc-profile__avatar--own:disabled { opacity: 0.6; }
+.anc-profile__camera { position: absolute; right: -7px; bottom: -5px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--anc-gold); box-shadow: 0 0 0 2px #2A180C, 0 2px 4px rgba(0, 0, 0, 0.6); color: var(--anc-rim); text-shadow: none; }
+.anc-profile__face-said { flex-basis: 100%; grid-column: 1 / -1; margin: 0; }
+
 /* ---------- errors players ran into: only for who may read them ---------- */
 .anc-saved-errors p { margin: 0 0 12px; }
 .anc-saved-errors__list { display: grid; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }

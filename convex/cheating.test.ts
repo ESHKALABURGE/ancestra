@@ -74,6 +74,10 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   // An error can be made up, and gains nothing: convex/errors.test.ts.
   "errors.latest": [],
   "errors.save": ["kind", "page", "part", "places", "requestId", "serverFunction", "siteVersion", "words"],
+  // Only the player's own picture, and only a small JPEG (convex/faces.test.ts).
+  "faces.all": [],
+  "faces.choose": ["picture"],
+  "faces.remove": [],
   // Only reads the player's own creatures. Of a parent that is somebody else's, only that is said (convex/family.test.ts).
   "family.tree": ["creatureId"],
   "familyRecords.all": [],
@@ -305,6 +309,7 @@ async function busyGame() {
     parts: {},
     password: "a-password",
     photo: PHOTO,
+    picture: PHOTO,
     place: 1,
     places: ["handler convex/tasks.ts:60:29"],
     playerId: tala.id,

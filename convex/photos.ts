@@ -19,7 +19,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const DELETED_AT_ONCE = 100;
 
 /** Whether a file starts the way every JPEG does. The browser makes every photo into one before it is sent. */
-function isJpeg(file: ArrayBuffer): boolean {
+export function isJpeg(file: ArrayBuffer): boolean {
   const [first, second, third] = new Uint8Array(file.slice(0, 3));
   return first === 0xff && second === 0xd8 && third === 0xff;
 }

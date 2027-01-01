@@ -13,6 +13,7 @@ import {
   type DisputedView,
   type ProfileView,
 } from "../ui-kit";
+import { OwnFace, RemoveFace } from "../photo/OwnFace";
 import { LookSwitch } from "./LookSwitch";
 import { ProfileScreenStyles } from "./profileScreenStyles";
 import { ReportButton } from "./ReportButton";
@@ -118,12 +119,16 @@ export interface ProfileScreenViewProps {
   testTools?: ReactNode;
   /** Opens everybody's progress. */
   onProgress?: () => void;
+  /** The player's own picture, which can be pressed to change it. */
+  face?: ReactNode;
+  /** Takes that picture away. */
+  removeFace?: ReactNode;
 }
 
 /** One player's profile, and under it what only that player can do. */
-export function ProfileScreenView({ profile, energy, onSignOut, testTools, onProgress }: ProfileScreenViewProps) {
+export function ProfileScreenView({ profile, energy, onSignOut, testTools, onProgress, face, removeFace }: ProfileScreenViewProps) {
   return (
-    <ProfilePanel profile={profile} picture={(id) => <SkillPicture id={id} />}>
+    <ProfilePanel profile={profile} picture={(id) => <SkillPicture id={id} />} avatar={face}>
       {profile?.isOwn && (
         <>
           {energy !== undefined && energy < 0 && (
@@ -138,6 +143,7 @@ export function ProfileScreenView({ profile, energy, onSignOut, testTools, onPro
               </Button>
             )}
             <WhatsNewButton />
+            {removeFace}
             {testTools}
             <ReportButton />
             {onSignOut && (
@@ -235,7 +241,7 @@ export function ProfileScreen({
   return (
     <div className="anc-profile-page">
       <ProfileScreenStyles />
-      <ProfileScreenView profile={profile} energy={player?.energy} onSignOut={() => void signOut()} onProgress={onProgress} testTools={!viewingOther && <TestToolsButton />} />
+      <ProfileScreenView profile={profile} energy={player?.energy} onSignOut={() => void signOut()} onProgress={onProgress} testTools={!viewingOther && <TestToolsButton />} {...(!viewingOther && player && { face: <OwnFace name={player.displayName} />, removeFace: <RemoveFace name={player.displayName} /> })} />
       {profile && resolvedIsOwn && !viewingOther && <SavedErrors />}
     </div>
   );

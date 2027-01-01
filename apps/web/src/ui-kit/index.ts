@@ -287,6 +287,7 @@ export {
 } from "./SkillCardIcons";
 export { loadOriginalsWhenGone, picture } from "./pictures";
 export * from "./audio";
+export { FaceOf, FacesProvider, useFace, type KnownFace } from "./faces";
 export { vfxHitTimes } from "./vfx/hitTimes";
 export { type Act, type MoveKind, type Stance } from "./puppet/moves";
 

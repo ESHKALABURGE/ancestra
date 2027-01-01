@@ -1,5 +1,6 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../../convex/_generated/api";
+import { FaceOf } from "../ui-kit";
 import type { RoadView } from "./SkillMapScreen";
 import type { SkillItem, TaskListView } from "./tasksView";
 
@@ -24,7 +25,7 @@ export const roadOf = (road: RoadView, { total, reached }: Person): RoadView => 
 /** A player as a round face, in the colour they have everywhere (PlayerFace.tsx). */
 export const Face = ({ name, turn }: { name: string; turn: number }) => (
   <span className="anc-who anc-map-face" data-turn={turn % 4} aria-hidden="true">
-    {name.trim().charAt(0).toUpperCase() || "?"}
+    <FaceOf name={name} />
   </span>
 );
 
