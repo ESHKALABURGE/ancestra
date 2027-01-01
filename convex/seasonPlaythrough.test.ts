@@ -60,6 +60,9 @@ const RESET = Date.parse("2027-01-04T03:00:00+08:00");
 const CODE = "the four of us";
 /** A good team that is played carefully beats a boss in about three tries of ten (scripts/season/limits.ts). */
 const MOST_BOSS_TRIES = 40;
+/** So often they try the awakened boss with new creatures, and then they train three. Every skill is EX after 40 wins in its region. */
+const TRIES_BEFORE_TRAINING = 8;
+const WINS_FOR_A_TRAINED_TEAM = 42;
 /** Losing is part of it, but a player who still has no team after this many days has a first creature that cannot win. */
 const MOST_DAYS_TO_A_TEAM = 10;
 
@@ -382,6 +385,8 @@ test.each(realFile || process.env.WORLDS === "all" ? WORLDS : [STAND_IN])("four 
   const isRare = ({ skill }: { skill: { rare?: boolean } | null }) => skill?.rare === true;
   const isUltra = ({ skill }: { skill: { classId?: string } | null }) => skill?.classId === ULTRA_CLASS_ID;
   let awakenedTries = 0;
+  let trainedOn: number | null = null;
+  let winners = "";
   let echoesUsed = 0;
   const ultrasBred: { id: Id<"creatures">; part: BodyPart }[] = [];
   /** What somebody does between two tries: they collect what has hatched, and breed the two best they may still breed. */
@@ -398,14 +403,24 @@ test.each(realFile || process.env.WORLDS === "all" ? WORLDS : [STAND_IN])("four 
   const beatTheAwakenedOne = async () => {
     for (let losses = 0; ; losses += 1) {
       must(losses < MOST_BOSS_TRIES, "The awakened boss cannot be beaten.");
-      if (losses > 0 && losses % 3 === 0) must(await tala.hunt(3, MOST_DAYS_TO_A_TEAM), "They caught nothing for days.");
-      if (losses > 0) await breedTheBest();
+      if (losses > 0 && losses < TRIES_BEFORE_TRAINING && losses % 3 === 0) must(await tala.hunt(3, MOST_DAYS_TO_A_TEAM), "They caught nothing for days.");
+      if (losses > 0 && losses < TRIES_BEFORE_TRAINING) await breedTheBest();
+      // New creatures do not do it. So they stay with their best three, and fight until the skills of those are EX.
+      if (losses === TRIES_BEFORE_TRAINING) {
+        await tala.chooseTeam();
+        must(await tala.train(WINS_FOR_A_TRAINED_TEAM, 30), "The team cannot be trained.");
+        trainedOn = days();
+      }
       await clock.sleep();
-      await tala.chooseTeam(losses % 3);
+      if (losses < TRIES_BEFORE_TRAINING) await tala.chooseTeam(losses % 3);
       awakenedTries += 1;
       const ended = await tala.fightBoss(isLockedOne);
       // One try a day, won or lost.
-      if (ended === "win") await tala.capture();
+      if (ended === "win") {
+        const team = (await tala.creatures()).filter(({ teamPosition }) => teamPosition !== null).flatMap(({ parts }) => parts);
+        winners = `${team.filter(isRare).length} rare parts and ${team.filter(({ ex }) => ex).length} EX skills`;
+        await tala.capture();
+      }
       if (ended !== "win" && losses > 0) continue;
       const back = await tala.goTo(({ region }, _, boss) => boss && isLockedOne(region));
       const offer = back && (await tala.walkTo((await tala.here()).boss!, await tala.here()))?.bossOffer;
@@ -646,7 +661,7 @@ test.each(realFile || process.env.WORLDS === "all" ? WORLDS : [STAND_IN])("four 
   console.info(
     [
       `The season was played in ${world}.`,
-      `Days until all four had a team: ${daysToTeams}; level for breeding: day ${levelForBreeding}. The boss: ${tries} tries over ${daysForBoss} days. The awakened boss: ${awakenedTries} tries, ${echoesUsed} echoes used, ${ultrasBred.length} ultras. Seen too early: ${sawItTooEarly}. Rare offered: ${rareOffered}. Today is day ${days()}, at level ${(await tala.me()).totalLevel}.`,
+      `Days until all four had a team: ${daysToTeams}; level for breeding: day ${levelForBreeding}. The boss: ${tries} tries over ${daysForBoss} days. The awakened boss: ${awakenedTries} tries${trainedOn === null ? "" : ` (the team was trained by day ${trainedOn})`}, won with ${winners}, ${echoesUsed} echoes used, ${ultrasBred.length} ultras. Seen too early: ${sawItTooEarly}. Rare offered: ${rareOffered}. Today is day ${days()}, at level ${(await tala.me()).totalLevel}.`,
       ...players.map(({ name, count }) => `${name}: ${JSON.stringify(count)}`),
       `Pictures opened: ${opened.size}, ${[...opened.values()].filter((how) => how === "stand-in").length} of them stand-ins.`,
     ].join("\n"),

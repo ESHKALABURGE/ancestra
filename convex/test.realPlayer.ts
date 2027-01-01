@@ -98,6 +98,8 @@ export async function realPlayer(t: Game, clock: Clock, { name, classId, inviteC
   const count = { steps: 0, trips: 0, fights: 0, won: 0, tried: 0, caught: 0, nights: 0, lostBeforeMoving: 0, longestFight: 0 };
   /** While they save their energy they leave every creature they beat, and tick nothing to earn more. */
   const saving = { on: false };
+  /** While they train a team they keep those three, and leave every creature they beat. */
+  let training = false;
   /** Ways off a map that turned out to be blocked, as the player learned by trying them. */
   const blocked = new Set<string>();
 
@@ -184,7 +186,7 @@ export async function realPlayer(t: Game, clock: Clock, { name, classId, inviteC
   async function capture() {
     const offer = await person.query(api.capture.view, {});
     if (!offer) return;
-    for (const { id } of saving.on ? [] : offer.creatures) {
+    for (const { id } of saving.on || training ? [] : offer.creatures) {
       const { energy } = await me();
       // Asked again each time: a skill they have just caught is not new any more, and costs less on the next one.
       const choices = (await person.query(api.capture.view, {}))?.creatures.find((one) => one.id === id)?.choices;
@@ -222,7 +224,7 @@ export async function realPlayer(t: Game, clock: Clock, { name, classId, inviteC
       const { encounterId } = await person.mutation(api.battles.start, {});
       if ((await playFight(encounterId)) === "win") {
         await capture();
-        await chooseTeam();
+        if (!training) await chooseTeam();
       }
       now = await here();
     }
@@ -373,6 +375,17 @@ export async function realPlayer(t: Game, clock: Clock, { name, classId, inviteC
   }
 
   /** Goes to a boss, pays, and plays the fight to its end. `where` says in which region, when they know of two. */
+  /** Wins this many fights with the team they have, so that its skills become EX. False when that takes too many days. */
+  async function train(wins: number, mostDays: number): Promise<boolean> {
+    const { won, nights } = count;
+    training = true;
+    for (let steps = 0; count.won < won + wins && count.nights < nights + mostDays; steps += 1) {
+      const ways = [...waysFrom(await here()).values()].filter(({ length }) => length === 1);
+      await step(ways[steps % ways.length][0]);
+    }
+    training = false;
+    return count.won >= won + wins;
+  }
   async function fightBoss(where: (region: Cell) => boolean = () => true, badly = false): Promise<"win" | "loss" | null> {
     const found = await goTo((to, _, boss) => boss && where(to.region));
     const now = found ? await here() : null;
@@ -383,6 +396,6 @@ export async function realPlayer(t: Game, clock: Clock, { name, classId, inviteC
     return playFight(encounterId, badly);
   }
 
-  return { person, name, starter, count, saving, here, me, world, creatures, fill, tickToday, reachLevel, earn, meetSomebody, playFight, capture, chooseTeam, step, walkTo, goTo, hunt, findBoss, fightBoss };
+  return { person, name, starter, count, saving, here, me, world, creatures, fill, tickToday, reachLevel, earn, meetSomebody, playFight, capture, chooseTeam, step, walkTo, goTo, hunt, train, findBoss, fightBoss };
 }
 export type RealPlayer = Awaited<ReturnType<typeof realPlayer>>;
