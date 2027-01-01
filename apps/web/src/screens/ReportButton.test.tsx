@@ -4,6 +4,7 @@ import { notePage, notePlayer } from "../errors/crash";
 import { forgetTrail } from "../errors/steps";
 import { NotificationsDrawer, NotificationsPane } from "../ui-kit";
 import { FightLog } from "./FightLog";
+import { NEWS } from "./patchNotes";
 import { ByHand, ReportButton, REPORT_WORDS, textNow } from "./ReportButton";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn(() => vi.fn()) }));
@@ -21,7 +22,7 @@ test("the text is about this page, this player and this screen", () => {
   notePage("team");
   notePlayer("Tala");
   const text = textNow();
-  for (const line of ["Page: team", "Player: Tala", "Version: 1.", "1440x860, a browser"]) expect(text).toContain(line);
+  for (const line of ["Page: team", "Player: Tala", `Version: ${NEWS.releases[0].version}`, "1440x860, a browser"]) expect(text).toContain(line);
   expect(text).toMatch(/\n\nWhat went wrong: $/);
 });
 
