@@ -123,6 +123,9 @@ export const FIGHTS = {
   teams: { howMany: 400, first: 20, best: 20, then: 300 },
 };
 
+/** `npm run season bosses` plays fewer, for a quick look at a boss that is still being changed. Only the full check counts. */
+export const QUICK_BOSS_FIGHTS = 300;
+
 /**
  * A result of a single skill, team or combination is partly luck. It breaks a limit only when it is outside by more
  * than this many times the usual luck, so a good world does not fail by chance. (One in 700 would, at 3.)

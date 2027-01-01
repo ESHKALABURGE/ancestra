@@ -99,7 +99,7 @@ export function measurer(world: MeasuredWorld) {
   };
 
   /** A team of the player's against wild creatures or a boss, by the rules of that region. */
-  const against = (team: Genes[], wild: WildCreature[], how: { regionId: string; sharpness: number; mind: Mind; boss?: BossEncounter }, number: number, random: Random): boolean => {
+  const against = (team: Genes[], wild: WildCreature[], how: { regionId: string; sharpness: number; mind: Mind; boss?: BossEncounter }, number: number, random: Random) => {
     const { boss } = how;
     /** Only the boss itself has its own skills and its own mana. Its helpers are creatures like any other. */
     const wildCreature = (genes: Genes, i: number): BattleCreature => {
@@ -111,7 +111,8 @@ export function measurer(world: MeasuredWorld) {
     const creatures = [...team.map((genes, i) => battler(`player-${i}`, "player", genes, classes, skills)), ...wild.map(({ genes }, i) => wildCreature(genes, i))];
     const styles = Object.fromEntries(wild.map(({ style }, i) => [`wild-${i}`, style]));
     const minds = { player: how.mind, wild: { kind: "wild", sharpness: how.sharpness, styles } as const };
-    return fight(creatures, minds, rulesIn(how.regionId), random, seededRandom(number + 500_000_000)).winner === "player";
+    const { winner, uses } = fight(creatures, minds, rulesIn(how.regionId), random, seededRandom(number + 500_000_000));
+    return { won: +(winner === "player"), uses };
   };
 
   const threeClasses = (random: Random) => shuffled(classes, random).slice(0, 3);
@@ -145,14 +146,19 @@ export function measurer(world: MeasuredWorld) {
       const table = encounterTables.find(({ id }) => id === "region-1-land")!;
       const starter = genesOf(drawStarter(classById(classId), random));
       const wild = makeWildGroup(table, classes, { ...STARTING_WILD_GROUP_SETTINGS, rareSkillChance: 0 }, random);
-      add(tally, `starter ${classId}`, +against([starter], wild, { regionId: table.regionId, sharpness: table.sharpness, mind: CAREFUL }, number, random));
+      add(tally, `starter ${classId}`, against([starter], wild, { regionId: table.regionId, sharpness: table.sharpness, mind: CAREFUL }, number, random).won);
     },
     /** The good team and the way it is played are written in docs/design/battle.md section 3.5. */
     boss: ({ which, team: kind }, number, random, tally) => {
       const boss = bosses[which];
-      const team = threeClasses(random).map((one) => pure(one, random, kind === "good" ? { levels: [1, 2] } : { rares: MOST_RARE_PARTS, ex: 1 }));
+      const team = threeClasses(random).map((one) => ({ one, genes: pure(one, random, kind === "good" ? { levels: [1, 2] } : { rares: MOST_RARE_PARTS, ex: 1 }) }));
       const regionId = regions.find(({ maps }) => maps.some((map) => map.boss?.bossRef === boss.id))!.id;
-      add(tally, `boss ${which} ${kind}`, +against(team, bossGroup(boss), { regionId, sharpness: boss.sharpness, mind: THOUGHTFUL, boss }, number, random));
+      const { won, uses } = against(team.map(({ genes }) => genes), bossGroup(boss), { regionId, sharpness: boss.sharpness, mind: THOUGHTFUL, boss }, number, random);
+      add(tally, `boss ${which} ${kind}`, won);
+      // How often the boss used each of its own skills: its plan should happen about once a fight, or more.
+      for (const { id } of boss.ownSkills) add(tally, `boss ${which} ${kind} uses ${id}`, uses.get(`wild-${bossPlace(boss)} ${id}`) ?? 0);
+      // How often a team with this class won: no class should be lost against a boss, or sure to beat it.
+      for (const { one } of team) add(tally, `boss ${which} ${kind} with ${one.id}`, won);
     },
     /** A team whose first creature has an ultra skill, against the same team with that creature's rare skill there. */
     ultra: ({ part }, number, random, tally) => {

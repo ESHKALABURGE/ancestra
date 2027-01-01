@@ -6,11 +6,13 @@ import { FIGHTS, LIMITS, LUCK, type Range } from "./limits";
 import { kindOf } from "./effectsHappen";
 import { CIRCLE, type Job, type Tally } from "./measure";
 import { mostGrown } from "./skillRules";
+import { STARTING_BATTLE_SETTINGS } from "../../packages/game-rules/src/battle/settings";
 
 // Repairs how strong things are, so the secret session does not have to guess hundreds of numbers (#518). It changes
 // only the `strength` of effects: never what a skill does, whom it hits, for how many turns, or any word.
 //
-// It works in rounds. First whole classes: it tries what happens when, say, every heal of one class is a bit bigger,
+// It begins with a few quick steps, in which every skill moves towards the middle of its level. That costs seconds and
+// repairs most of a new world. What is left, above all the class circle, it repairs in rounds. First whole classes: it tries what happens when, say, every heal of one class is a bit bigger,
 // and then changes all of those together so that the classes come out even and the class circle right. Then single
 // skills: each one that is far off moves towards the middle of its level, and an EX that is too strong gets smaller.
 // It stops as soon as everything is inside its limits, and otherwise hands back the best it found.
@@ -33,6 +35,8 @@ const mostPercent = (effect: SkillEffect, ex: boolean) => {
 };
 /** How many times bigger or smaller than it was written a number may become. */
 export const MOST_TIMES = 1.7;
+/** In the quick steps, which look at each skill alone, even less. A skill that needs more than this needs another cost. */
+const MOST_TIMES_QUICKLY = 1.35;
 
 /** Multiplies the numbers of a skill, and keeps its EX version bigger wherever it was bigger. */
 function multiply(classes: CreatureClass[], timesFor: (classId: string, skillId: string, family: number) => number): CreatureClass[] {
@@ -70,24 +74,33 @@ function keepExSmall(skill: CreatureSkill): CreatureSkill {
   return { ...skill, exEffects: exEffects as CreatureSkill["exEffects"] };
 }
 
+/** A skill that hits one enemy stays stronger than the plain attack, which is free (docs/design/creatures.md section 4.3). */
+const LEAST_HIT = STARTING_BATTLE_SETTINGS.plainAttackStrength + 2;
+
 /** Brings every number back that has moved too far from the one that was written. */
-function keepNear(written: CreatureClass[], classes: CreatureClass[]): CreatureClass[] {
+function keepNear(written: CreatureClass[], classes: CreatureClass[], most = MOST_TIMES): CreatureClass[] {
   const was = new Map(allSkills({ classes: written }).map((skill) => [skill.id, skill]));
-  const near = (now: readonly SkillEffect[], before: readonly SkillEffect[]) =>
+  const near = (now: readonly SkillEffect[], before: readonly SkillEffect[], target: CreatureSkill["target"]) =>
     now.map((effect) => {
       const first = before.find((one) => kindOf(one) === kindOf(effect));
       if (!first || !("strength" in first) || !("strength" in effect)) return effect;
-      return { ...effect, strength: Math.max(Math.ceil(first.strength / MOST_TIMES), Math.min(Math.floor(first.strength * MOST_TIMES), effect.strength)) };
+      const least = target === "oneEnemy" && familyOf(effect) === 0 ? Math.min(first.strength, LEAST_HIT) : 1;
+      return { ...effect, strength: Math.max(least, Math.ceil(first.strength / most), Math.min(Math.floor(first.strength * most), effect.strength)) };
     });
   return classes.map((one) => ({
     ...one,
-    skills: one.skills.map((skill) =>
-      keepExSmall({
-        ...skill,
-        effects: near(skill.effects, was.get(skill.id)!.effects) as CreatureSkill["effects"],
-        exEffects: near(skill.exEffects, was.get(skill.id)!.exEffects) as CreatureSkill["exEffects"],
-      }),
-    ),
+    skills: one.skills.map((skill) => {
+      const before = was.get(skill.id)!;
+      const effects = near(skill.effects, before.effects, skill.target);
+      // The normal number and the EX one can stop at the same bound. Where EX was written bigger, it stays bigger.
+      const exEffects = near(skill.exEffects, before.exEffects, skill.target).map((ex) => {
+        const [normal, normalBefore, exBefore] = [effects, before.effects, before.exEffects].map((list) => list.find((effect) => kindOf(effect) === kindOf(ex)));
+        if (![ex, normal, normalBefore, exBefore].every((effect) => effect && "strength" in effect)) return ex;
+        const strength = (effect?: SkillEffect) => (effect as { strength: number }).strength;
+        return strength(exBefore) > strength(normalBefore) && strength(ex) <= strength(normal) ? { ...ex, strength: strength(normal) + 1 } : ex;
+      });
+      return keepExSmall({ ...skill, effects: effects as CreatureSkill["effects"], exEffects: exEffects as CreatureSkill["exEffects"] });
+    }),
   }));
 }
 
@@ -112,6 +125,7 @@ function smallestStep(slopes: number[][], misses: number[], alreadyChanged: numb
   return rows.map((row, a) => row[n] / row[a]);
 }
 
+const QUICK_STEPS = 6;
 const MOST_ROUNDS = 5;
 /** Fights played to look at a world, and only to feel which way a change goes. */
 const MANY_MIXED = 8_000;
@@ -119,7 +133,7 @@ const FEW_MIXED = 1_800;
 /** How often one round changes whole classes before it tries again what each change does. */
 const STEPS_A_ROUND = 3;
 
-export async function tune(world: Candidate, play: Play, tell: (done: number, of: number) => void): Promise<Candidate> {
+export async function tune(world: Candidate, play: Play, tell: (done: number, of: number, best: Candidate) => void): Promise<Candidate> {
   const ids = world.classes.map(({ id }) => id);
   const knobs = ids.flatMap((classId) => FAMILIES.map((_, family) => ({ classId, family })));
   const fights = (mixed: number, circle: number): Job[] => [
@@ -153,15 +167,16 @@ export async function tune(world: Candidate, play: Play, tell: (done: number, of
   let now = world;
   let tally = await play(now, MANY);
   let best = { world: now, trouble: troubleOf(tally) };
-  const look = async (next: Candidate) => {
-    now = { ...next, classes: keepNear(world.classes, next.classes) };
+  const look = async (next: Candidate, most?: number) => {
+    now = { ...next, classes: keepNear(world.classes, next.classes, most) };
     tally = await play(now, MANY);
     const trouble = troubleOf(tally);
     if (trouble < best.trouble) best = { world: now, trouble };
   };
 
+  for (let step = 0; step < QUICK_STEPS && best.trouble > 0; step += 1) await look({ ...now, classes: changeSkills(now, tally, true) }, MOST_TIMES_QUICKLY);
   for (let round = 0; round < MOST_ROUNDS && best.trouble > 0; round += 1) {
-    tell(round, MOST_ROUNDS);
+    tell(round, MOST_ROUNDS, best.world);
     const nudge = 0.3;
     const before = missesOf(await play(now, FEW));
     for (const [knob, slope] of slopes.entries()) {
@@ -178,15 +193,18 @@ export async function tune(world: Candidate, play: Play, tell: (done: number, of
     await look({ ...now, classes: changeSkills(now, tally) });
     if (best.trouble > 0) await changeClasses();
   }
-  tell(MOST_ROUNDS, MOST_ROUNDS);
+  tell(MOST_ROUNDS, MOST_ROUNDS, best.world);
   return best.world;
 }
 
-/** Moves single skills towards the middle of their level, and makes an EX that is too strong smaller. */
-function changeSkills(world: Candidate, tally: Tally): CreatureClass[] {
+/**
+ * Moves single skills towards the middle of their level, and makes an EX that is too strong smaller. With `classesToo` a
+ * class that wins too much or too little moves along with its skills.
+ */
+function changeSkills(world: Candidate, tally: Tally, classesToo = false): CreatureClass[] {
   // About ten in 100 stronger numbers win about one more fight in 100. A skill that is close is left alone: that is luck.
   const wish = (id: string, tier: number, classId: string) => {
-    const off = middle(LIMITS.levelWins[tier]) + share(tally, `class ${classId}`).wins - 50 - share(tally, `skill ${id}`).wins;
+    const off = middle(LIMITS.levelWins[tier]) + (classesToo ? 0 : share(tally, `class ${classId}`).wins - 50) - share(tally, `skill ${id}`).wins;
     return Math.abs(off) < 2 ? 0 : clamp(off * 0.05, 0.3);
   };
   const wishes = allSkills(world).flatMap(({ id, tier, classId, effects }) =>
@@ -194,6 +212,7 @@ function changeSkills(world: Candidate, tally: Tally): CreatureClass[] {
   );
   // All heals of a class together, say, stay as strong as the class steps made them. Only the skills move among themselves.
   const average = (group: string) => {
+    if (classesToo) return 0;
     const all = wishes.filter((one) => one.group === group);
     return all.reduce((sum, { by }) => sum + by, 0) / all.length;
   };

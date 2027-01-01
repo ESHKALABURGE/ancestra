@@ -24,8 +24,19 @@ export function exGain(tally: Tally, ids: readonly string[]) {
   return { gain: ex.wins - normal.wins, luck: Math.hypot(ex.luck, normal.luck) };
 }
 
+/**
+ * The fights can be played in two parts, so that a session that is only changing a boss does not wait for the rest. The
+ * bosses take most of the time, because a player thinks ahead there. Without a part everything is played.
+ */
+export type FightPart = "skills" | "bosses";
+const OF_THE_BOSSES: readonly RuleName[] = ["boss-winnable", "awakened-winnable"];
+export const inPart = (part: FightPart | undefined, ofABoss: boolean) => !part || ofABoss === (part === "bosses");
+/** What a part could not have shown is left out of what it found. */
+export const findingsOf = (part: FightPart | undefined, findings: Finding[]) => findings.filter(({ rule }) => inPart(part, OF_THE_BOSSES.includes(rule)));
+
 /** All the fights except the search for the strongest team, which needs a second round. */
-export const fightJobs = (world: Candidate, fights: FightCounts): Job[] => [
+export const fightJobs = (world: Candidate, fights: FightCounts, part?: FightPart): Job[] => everyJob(world, fights).filter(({ kind }) => inPart(part, kind === "boss"));
+const everyJob = (world: Candidate, fights: FightCounts): Job[] => [
   { kind: "effects", from: 0, to: withUltras(world).length },
   { kind: "mixed", from: 0, to: fights.mixed },
   ...CIRCLE.map((pair): Job => ({ kind: "circle", ...pair, from: 0, to: fights.circle })),

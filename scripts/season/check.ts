@@ -8,7 +8,7 @@ import { MOST_RARE_PARTS } from "../../packages/game-rules/src/creature/rare-par
 import { bossFindings } from "./bossRules";
 import { allSkills, withUltras, type Candidate, type Practice } from "./candidate";
 import type { Play } from "./cores";
-import { fightFindings, fightJobs, strongestTeams, type FightCounts } from "./fightRules";
+import { fightFindings, fightJobs, findingsOf, strongestTeams, type FightCounts, type FightPart } from "./fightRules";
 import { drawingFindings, mapFindings } from "./mapRules";
 import type { Tally } from "./measure";
 import { RULES, type Finding, type RuleName } from "./rules";
@@ -81,12 +81,12 @@ export function readingFindings(world: Candidate, practice: Practice): Finding[]
   return [...file, ...skillFindings(world, practice), ...mapFindings(world, practice), ...wildFindings(world, practice), ...(refused === "file-boss" ? [] : bossFindings(world, practice)), ...combinationFindings(world), ...contentFindings(world)];
 }
 
-/** Every rule of the design. The fights are only played for a world that passes all the others. */
-export async function checkSeason(world: Candidate, practice: Practice, play: Play, fights: FightCounts): Promise<{ findings: Finding[]; tally: Tally }> {
+/** Every rule of the design, or only one part of the fights. They are only played for a world that passes all the others. */
+export async function checkSeason(world: Candidate, practice: Practice, play: Play, fights: FightCounts, part?: FightPart): Promise<{ findings: Finding[]; tally: Tally }> {
   const findings = readingFindings(world, practice);
   if (findings.length > 0) return { findings, tally: {} };
-  const tally = { ...(await play(world, fightJobs(world, fights))), ...(await strongestTeams(world, play, fights.teams)) };
-  return { findings: fightFindings(world, tally), tally };
+  const tally = { ...(await play(world, fightJobs(world, fights, part))), ...(part === "bosses" ? {} : await strongestTeams(world, play, fights.teams)) };
+  return { findings: findingsOf(part, fightFindings(world, tally)), tally };
 }
 
 /** The only thing that may be shown: the names of the broken rules, in the order of the list. */
