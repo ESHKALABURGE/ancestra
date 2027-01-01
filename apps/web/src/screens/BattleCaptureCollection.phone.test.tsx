@@ -470,21 +470,25 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
     expect(rule(phoneCss, ".anc-b-hp > b")).toContain("font-size: 0.8rem");
   });
 
-  test("the four skills are one row of equal cards over the two buttons, with nothing to swipe or scroll", () => {
-    expect(rule(phoneCss, ".anc-b-hand")).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
-    expect(rule(phoneCss, ".anc-b-acts")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
-    for (const css of [phoneCss, shortPhoneCss]) expect(Number(/height: (\d+)px/.exec(rule(css, ".anc-b-act.anc-button"))![1])).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
+  test("the four skills are two rows of two equal cards filled by their painting, with nothing to swipe or scroll", () => {
+    expect(rule(phoneCss, ".anc-b-hand")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+    // The two buttons look small, and can be pressed a little outside their edge.
+    const tall = Number(/height: (\d+)px/.exec(rule(phoneCss, ".anc-b-act.anc-button"))![1]);
+    const around = Number(/inset: -(\d+)px/.exec(rule(phoneCss, ".anc-b-act.anc-button::after"))![1]);
+    expect(tall + 2 * around).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
+    // Not so far that a press on one lands on the other.
+    for (const css of [phoneCss, shortPhoneCss]) expect(Number(/[; ]gap: (\d+)px/.exec(rule(css, ".anc-b-acts"))![1])).toBeGreaterThanOrEqual(2 * around);
     expect(rule(phoneCss, ".anc-b-deck")).not.toContain("overflow");
     // On a phone a move is its picture and its name. The words are above the hand, in a place that keeps its height.
     const kitPhone = mediaBlock(creatureLookCss, PHONE_QUERY);
     expect(rule(kitPhone, ".anc-slot__card")).toContain("display: none");
     expect(rule(kitPhone, ".anc-slot__mini")).toContain("display: block");
-    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("min-height: 84px");
+    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("min-height: 102px");
     // Nothing of them is cut off, also where a name or the words take one line more.
     expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("height: auto");
     expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("overflow: visible");
     // The smallest phones get smaller pictures instead of a scrolling page.
-    expect(rule(shortPhoneCss, ".anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none")).toContain("height: 46px");
+    expect(rule(shortPhoneCss, ".anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none")).toContain("height: 68px");
   });
 
   test("renders pre-battle boss shrine, active 3v3 battle with layered sprites, targeting, and skill inspector inside mobile AppShell", () => {

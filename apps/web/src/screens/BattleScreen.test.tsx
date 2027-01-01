@@ -293,7 +293,7 @@ test("only an EX skill has the EX mark", () => {
   const html = page(going());
   // Once on the big card and once on the small one a phone shows, both of the one EX skill.
   expect(html.match(/anc-skill-card--ex/g)).toHaveLength(1);
-  expect(html.match(/anc-mini__ex/g)).toHaveLength(1);
+  expect(html.match(/class="anc-mini__ex"/g)).toHaveLength(1);
   expect(buttons(going()).filter(({ label }) => /\bEX\b/.test(label)).map(({ label }) => nameOnly(label))).toEqual(["Made-up Wave"]);
 });
 

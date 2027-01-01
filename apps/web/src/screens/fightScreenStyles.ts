@@ -38,7 +38,7 @@ export const fightScreenCss = `
 /* where the next round starts: a line with its number, in front of its first turn */
 .anc-b-order li[data-round] { position: relative; margin-left: 34px; }
 .anc-b-order li[data-round]::before { content: attr(data-round); position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); display: grid; place-items: center; min-width: 26px; height: 36px; border: solid var(--anc-color-gold-bright); border-width: 0 2px; color: #FFE9B0; font: 800 0.95rem/1 var(--anc-font-heading); text-shadow: 0 1px 3px #000, 0 0 4px #000; }
-.anc-b-sudden { position: absolute; z-index: 23; left: 50%; top: 86px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; margin: 0; padding: 5px 15px; border-radius: 99px; color: #F6E7C1; background: rgba(27, 16, 11, 0.86); box-shadow: 0 0 0 2px #7A4F24; font: 700 0.95rem/1.4 var(--anc-font-body); white-space: nowrap; pointer-events: none; }
+.anc-b-sudden { position: absolute; z-index: 23; left: 50%; top: 78px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; margin: 0; padding: 2px 15px; border-radius: 99px; color: #F6E7C1; background: rgba(27, 16, 11, 0.86); box-shadow: 0 0 0 2px #7A4F24; font: 700 0.95rem/1.4 var(--anc-font-body); white-space: nowrap; pointer-events: none; }
 .anc-b-sudden > span { display: flex; gap: 4px; }
 /* while a move of the other side is announced, its sign has this place */
 .anc-b-shell:has(.anc-b-call) .anc-b-sudden { visibility: hidden; }
@@ -66,7 +66,7 @@ export const fightScreenCss = `
 .anc-b-figure { --fighter: min(16.5cqw, 46cqh, 280px); --scale: calc(var(--anc-class-scale, 1) * var(--anc-boss-scale, 1)); position: absolute; z-index: 2; bottom: min(var(--up), var(--most)); width: var(--fighter); height: var(--fighter); }
 /* As high as a creature may stand, so that its bars stay under the turn order. --over is the room for both; in the middle its effects need some too. */
 .anc-b-figure { --over: 118px; --most: max(2px, calc(100cqh - var(--over) - var(--fighter) * var(--scale) * max(0.95, var(--anc-reach, 0)) - 4px)); }
-.anc-b-figure[data-slot="0"] { --over: 162px; }
+.anc-b-figure[data-slot="0"] { --over: 176px; }
 .anc-b-figure--player { left: var(--in); }
 .anc-b-figure--wild { right: var(--in); }
 .anc-b-team > .anc-b-figure { --in: 23cqw; --up: 9cqh; }
@@ -410,33 +410,36 @@ export const fightScreenCss = `
   .anc-b-effect > i { right: -4px; bottom: -4px; min-width: 14px; font-size: 0.75rem; line-height: 14px; }
 
   .anc-b-deck { grid-row: 3; justify-items: stretch; gap: 12px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--anc-wood), linear-gradient(#4A2F1D, #24160D); box-shadow: 0 -2px 0 var(--anc-color-sunlight-deep), 0 -5px 10px rgba(0, 0, 0, 0.45); }
-  /* As tall as the longest words any skill has (the name with what to do next, and three lines), so the cards do not jump when one is picked. */
-  .anc-b-deck .anc-b-say { position: static; display: grid; align-content: center; width: auto; height: auto; min-height: 84px; margin: 0; padding: 0 2px; overflow: visible; clip-path: none; border-radius: 0; background: none; box-shadow: none; font-size: 0.94rem; }
+  /* The words on the left, the two small buttons on the right, with room for four lines, so the cards do not jump when one is picked. */
+  .anc-b-deck .anc-b-say { position: static; display: grid; align-content: start; width: auto; height: auto; min-height: 102px; margin: 0; padding: 0 130px 0 2px; overflow: visible; clip-path: none; border-radius: 0; background: none; box-shadow: none; font-size: 0.94rem; }
   .anc-b-say h2 { font-size: 1.06rem; }
-  /* The name and what to do next side by side, the words under both. */
-  .anc-b-deck .anc-b-say--picked { grid-template: 24px auto / minmax(0, 1fr) auto; align-content: start; gap: 0 12px; }
-  .anc-b-say--picked h2, .anc-b-say--picked strong { line-height: 24px; white-space: nowrap; }
-  .anc-b-say--picked h2 { overflow: hidden; text-overflow: ellipsis; }
-  .anc-b-say--picked p { display: contents; }
-  .anc-b-say--picked p > span { display: block; grid-area: 2 / 1 / 3 / 3; padding-top: 3px; line-height: 1.25; }
+  .anc-b-deck .anc-b-say--picked { display: block; }
+  .anc-b-say--picked p { display: block; line-height: 1.28; }
+  .anc-b-say--picked p > span { display: inline; }
   /* The skill told in its own words is with the creature, a press away. Here are the numbers. */
   .anc-b-say--picked .anc-b-say__own { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .anc-b-say--picked strong { color: var(--anc-color-gold-bright); }
-  /* Four cards in one row, and the two buttons under them. */
-  .anc-b-hand { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 9px; }
+  /* Four cards, two by two. The two small buttons are up beside whose turn it is. */
+  .anc-b-hand { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .anc-b-hand > .anc-slot:first-child { grid-column-start: auto; }
-  .anc-b-acts { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; min-height: 46px; }
-  .anc-b-act.anc-button { height: 46px; font-size: 1rem; }
-  .anc-b-rest__gives::before { width: 24px; height: 28px; }
+  .anc-b-acts { position: absolute; right: 2px; bottom: calc(100% + 24px); gap: 12px; width: 114px; min-height: 0; }
+  .anc-b-act.anc-button { position: relative; gap: 5px; height: 36px; padding: 0 6px; font-size: 0.88rem; }
+  .anc-b-act.anc-button::after { content: ""; position: absolute; inset: -5px -3px; }
+  .anc-b-rest__gives { gap: 4px; }
+  .anc-b-rest__gives::before { width: 18px; height: 21px; }
   .anc-b-hand .anc-slot { width: auto; height: auto; touch-action: manipulation; }
   .anc-b-hand .anc-slot--read { transform: none; }
-  .anc-b-hand .anc-mini { --anc-mini-name: 32px; padding: 4px; }
-  .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 70px; }
-  .anc-b-hand .anc-mini__name { margin: 0 -2px; font-size: 0.8rem; }
-  /* Each number has a line of its own, so it is large enough to read. */
-  .anc-b-hand .anc-mini .anc-facts.anc-facts { flex-direction: column; justify-content: start; gap: 1px; height: 36px; font-size: 0.9rem; line-height: 1.2; }
-  .anc-b-hand .anc-mini .anc-facts.anc-facts:has(> :nth-child(3)) { gap: 0; font-size: 0.75rem; line-height: 1; }
-  .anc-b-hand .anc-mini .anc-mana { --anc-mana: 30px; right: -5px; }
+  /* The painting is the whole card. The name and the numbers stand on it, each on one line. */
+  .anc-b-hand .anc-mini { padding: 0; overflow: visible; }
+  .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 92px; aspect-ratio: auto; border-radius: 14px; }
+  .anc-b-hand .anc-mini::before { content: ""; position: absolute; z-index: 2; inset: 30% 0 0; border-radius: 0 0 14px 14px; background: linear-gradient(transparent, rgba(24, 9, 6, 0.82) 48%, rgba(24, 9, 6, 0.94)); pointer-events: none; }
+  .anc-b-hand .anc-mini__name { position: absolute; z-index: 4; left: 10px; right: 8px; bottom: 25px; display: block; height: auto; font-size: min(0.94rem, 8.4cqw); line-height: 1.2; text-align: left; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+  .anc-b-hand .anc-mini .anc-facts.anc-facts { position: absolute; z-index: 4; left: 9px; bottom: 5px; justify-content: start; gap: 0.6em; height: 19px; margin: 0; font-size: 0.9rem; text-shadow: 0 1px 2px #000; }
+  .anc-b-hand .anc-mini .anc-facts.anc-facts > .anc-fact { display: inline-flex; }
+  .anc-b-hand .anc-mini .anc-facts.anc-facts:has(> :nth-child(3)) { gap: 0.4em; font-size: min(0.9rem, 7.4cqw); }
+  .anc-b-hand .anc-mini--ex .anc-mini__art { border-radius: 14px; }
+  /* Up beside the crystal, clear of the numbers. */
+  .anc-b-hand .anc-mini__ex { right: 30px; top: 0; bottom: auto; border-radius: 0 0 9px 9px; }
 
   /* On the ground between the two rows: nothing covers a bar there. */
   .anc-b-clock, .anc-b-missed, .anc-b-sudden, .anc-b-shell--going > .anc-b-modifier, .anc-b-shell--going > p[role="status"] { grid-area: 2 / 1 / 3 / 2; top: 49.5%; }
@@ -485,11 +488,11 @@ export const fightScreenCss = `
 }
 @media (max-width: 385px) { .anc-b-order li:nth-child(n + 4) { display: none; } }
 @media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 700px) {
-  .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 46px; }
-  .anc-b-act.anc-button { height: 44px; }
-  .anc-b-deck { gap: 8px; padding-top: 4px; }
-  .anc-b-deck .anc-b-say { min-height: 68px; }
-  .anc-b-hand { row-gap: 9px; }
+  .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 68px; }
+  .anc-b-deck { gap: 8px; padding-top: 6px; }
+  .anc-b-deck .anc-b-say { min-height: 90px; }
+  .anc-b-acts { bottom: calc(100% + 16px); gap: 10px; }
+  .anc-b-hand { gap: 10px 12px; }
   /* Here the rows stand closer, so that everybody can be bigger. */
   .anc-b-arena { --row: 45cqh; }
 }
