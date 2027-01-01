@@ -157,6 +157,7 @@ Open `notes.json` in the secret folder. `toRepair` says what is wrong and where.
 | `helper-rares` | Give the helper another rare skill of that step |
 | `skills-work` | An effect that never happens usually asks for something that cannot be there. Change the effect |
 | `starters` | Make the common skills of that class a little stronger, and its rare ones a little weaker |
+| `file-boss`, after tuning | A boss's own skill may never have a bigger number than any skill of a player, and tuning can make those smaller. Make the boss's number smaller too |
 | `boss-winnable`, `awakened-winnable` | First the boss's sharpness, then its skills, always inside the public limits. Which three creatures stand together changes the most: skills that reach a whole team, and a helper that keeps the others standing, make a group much harder |
 | `skill-strength`, for a skill that only stuns, hides or cleanses | Tuning cannot help, because there is no number. Make its other effect smaller, or give it another one |
 | `hidden-combinations` | Pick other skills, or change `byPercent` of the skill it is about |
