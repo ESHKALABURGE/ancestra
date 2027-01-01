@@ -263,7 +263,8 @@ describe("a task that is counted through the day", () => {
   test("shows eight glasses, says how many are full in words, and is never picked for Log", () => {
     const out = html(water(5));
     expect(out.match(/class="anc-tk-one"/g)).toHaveLength(8);
-    expect(out.match(/fill="url\(#anc-glass-water\)"/g)).toHaveLength(5);
+    expect(out.match(/src="[^"]*water-glass-full\.png"/g)).toHaveLength(5);
+    expect(out.match(/src="[^"]*water-glass-empty\.png"/g)).toHaveLength(3);
     expect(text(out)).toContain("5 of 8 glasses");
     expect(out).toContain('role="group" aria-label="Label of water"');
   });

@@ -131,18 +131,14 @@ export const tasksScreenCss = `
 .anc-plate.anc-plate--count { grid-template-columns: 32px minmax(0, 1fr) 272px 90px 62px; cursor: default; }
 .anc-plate--count .anc-plate__label small { display: block; margin: 0; }
 .anc-plate--count:active:not(.anc-plate--done):not(:disabled) { transform: none; box-shadow: var(--anc-plate-edge); }
-.anc-tk-paint { position: absolute; width: 0; height: 0; }
 .anc-tk-row { display: flex; height: 50px; }
 .anc-tk-row > span, .anc-tk-row > button { display: flex; flex: 1 1 0; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; }
 .anc-tk-row > button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .anc-tk-row > button:disabled { cursor: default; }
 .anc-tk-row > button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: -2px; }
 .anc-tk-one { display: grid; flex: 1 1 0; place-items: center; min-width: 0; }
-.anc-tk-one svg { width: 30px; height: 38px; overflow: visible; transition: transform 120ms var(--anc-soft-ease); }
+.anc-tk-one .anc-glass { width: 30px; height: 38px; display: block; object-fit: contain; transition: transform 120ms var(--anc-soft-ease); }
 .anc-tk-row > button:active:not(:disabled) .anc-tk-one:first-child > * { transform: scale(0.88); }
-.anc-glass__body { fill: rgba(58, 32, 16, 0.3); }
-.anc-glass__rim { fill: rgba(42, 24, 12, 0.45); stroke: url(#anc-glass-gold); stroke-width: 1.8; }
-.anc-glass__line { fill: none; stroke: #2A180C; stroke-width: 1.3; stroke-linejoin: round; }
 /* whatever is no glass is a stud */
 .anc-tk-one i { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(#2A180C, #4A2E1A); box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.67), 0 0 0 2px var(--anc-rim-gold); }
 .anc-tk-one i[data-full] { background: radial-gradient(circle at 35% 28%, #FFF3C4, #E3A02C 45%, #7A4A10); }

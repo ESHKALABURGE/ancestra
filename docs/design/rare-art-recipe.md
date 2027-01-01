@@ -72,8 +72,8 @@ Synced from [`apps/web/src/ui-kit/tokens.ts`](../../apps/web/src/ui-kit/tokens.t
 |---|---|---|---|---|---|---|---|---|
 | **Emberoth** | Fire | **Sun** | `#B5402F` / `#4A3133` | `#E06D44` | `#2E1E24` | `#F2B33D` / `#FFE17D` | Obsidian volcanic plate + solar gold | **`#00FF00` vivid chroma green** (`--chroma green` / `--class emberoth`) |
 | **Gravorn** | Stone | **Mountain** | `#6B6253` / `#9B907E` | `#D8CFC0` | `#4B4339` | `#E8C36A` / `#F2B33D` | Carved monolith granite + gilded relic veins | **`#00FF00` vivid chroma green** (`--chroma green` / `--class gravorn`) |
-| **Thalune** | Water | **Ocean** | `#286C8A` / `#3B88A8` | `#7ED8E4` | `#255873` | `#D9FAFF` / `#FFE17D` | Iridescent sea pearl + abyssal sanctuary coral | **`#00FF00` vivid chroma green** (`--chroma green` / `--class thalune`) |
-| **Zephyrn** | Wind | **Storm** | `#2A7B78` / `#4EA6A0` | `#B2F0E8` | `#2A6B69` | `#FFF3B0` / `#F2B33D` | Ivory wind-ceramic + golden gale lightning | **`#FF00FF` vivid chroma magenta** (`--chroma magenta` / `--class zephyrn`) |
+| **Thalune** | Water | **Ocean** | `#1E5EC2` / `#2A72D8` | `#85C7FF` | `#14438F` | `#E8F6FF` / `#FFE17D` | Iridescent sea pearl + royal ocean sapphire coral | **`#00FF00` vivid chroma green** (`--chroma green` / `--class thalune`) |
+| **Zephyrn** | Wind | **Storm** | `#8D6200` / `#E5B33E` | `#FFFDF2` | `#9E6E14` | `#FFF3B0` / `#FFFFFF` | Luminous cloud-ivory ceramic + sunlit gale gold | **`#FF00FF` vivid chroma magenta** (`--chroma magenta` / `--class zephyrn`) |
 | **Noctharn** | Night | **Eclipse** | `#5D3E8F` / `#533A7B` | `#9E7BD6` | `#2D1E47` | `#88E58F` / `#E9D9FF` | Moon-silver crescent + luminous jade venom | **`#FF00FF` vivid chroma magenta** (`--chroma magenta` / `--class noctharn`) |
 | **Briaroth** | Seed | **Elderwood** | `#3A7430` / `#49843B` | `#86C85A` | `#2E5626` | `#F2C75C` / `#FFE17D` | Ancient heartwood bark + sunlit amber blossom | **`#FF00FF` vivid chroma magenta** (`--chroma magenta` / `--class briaroth`) |
 

@@ -76,20 +76,20 @@ const ARCH: Readonly<Record<VfxArchetype, readonly [number, number, VfxShake, nu
 /** Four common families per class, in part order: [tier-1 a, tier-1 b, tier-2 a, tier-2 b]. */
 const FAMILY: Readonly<Record<RootClassId, readonly [Pal, Pal, Pal, Pal]>> = {
   emberoth: [["#FF9F1C", "#FFE066", "#FFFBE8"], ["#F25C2A", "#FFB347", "#FFF1D0"], ["#E63B1F", "#FF8C2B", "#FFE7A8"], ["#FF6A13", "#FFD54A", "#FFFFFF"]],
-  thalune: [["#3FB8E8", "#B5F1FF", "#FFFFFF"], ["#1FA4D4", "#8BEAF5", "#F0FFFF"], ["#1B86B5", "#5FD3DF", "#E6FDFF"], ["#1C5FA8", "#46B8E8", "#DFF6FF"]],
+  thalune: [["#2A78E4", "#9ED4FF", "#FFFFFF"], ["#1E60C8", "#74B8FF", "#F0F8FF"], ["#164BA8", "#5EA2F5", "#E8F4FF"], ["#123B8C", "#4A90E8", "#E0F0FF"]],
   noctharn: [["#A44FC2", "#F09AD6", "#FFF0FA"], ["#6A3CC0", "#B88CFF", "#F2E8FF"], ["#3B3FA8", "#8C9BFF", "#EEF0FF"], ["#3FAE45", "#B06CE8", "#EFFFD8"]],
   gravorn: [["#C29A5B", "#F0D9A0", "#FFF8E8"], ["#647A8C", "#B9CAD6", "#F4F8FB"], ["#9A6229", "#E0A54A", "#FFF0D0"], ["#857258", "#E8C46A", "#FFF6DC"]],
-  zephyrn: [["#3FD6B8", "#DFFFF6", "#FFFFFF"], ["#36BCD8", "#BDF6FF", "#FFFFFF"], ["#22A890", "#96F0DC", "#F2FFFC"], ["#5468D8", "#9EE8FF", "#F4FBFF"]],
+  zephyrn: [["#E5B236", "#FFF5CC", "#FFFFFF"], ["#D49B20", "#FFEBA3", "#FFFDF5"], ["#C48A18", "#FFE28A", "#FFFBF0"], ["#E8C050", "#FFF8DC", "#FFFFFF"]],
   briaroth: [["#8DB236", "#F2D45C", "#FFFBE0"], ["#5EC23E", "#C8FF8A", "#F8FFE8"], ["#2A9450", "#86E07A", "#EFFFE6"], ["#4A8228", "#D9475A", "#FFF0E8"]],
 };
 
 /** Rare ultimates get one richer palette per class. */
 const RARE_PAL: Readonly<Record<RootClassId, Pal>> = {
   emberoth: ["#FFAA14", "#FFF1A6", "#FFFFFF"],
-  thalune: ["#1A56C4", "#3FD6F2", "#F2FFFF"],
+  thalune: ["#1548B8", "#6EC0FF", "#F5FAFF"],
   noctharn: ["#4E2398", "#E8B84A", "#FFF6E0"],
   gravorn: ["#B07E28", "#FFD86A", "#FFFBEA"],
-  zephyrn: ["#6E52F2", "#7FF7FF", "#FFFFFF"],
+  zephyrn: ["#D99B1C", "#FFF2B2", "#FFFFFF"],
   briaroth: ["#348A36", "#E8C25A", "#FFFBE6"],
 };
 

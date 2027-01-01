@@ -1320,8 +1320,8 @@ html, body {
 }
 .anc-vfx--emberoth .anc-vfx__burst { background: radial-gradient(circle, rgba(242, 179, 61, 0.24), transparent 58%); }
 .anc-vfx--gravorn .anc-vfx__burst { background: radial-gradient(circle, rgba(207, 198, 180, 0.26), transparent 58%); }
-.anc-vfx--thalune .anc-vfx__burst { background: radial-gradient(circle, rgba(95, 211, 223, 0.24), transparent 58%); }
-.anc-vfx--zephyrn .anc-vfx__burst { background: radial-gradient(circle, rgba(166, 240, 236, 0.24), transparent 58%); }
+.anc-vfx--thalune .anc-vfx__burst { background: radial-gradient(circle, rgba(82, 168, 255, 0.26), transparent 58%); }
+.anc-vfx--zephyrn .anc-vfx__burst { background: radial-gradient(circle, rgba(255, 224, 128, 0.28), transparent 58%); }
 .anc-vfx--noctharn .anc-vfx__burst { background: radial-gradient(circle, rgba(155, 107, 226, 0.24), transparent 58%); }
 .anc-vfx--briaroth .anc-vfx__burst { background: radial-gradient(circle, rgba(135, 209, 88, 0.24), transparent 58%); }
 .anc-vfx--effect-heal .anc-vfx__burst,
@@ -2437,93 +2437,93 @@ button.anc-skill-card {
 .anc-skill-card--gravorn .anc-skill-card__origin-label { color: #E7CB96; }
 .anc-skill-card--gravorn .anc-skill-card__origin-text { color: #F1E8D7; }
 
-/* 3. THALUNE (Water): Luminous ocean-azure & seafoam-teal + pearl-cyan bevel */
+/* 3. THALUNE (Water): Deep royal ocean sapphire + gleaming cobalt bevel */
 .anc-skill-card--thalune {
-  border-color: #6EDDF0;
-  background: linear-gradient(180deg, #173D56 0%, #0F283A 100%);
+  border-color: #6FB8FF;
+  background: linear-gradient(180deg, #13326E 0%, #0B1F4A 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(190, 248, 255, 0.42),
-    inset 0 -3px 0 rgba(8, 22, 34, 0.65),
+    inset 0 0 0 1px rgba(178, 220, 255, 0.44),
+    inset 0 -3px 0 rgba(6, 14, 38, 0.68),
     0 4px 0 ${ink};
 }
 .anc-skill-card--thalune .anc-skill-card__header {
-  border-color: #4BB8D4;
-  background: linear-gradient(180deg, #1F4E6D 0%, #133349 100%);
-  box-shadow: inset 0 1px 0 rgba(195, 248, 255, 0.25);
+  border-color: #4690F0;
+  background: linear-gradient(180deg, #1A428D 0%, #0F295E 100%);
+  box-shadow: inset 0 1px 0 rgba(188, 226, 255, 0.26);
 }
-.anc-skill-card--thalune .anc-skill-card__name { color: #F0FCFF; }
+.anc-skill-card--thalune .anc-skill-card__name { color: #F0F8FF; }
 .anc-skill-card--thalune .anc-skill-card__emblem {
-  border-color: #8CE9F5;
-  background: radial-gradient(circle at 50% 40%, #287596 0%, #0E2A3D 100%);
-  box-shadow: 0 0 6px rgba(110, 221, 240, 0.55), 0 1px 0 ${ink};
+  border-color: #92CAFF;
+  background: radial-gradient(circle at 50% 40%, #2468CC 0%, #0C2354 100%);
+  box-shadow: 0 0 6px rgba(102, 180, 255, 0.58), 0 1px 0 ${ink};
 }
-.anc-skill-card--thalune .anc-skill-card__art { border-color: #3EA2C0; }
+.anc-skill-card--thalune .anc-skill-card__art { border-color: #3B82E0; }
 .anc-skill-card--thalune .anc-skill-card__art-backdrop {
-  background: radial-gradient(circle at 50% 42%, #E3FCFF 0%, #44A8C7 46%, #13364D 100%);
+  background: radial-gradient(circle at 50% 42%, #E6F4FF 0%, #3E8AE8 46%, #102B64 100%);
 }
 .anc-skill-card--thalune .anc-skill-card__metrics,
 .anc-skill-card--thalune .anc-skill-card__body {
-  border-color: #2E7A99;
-  background: linear-gradient(180deg, #0D2333 0%, #091B28 100%);
-  box-shadow: inset 0 1px 0 rgba(165, 238, 252, 0.16);
+  border-color: #2B66BC;
+  background: linear-gradient(180deg, #0B1E46 0%, #071535 100%);
+  box-shadow: inset 0 1px 0 rgba(162, 212, 255, 0.16);
 }
 .anc-skill-card--thalune .anc-skill-card__metric {
-  background: linear-gradient(180deg, #163B52 0%, #102B3D 100%);
-  color: #F4FDFF;
+  background: linear-gradient(180deg, #13316B 0%, #0D234F 100%);
+  color: #F2F9FF;
 }
-.anc-skill-card--thalune :is(.anc-skill-card__desc, .anc-facts) { color: #ECFBFF; }
+.anc-skill-card--thalune :is(.anc-skill-card__desc, .anc-facts) { color: #ECF6FF; }
 .anc-skill-card--thalune .anc-skill-card__origin {
-  border-color: #25627D;
-  border-left-color: #6EDDF0;
-  background: linear-gradient(180deg, #081824 0%, #05111B 100%);
-  box-shadow: inset 0 1px 0 rgba(165, 238, 252, 0.14);
+  border-color: #22519A;
+  border-left-color: #6FB8FF;
+  background: linear-gradient(180deg, #071534 0%, #040D24 100%);
+  box-shadow: inset 0 1px 0 rgba(162, 212, 255, 0.14);
 }
-.anc-skill-card--thalune .anc-skill-card__origin-label { color: #9AF0FF; }
-.anc-skill-card--thalune .anc-skill-card__origin-text { color: #E0F8FF; }
+.anc-skill-card--thalune .anc-skill-card__origin-label { color: #9ED0FF; }
+.anc-skill-card--thalune .anc-skill-card__origin-text { color: #E2F2FF; }
 
-/* 4. ZEPHYRN (Wind): Sky-emerald & tempest-teal + bright mint-gold bevel */
+/* 4. ZEPHYRN (Wind): Sunlit cloud-ivory & warm sky-gold + gilded bronze bevel */
 .anc-skill-card--zephyrn {
-  border-color: #86EBD2;
-  background: linear-gradient(180deg, #19473E 0%, #10302B 100%);
+  border-color: #F5D678;
+  background: linear-gradient(180deg, #423212 0%, #2E220B 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(217, 242, 155, 0.42),
-    inset 0 -3px 0 rgba(8, 26, 22, 0.65),
+    inset 0 0 0 1px rgba(255, 244, 198, 0.44),
+    inset 0 -3px 0 rgba(28, 20, 6, 0.68),
     0 4px 0 ${ink};
 }
 .anc-skill-card--zephyrn .anc-skill-card__header {
-  border-color: #54BA9E;
-  background: linear-gradient(180deg, #21594E 0%, #143B34 100%);
-  box-shadow: inset 0 1px 0 rgba(204, 255, 240, 0.24);
+  border-color: #D8AD42;
+  background: linear-gradient(180deg, #564219 0%, #3A2C0F 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 208, 0.26);
 }
-.anc-skill-card--zephyrn .anc-skill-card__name { color: #F2FFF9; }
+.anc-skill-card--zephyrn .anc-skill-card__name { color: #FFFDF2; }
 .anc-skill-card--zephyrn .anc-skill-card__emblem {
-  border-color: #D9F29B;
-  background: radial-gradient(circle at 50% 40%, #2A7D6D 0%, #10302A 100%);
-  box-shadow: 0 0 6px rgba(134, 235, 210, 0.52), 0 1px 0 ${ink};
+  border-color: #FFE89A;
+  background: radial-gradient(circle at 50% 40%, #B88A24 0%, #3D2E0F 100%);
+  box-shadow: 0 0 6px rgba(245, 214, 120, 0.56), 0 1px 0 ${ink};
 }
-.anc-skill-card--zephyrn .anc-skill-card__art { border-color: #469E8A; }
+.anc-skill-card--zephyrn .anc-skill-card__art { border-color: #C99E36; }
 .anc-skill-card--zephyrn .anc-skill-card__art-backdrop {
-  background: radial-gradient(circle at 50% 42%, #F2FFFB 0%, #58BEB3 46%, #14423F 100%);
+  background: radial-gradient(circle at 50% 42%, #FFFDF5 0%, #E5B94C 46%, #4A3814 100%);
 }
 .anc-skill-card--zephyrn .anc-skill-card__metrics,
 .anc-skill-card--zephyrn .anc-skill-card__body {
-  border-color: #347C6D;
-  background: linear-gradient(180deg, #0E2924 0%, #0A1F1B 100%);
-  box-shadow: inset 0 1px 0 rgba(184, 252, 234, 0.16);
+  border-color: #9A7728;
+  background: linear-gradient(180deg, #2B210C 0%, #1F1708 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 238, 178, 0.16);
 }
 .anc-skill-card--zephyrn .anc-skill-card__metric {
-  background: linear-gradient(180deg, #18423A 0%, #11302A 100%);
-  color: #F4FFFA;
+  background: linear-gradient(180deg, #423315 0%, #2F240E 100%);
+  color: #FFFDF4;
 }
-.anc-skill-card--zephyrn :is(.anc-skill-card__desc, .anc-facts) { color: #EEFFF7; }
+.anc-skill-card--zephyrn :is(.anc-skill-card__desc, .anc-facts) { color: #FFFBEB; }
 .anc-skill-card--zephyrn .anc-skill-card__origin {
-  border-color: #2A6458;
-  border-left-color: #86EBD2;
-  background: linear-gradient(180deg, #091D19 0%, #061512 100%);
-  box-shadow: inset 0 1px 0 rgba(184, 252, 234, 0.14);
+  border-color: #7D5F1E;
+  border-left-color: #F5D678;
+  background: linear-gradient(180deg, #1E1608 0%, #140F05 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 238, 178, 0.14);
 }
-.anc-skill-card--zephyrn .anc-skill-card__origin-label { color: #B4F7E2; }
-.anc-skill-card--zephyrn .anc-skill-card__origin-text { color: #E2FFF4; }
+.anc-skill-card--zephyrn .anc-skill-card__origin-label { color: #FFE89A; }
+.anc-skill-card--zephyrn .anc-skill-card__origin-text { color: #FFF6D6; }
 
 /* 5. NOCTHARN (Night): Midnight obsidian-violet + glowing amethyst bevel */
 .anc-skill-card--noctharn {
