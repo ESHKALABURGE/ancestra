@@ -2,6 +2,22 @@
 
 Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand.
 
+## 2.0.2: See what lives where
+
+2 January 2027
+
+### New
+
+- **See what lives where.** Press a map to see the skills that live there. A card shows its maps. Of rare skills, nothing is said.
+
+### Better
+
+- **When your energy expires.** The top of the screen says "New day" before the countdown while none of your energy is about to expire.
+
+### Fixed
+
+- **Long names on a phone.** Long skill names fit on the small cards of the Team page too.
+
 ## 2.0.1: Progress and cards fixed
 
 1 January 2027

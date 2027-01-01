@@ -71,7 +71,7 @@ const sampleHere: NonNullable<Here> = {
 const sampleMaps = Array.from({ length: 9 }, (_, i) => ({
   map: { x: i % 3, y: Math.floor(i / 3) },
   boss: i === 2,
-  classIds: [] as string[],
+  classIds: [] as string[], lives: { found: [], notFound: [] },
   visited: i === 0 || i === 2 || i === 4,
   travelCost: i === 0 ? 3 : i === 2 ? 7 : null,
 }));
@@ -117,6 +117,7 @@ beforeEach(() => {
     if (name === "battles:view") return null;
     if (name === "walk:worldMap") return sampleWorld;
     if (name === "capture:waiting") return null;
+    if (name === "creatures:skillBook") return undefined;
     if (name === "creatures:list") return undefined;
     throw new Error(`Unexpected query in phone world test: ${name}`);
   }) as typeof useQuery);

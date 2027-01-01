@@ -26,6 +26,13 @@ export const teamScreenCss = `
 .anc-skillpage__words > .anc-facts { font-size: 1.4rem; }
 .anc-skillpage__words > .anc-facts + p { font-size: 1.25rem; font-weight: 700; }
 .anc-skillpage__story { margin-top: auto; }
+/* where the skill lives: a small map of each region, with its maps lit */
+.anc-liveson { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.anc-liveson button { display: inline-flex; align-items: center; gap: 9px; min-height: var(--anc-tap); padding: 4px 14px 4px 8px; border: 0; border-radius: 12px; background: var(--anc-raised); box-shadow: 0 0 0 1.5px var(--anc-line); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.anc-liveson button:disabled { cursor: default; }
+.anc-liveson__maps { display: grid; grid-template-columns: repeat(3, 9px); gap: 2px; }
+.anc-liveson__maps > i { height: 9px; border-radius: 2px; background: var(--anc-hole); box-shadow: inset 0 0 0 1px var(--anc-line); }
+.anc-liveson__maps > i[data-lit] { background: var(--anc-color-sunlight); box-shadow: 0 0 5px #FFAB2E; }
 .anc-ex { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .anc-skillpage__row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 118px); justify-content: center; gap: 22px; padding-top: 6px; }
 .anc-skillpage__art .anc-mana { --anc-mana: 60px; }

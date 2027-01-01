@@ -10,6 +10,7 @@ import { creatureName } from "./creatureName";
 import { onPhone } from "./onPhone";
 import { Aim, ManaCost, MiniCard, SkillFacts } from "./MiniCard";
 import { cardLabel, cardOf, cardWords, type CardFacts } from "./skillCardOf";
+import { LivesOn } from "./livesOn";
 import { SkillPage } from "./SkillPage";
 import { ALL_LOCKED, EMPTY_TEAM, useCreatureChoices } from "./teamChoice";
 import { MakeEx } from "./TestTools";
@@ -195,6 +196,7 @@ export function TeamPage({ onCollection, onFamily }: { onCollection: () => void;
           onOpen={setRead}
           onClose={() => setOpen(null)}
           tool={<MakeEx creatures={[creature]} skillId={creature.parts[read]?.skillId} />}
+          where={<LivesOn card={creature.parts[read] && cardOf(creature, creature.parts[read])} />}
         />
       )}
       {open === "details" && about === creature.id && (
