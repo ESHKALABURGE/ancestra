@@ -325,5 +325,5 @@ test("after the first of two photos, what was logged keeps its room beside the b
 test("the glasses share the width of the phone and are a finger high, so the row never scrolls sideways", () => {
   expect(Number(/height: (\d+)px/.exec(rule(tasksScreenCss, ".anc-tk-row"))?.[1])).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
   expect(rule(tasksScreenCss, ".anc-tk-row > span, .anc-tk-row > button")).toContain("min-width: 0");
-  expect(rule(tasksScreenCss, ".anc-tk-row > button")).toContain("touch-action: manipulation");
+  expect(tasksScreenCss).toMatch(/^\.anc-tk-row > button \{[^}]*touch-action: manipulation/m);
 });
