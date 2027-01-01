@@ -9,7 +9,8 @@ import {
   playMove,
   startBattleWithEvents,
   STARTING_BATTLE_RULES,
-  turnQueue,
+  suddenDeathShare,
+  turnQueueInRounds,
   type Battle,
   type BattleCreature,
   type BattleEvent,
@@ -121,6 +122,24 @@ export const PLAIN_ATTACK_NAME = "Plain attack";
  */
 export const UPCOMING_TURNS_SENT = 12;
 
+/** When sudden death starts and what it does at the end of the round being played: 0 in a quiet round. */
+export interface SuddenDeathView {
+  startsAfterRound: number;
+  share: number;
+}
+
+/** Where a fight is: who comes next, in which round, and how near sudden death is. The same for both kinds of fight. */
+export function roundsIn(battle: Battle, rules: BattleRules, going: boolean) {
+  const next = going ? turnQueueInRounds(battle, rules, UPCOMING_TURNS_SENT) : [];
+  const { suddenDeath } = rules.settings;
+  return {
+    upcomingTurns: next.map(({ id }) => id),
+    upcomingRounds: next.map(({ round }) => round),
+    round: battle.round,
+    suddenDeath: { startsAfterRound: suddenDeath.startsAfterRound, share: suddenDeathShare(battle.round, suddenDeath) },
+  };
+}
+
 /** The most wild moves the server plays in a row before it gives up. Sudden death (battle.md 7.4) ends any battle long before. */
 const MOST_WILD_MOVES_IN_A_ROW = 1000;
 
@@ -203,12 +222,21 @@ export const battleOf = (ctx: QueryCtx, encounterId: Id<"encounters">) =>
     .unique();
 
 /** The battle as the battle rules read it. A won fight's EX award is kept beside it for now (convex/exProgress.ts) and is left out. */
-export const battleIn = (saved: Pick<Doc<"battles">, "battle">) => withMana(saved.battle as Battle);
-/** A battle saved before creatures had mana: every creature in it holds what a battle starts with. */
-export const withMana = (battle: Battle): Battle =>
-  battle.fighters.every((fighter) => fighter.mana !== undefined)
+export const battleIn = (saved: Pick<Doc<"battles">, "battle">) => readyToPlay(saved.battle as Battle);
+/** A battle saved before creatures had mana or before fights ran in rounds: what it lacks is what a battle starts with. */
+export const readyToPlay = (battle: Battle): Battle =>
+  battle.round !== undefined && battle.fighters.every((fighter) => fighter.mana !== undefined)
     ? battle
-    : { ...battle, fighters: battle.fighters.map((fighter) => ({ ...fighter, mana: fighter.mana ?? STARTING_BATTLE_RULES.settings.mana.start })) };
+    : {
+        ...battle,
+        round: battle.round ?? 1,
+        turnOrder: { ...battle.turnOrder, cyclesFinished: battle.turnOrder.cyclesFinished ?? 0 },
+        fighters: battle.fighters.map((fighter) => ({
+          ...fighter,
+          mana: fighter.mana ?? STARTING_BATTLE_RULES.settings.mana.start,
+          roundsUntilItCanHide: fighter.roundsUntilItCanHide ?? 0,
+        })),
+      };
 /** Everything that has happened in a saved battle, oldest first. */
 export const eventsIn = (saved: Doc<"battles">) => saved.events as BattleEvent[];
 
@@ -613,6 +641,12 @@ export type BattleView =
       turn: { creatureId: string; moves: MoveView[]; rest: RestOffer } | null;
       /** The creature moving now, then the turns after it if nothing else changes (battle.md 1.5). Empty once over. */
       upcomingTurns: string[];
+      /** The round each of those turns is in, in the same order, so the screen can show where the next round starts. */
+      upcomingRounds: number[];
+      /** The round being played, from 1: it ends once everybody still standing has had a turn (battle.md 1.2). */
+      round: number;
+      /** The last round without sudden death, and the share of its full Health each creature loses at the end of this one (7.4). */
+      suddenDeath: SuddenDeathView;
       /** Who goes first when everything else is tied. Drawn once, and shown to both sides (battle.md 1.3). */
       tieBreakOrder: string[];
       /** The number of the first event below, counting every event of the fight from 0. */
@@ -746,7 +780,7 @@ export const view = query({
             rest: restOffer(actor, rules),
           }
         : null,
-      upcomingTurns: going ? turnQueue(battle, rules, UPCOMING_TURNS_SENT) : [],
+      ...roundsIn(battle, rules, going),
       tieBreakOrder: [...battle.turnOrder.tieBreakOrder],
       eventsFrom: from,
       events: eventsFor(known, battle.fighters, PLAYER_SIDE, events.slice(from)),

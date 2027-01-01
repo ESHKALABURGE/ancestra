@@ -36,7 +36,7 @@ export const plentyOfMana: BattleRules = rulesWith({ mana: { ...rules.settings.m
 
 /** The starting rules, but sudden death never starts. For tests that need a long battle. */
 export const noSuddenDeath: BattleRules = rulesWith({
-  suddenDeath: { ...rules.settings.suddenDeath, startsAfterTurns: Number.POSITIVE_INFINITY },
+  suddenDeath: { ...rules.settings.suddenDeath, startsAfterRound: Number.POSITIVE_INFINITY },
 });
 
 /** A placeholder skill by its id. */
@@ -115,6 +115,18 @@ export function restUntil(battle: Battle, id: string, withRules: BattleRules = r
   const events: BattleEvent[] = [];
   for (let turns = 0; current.actorId !== id; turns += 1) {
     if (turns > 20 || current.actorId === null) throw new Error(`It never became the turn of ${id}.`);
+    const result = rest(current, withRules);
+    current = result.battle;
+    events.push(...result.events);
+  }
+  return { battle: current, events };
+}
+
+/** Rests until the round being played is over, or the battle is. Returns the battle then, and everything that happened on the way. */
+export function endRound(battle: Battle, withRules: BattleRules = rules): MoveResult {
+  let current = battle;
+  const events: BattleEvent[] = [];
+  while (current.winner === null && current.round === battle.round) {
     const result = rest(current, withRules);
     current = result.battle;
     events.push(...result.events);

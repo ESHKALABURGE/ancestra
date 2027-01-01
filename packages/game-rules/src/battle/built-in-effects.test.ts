@@ -11,7 +11,7 @@ import {
   type TurnThatHit,
   type TurnThatHitHook,
 } from "./battle";
-import { creature, effectsOn, eventsOf, of, play, rest, rulesWith, rules, start } from "./test-kit";
+import { creature, effectsOn, endRound, eventsOf, of, play, rest, rulesWith, rules, start } from "./test-kit";
 
 // The two questions the battle rules ask about what a creature does by itself: at the start of a
 // battle, and after its own turn in which it hit an enemy. Every hook here is made up for the test.
@@ -19,9 +19,9 @@ import { creature, effectsOn, eventsOf, of, play, rest, rulesWith, rules, start 
 const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy
 const FLURRY = "placeholder-red-arms-4"; // Flurry 18, three hits, one enemy
 const HEAL = "placeholder-red-eyes-1"; // Heal 20, one ally
-const SHIELD = "placeholder-red-mantle-1"; // Shield 25 for 2 turns, itself
+const SHIELD = "placeholder-red-mantle-1"; // Shield 25 for 2 rounds, itself
 const STUN = "placeholder-red-crown-1"; // Stun, one enemy
-const POISON = "placeholder-green-arms-1"; // Damage over time 8 for 3 turns, one enemy
+const POISON = "placeholder-green-arms-1"; // Damage over time 8 for 3 rounds, one enemy
 const SKILLS = [STRIKE, FLURRY, HEAL, SHIELD, STUN, POISON];
 
 /** The starting rules, with only these hooks. */
@@ -69,7 +69,7 @@ describe("at the start of a battle", () => {
     expect(startBattle(pair(), withIt, seededRandom(1))).toEqual(battle);
   });
 
-  test("an effect that starts a battle counts down from the creature's first turn", () => {
+  test("an effect that starts a battle counts the first round", () => {
     const hook: BattleStartHook = ({ creature: asking }) => ({
       effectId: "test-start",
       actions: [{ do: "addEffect", targetId: asking.id, effect: { kind: "empower", size: 10, turns: 1 } }],
@@ -77,7 +77,9 @@ describe("at the start of a battle", () => {
     const withIt = withHooks({ atBattleStart: [hook] });
     const battle = startBattle(pair(), withIt, seededRandom(1));
     expect(effectsOn(battle, "me")).toEqual(["empower"]);
-    expect(effectsOn(rest(battle, withIt).battle, "me")).toEqual([]);
+    // The creature's own turn does not end it. The round does.
+    expect(effectsOn(rest(battle, withIt).battle, "me")).toEqual(["empower"]);
+    expect(effectsOn(endRound(battle, withIt).battle, "me")).toEqual([]);
   });
 
   test("it follows the effect rules: the same effect does not stack, and the stronger one stays", () => {
@@ -167,11 +169,11 @@ describe("after a creature's own turn in which it hit an enemy", () => {
 
   test("it is not asked when damage over time, sudden death or a lost turn is all that happened", () => {
     const { hook, turns } = spy();
-    const soon = rulesWith({ suddenDeath: { startsAfterTurns: 0, firstDamageShare: 0.1, growthShare: 0 } });
+    const soon = rulesWith({ suddenDeath: { startsAfterRound: 0, firstDamageShare: 0.1, growthShare: 0 } });
     const withIt: BattleRules = { ...soon, atBattleStart: [], afterTurnThatHit: [hook] };
     let battle = startBattle(pair(), withIt, seededRandom(1));
     battle = applyEffect(battle, "foe", { kind: "damageOverTime", size: 5, turns: 3, byId: "me", skillId: null }, withIt).battle;
-    // "me" stuns "foe". The turn of "foe" then starts with sudden death and its poison, and is lost.
+    // "me" stuns "foe". The turn of "foe" is then lost, and the round ends with its poison and sudden death.
     const { events } = play(battle, STUN, "foe", withIt);
     expect(events.map((event) => event.type)).toContain("suddenDeathDamage");
     expect(events.map((event) => event.type)).toContain("damageOverTime");
@@ -206,15 +208,14 @@ describe("after a creature's own turn in which it hit an enemy", () => {
     ]);
   });
 
-  test("an effect it puts on the creature itself starts counting from the creature's next turn", () => {
-    const guard = does({ do: "addEffect", targetId: "me", effect: { kind: "empower", size: 10, turns: 1 } });
+  test("an effect it puts on the creature itself counts the round it landed in", () => {
+    const guard = does({ do: "addEffect", targetId: "me", effect: { kind: "empower", size: 10, turns: 2 } });
     const withIt = withHooks({ afterTurnThatHit: [guard] });
     let battle = play(startBattle(pair(), withIt, seededRandom(1)), STRIKE, "foe", withIt).battle;
-    expect(effectsOn(battle, "me")).toEqual(["empower"]);
-    battle = rest(battle, withHooks({})).battle;
-    expect(battle.actorId).toBe("me");
-    expect(effectsOn(battle, "me")).toEqual(["empower"]);
-    expect(effectsOn(rest(battle, withHooks({})).battle, "me")).toEqual([]);
+    expect(of(battle, "me").effects.map((effect) => [effect.kind, effect.turnsLeft])).toEqual([["empower", 2]]);
+    battle = endRound(battle, withHooks({})).battle;
+    expect(of(battle, "me").effects.map((effect) => [effect.kind, effect.turnsLeft])).toEqual([["empower", 1]]);
+    expect(effectsOn(endRound(battle, withHooks({})).battle, "me")).toEqual([]);
   });
 
   test("it follows the effect rules: a creature cannot be stunned twice in a row", () => {

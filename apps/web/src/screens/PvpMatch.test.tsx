@@ -89,12 +89,12 @@ test("on your turn every skill is listed with what it does, and only the moves t
   expect(said).toContain("Choose a move.");
   expect(said).toContain("Made-up Lash. Strike, strength 30. Target: one enemy. Costs 2 mana.");
   expect(said).toContain("Made-up Wave, EX. Sweep, strength 15. Target: all enemies. Costs 2 mana.");
-  expect(said).toContain("Made-up Shell. Shield 25 for 2 turns. Target: itself. Not enough mana. It costs 8.");
+  expect(said).toContain("Made-up Shell. Shield 25 for 2 rounds. Target: itself. Not enough mana. It costs 8.");
   expect(said).toContain("Plain attack. Strike, strength 20. Target: one enemy. Costs 0 mana.");
   expect(choices(html)).toEqual([
     { label: "Made-up Lash. Strike, strength 30. Target: one enemy. Costs 2 mana.", disabled: false },
     { label: "Made-up Wave, EX. Sweep, strength 15. Target: all enemies. Costs 2 mana.", disabled: false },
-    { label: "Made-up Shell. Shield 25 for 2 turns. Target: itself. Not enough mana. It costs 8.", disabled: true },
+    { label: "Made-up Shell. Shield 25 for 2 rounds. Target: itself. Not enough mana. It costs 8.", disabled: true },
     { label: "Plain attack. Strike, strength 20. Target: one enemy. Costs 0 mana.", disabled: false },
     { label: "Rest. Gives 2 more mana.", disabled: false },
     { label: "Give up", disabled: false },
@@ -147,10 +147,10 @@ test("both sides are shown with Health, what is on each creature, and their skil
   const html = page(matchGoing());
   const said = heard(html);
   expect(said).toContain("Your team Your Alder 1 Health 110 / 110 Nothing on it.");
-  expect(said).toContain("Your Alder 2 Health 40.5 / 110 On it: Shield 20, 2 turns left.");
+  expect(said).toContain("Your Alder 2 Health 40.5 / 110 On it: Shield 20, 2 rounds left.");
   expect(said).toContain("Bea's team Bea's Birch 1 Health 110 / 110 Nothing on it.");
   expect(said).toContain("Bea's Birch 2 Defeated Health 0 / 110");
-  expect(said).toContain("Mantle: Made-up Shell. Shield 25 for 2 turns. Target: itself. Costs 8 mana.");
+  expect(said).toContain("Mantle: Made-up Shell. Shield 25 for 2 rounds. Target: itself. Costs 8 mana.");
   expect(said).toContain("Eyes: Made-up Hush. Stun. Target: one enemy.");
   expect(html).toContain('aria-label="Bea&#x27;s Birch 1 Health"');
 });
@@ -363,8 +363,8 @@ test("on your turn moves render collectible root-class SkillCards with emblems, 
   // The words a card has room for, the numbers on its badge, and everything it does for those who listen or point.
   expect(html).toContain("<b>28</b>");
   const said = heard(html);
-  expect(said).toContain("Sunfire Halo, rare, EX. Strike, strength 28 plus Burn, strength 18 shared over 2 turns. Target: one enemy. Costs 2 mana. Scorches one foe with radiant fire.");
-  expect(said).toContain("Eclipse Scythes, rare. Sweep, strength 16 plus Poison, strength 24 shared over 3 turns. Target: all enemies.");
+  expect(said).toContain("Sunfire Halo, rare, EX. Strike, strength 28 plus Burn, strength 18 shared over 2 rounds. Target: one enemy. Costs 2 mana. Scorches one foe with radiant fire.");
+  expect(said).toContain("Eclipse Scythes, rare. Sweep, strength 16 plus Poison, strength 24 shared over 3 rounds. Target: all enemies.");
   expect(said).toContain("Not enough mana. It costs 8.");
   expect(html).not.toContain("\u2014");
 });
@@ -403,18 +403,18 @@ test("PvP SkillCard metric conversion covers all battle effects and MysteryBattl
     { kind: "sweep", value: "18", sub: "ALL" },
     { kind: "flurry", value: "24", sub: "3x" },
     { kind: "heal", value: "+22", sub: undefined },
-    { kind: "shield", value: "25", sub: "2T" },
-    { kind: "recovery", value: "+18", sub: "3T" },
-    { kind: "burn", value: "15", sub: "2T" },
-    { kind: "poison", value: "20", sub: "3T" },
+    { kind: "shield", value: "25", sub: "2R" },
+    { kind: "recovery", value: "+18", sub: "3R" },
+    { kind: "burn", value: "15", sub: "2R" },
+    { kind: "poison", value: "20", sub: "3R" },
     { kind: "stun", value: "STUN", sub: undefined },
-    { kind: "provoke", value: "TAUNT", sub: "2T" },
-    { kind: "speedUp", value: "+20%", sub: "2T" },
-    { kind: "speedDown", value: "-15%", sub: "2T" },
+    { kind: "provoke", value: "TAUNT", sub: "2R" },
+    { kind: "speedUp", value: "+20%", sub: "2R" },
+    { kind: "speedDown", value: "-15%", sub: "2R" },
     { kind: "invisible", value: "STEALTH", sub: undefined },
     { kind: "cleanse", value: "CLEANSE", sub: undefined },
-    { kind: "empower", value: "+25%", sub: "2T" },
-    { kind: "expose", value: "-20%", sub: "2T" },
+    { kind: "empower", value: "+25%", sub: "2R" },
+    { kind: "expose", value: "-20%", sub: "2R" },
   ]);
 
   const hidden = hiddenCard("b1", "crown") as unknown as MatchSkill;

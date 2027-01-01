@@ -255,6 +255,9 @@ export const matchGoing = (details: Partial<MatchBegun> = {}): MatchBegun => ({
   timedOutTurnsToForfeit: 3,
   timedOutTurnsInARow: { A: 1, B: 2 },
   upcomingTurns: ["a1", "b1", "a2", "a1"],
+  upcomingRounds: [1, 1, 1, 2],
+  round: 1,
+  suddenDeath: { startsAfterRound: 10, share: 0 },
   tieBreakOrder: ["a1", "b1", "a2", "b2"],
   eventsFrom: 0,
   events: [],
@@ -268,6 +271,9 @@ export const matchOnTheirTurn = (details: Partial<MatchBegun> = {}): MatchBegun 
   matchGoing({
     turn: { creatureId: "b1", side: "B", yours: false, beganAt: NOW - 18 * SECOND, endsAt: NOW + 12 * SECOND, rest: null, moves: null },
     upcomingTurns: ["b1", "a2", "a1"],
+    upcomingRounds: [1, 1, 1],
+    round: 1,
+    suddenDeath: { startsAfterRound: 10, share: 0 },
     ...details,
   });
 
@@ -278,6 +284,9 @@ export const matchOver = (result: Partial<NonNullable<MatchBegun["result"]>> = {
     turn: null,
     timedOutTurnsInARow: null,
     upcomingTurns: [],
+    upcomingRounds: [],
+    round: 1,
+    suddenDeath: { startsAfterRound: 10, share: 0 },
     result: { how: "played", winnerId: ADA.playerId, loserId: BEA.playerId, forfeitedBy: [], endedAt: NOW, youWon: true, ...result },
     ...details,
   });

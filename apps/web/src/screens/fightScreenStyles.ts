@@ -31,11 +31,31 @@ export const fightScreenCss = `
 /* ---------- who comes next ---------- */
 .anc-b-order { --anc-face: 52; position: absolute; z-index: 24; left: 50%; top: 14px; transform: translateX(-50%); }
 .anc-b-order ol { display: flex; gap: 12px; margin: 0; padding: 4px; list-style: none; }
+.anc-b-order { display: flex; align-items: center; gap: 8px; }
+.anc-b-order__round { flex: none; display: grid; place-items: center; grid-auto-flow: column; gap: 5px; height: 44px; padding: 0 16px; border-radius: 99px; color: #2B1706; background: linear-gradient(#FFDC7A, #E59A25); box-shadow: 0 0 0 2px var(--anc-rim-dark), 0 4px 6px rgba(0, 0, 0, 0.5); font: 800 1.1rem/1 var(--anc-font-heading); white-space: nowrap; }
+.anc-b-order__round span { white-space: pre; }
+[data-sudden] .anc-b-order__round { color: #FFF3E4; background: linear-gradient(#FF7A5C, #B3241A); }
+/* where the next round starts: a line with its number, in front of its first turn */
+.anc-b-order li[data-round] { position: relative; margin-left: 34px; }
+.anc-b-order li[data-round]::before { content: attr(data-round); position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); display: grid; place-items: center; min-width: 26px; height: 36px; border: solid var(--anc-color-gold-bright); border-width: 0 2px; color: #FFE9B0; font: 800 0.95rem/1 var(--anc-font-heading); text-shadow: 0 1px 3px #000, 0 0 4px #000; }
+.anc-b-sudden { position: absolute; z-index: 23; left: 50%; top: 86px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; margin: 0; padding: 5px 15px; border-radius: 99px; color: #F6E7C1; background: rgba(27, 16, 11, 0.86); box-shadow: 0 0 0 2px #7A4F24; font: 700 0.95rem/1.4 var(--anc-font-body); white-space: nowrap; pointer-events: none; }
+.anc-b-sudden > span { display: flex; gap: 4px; }
+/* while a move of the other side is announced, its sign has this place */
+.anc-b-shell:has(.anc-b-call) .anc-b-sudden { visibility: hidden; }
+.anc-b-sudden i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #B98B4B; }
+.anc-b-sudden i[data-on] { background: #FF8A4C; box-shadow: none; }
+.anc-b-sudden[data-now] { color: #FFF3E4; background: #8D1A10; box-shadow: 0 0 0 2px #FFB09A; }
+.anc-b-arena::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.6s; background: radial-gradient(75% 80%, transparent, rgba(161, 15, 6, 0.6)); }
+[data-sudden] .anc-b-arena::after { opacity: 1; }
+.anc-b-roundsign { position: absolute; z-index: 40; left: 0; right: 0; top: 30%; margin: 0; text-align: center; color: var(--anc-color-gold-bright); font: 800 3.4rem/1.1 var(--anc-font-heading); text-shadow: 0 3px 0 #4A2205, 0 0 24px #000, 0 0 8px #000; pointer-events: none; animation: anc-b-roundsign 1.25s ease-out forwards; }
+@keyframes anc-b-roundsign { 0% { opacity: 0; transform: scale(0.88); } 16%, 68% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .anc-b-roundsign { animation-name: anc-b-roundsign-still; } .anc-b-arena::after { transition: none; } }
+@keyframes anc-b-roundsign-still { 0%, 100% { opacity: 0; } 20%, 75% { opacity: 1; } }
 .anc-b-order .anc-face { box-shadow: inset 0 0 0 2px #5E3F22, 0 0 0 2px #4F8F45, 0 0 0 4px var(--anc-rim-dark), 0 4px 6px rgba(0, 0, 0, 0.5); }
 .anc-b-order li[data-side="wild"] .anc-face { box-shadow: inset 0 0 0 2px #5E3F22, 0 0 0 2px #C2452F, 0 0 0 4px var(--anc-rim-dark), 0 4px 6px rgba(0, 0, 0, 0.5); }
 .anc-b-order li[data-now] .anc-face { box-shadow: inset 0 0 0 2px #5E3F22, 0 0 0 4px var(--anc-color-gold-bright), 0 0 16px 4px #FFAB2E; }
 /* The next few are enough to plan with. */
-.anc-b-order li:nth-child(n + 9) { display: none; }
+.anc-b-order li:nth-child(n + 8) { display: none; }
 .anc-b-modifier { position: absolute; z-index: 23; left: 20px; top: 16px; max-width: 300px; }
 .anc-b-shell--met .anc-b-modifier { left: 50%; transform: translateX(-50%); }
 
@@ -304,7 +324,17 @@ export const fightScreenCss = `
   .anc-b-shell > p[role="status"] { top: calc(66px + env(safe-area-inset-top, 0px)); width: calc(100% - 32px); text-align: center; }
   .anc-b-order { --anc-face: 34; left: 8px; top: calc(5px + env(safe-area-inset-top, 0px)); right: 162px; overflow: hidden; }
   .anc-b-order ol { gap: 7px; padding: 5px; }
-  .anc-b-order li:nth-child(n + 6) { display: none; }
+  .anc-b-order { gap: 4px; }
+  .anc-b-order__round { height: 34px; padding: 0 10px; font-size: 1rem; }
+  .anc-b-order__round span { display: none; }
+  .anc-b-order__round::before { content: "R"; margin-right: -4px; }
+  .anc-b-order li[data-round] { margin-left: 24px; }
+  .anc-b-order li[data-round]::before { right: calc(100% + 6px); min-width: 20px; height: 26px; font-size: 0.85rem; }
+  .anc-b-sudden { top: calc(60px + env(safe-area-inset-top, 0px)); padding: 3px 11px; font-size: 0.85rem; }
+  .anc-b-sudden[data-far] { display: none; }
+  .anc-b-sudden i { width: 7px; height: 7px; }
+  .anc-b-roundsign { font-size: 2.4rem; }
+  .anc-b-order li:nth-child(n + 5) { display: none; }
   .anc-b-order .anc-face, .anc-b-order li[data-side="wild"] .anc-face { box-shadow: inset 0 0 0 1px #5E3F22, 0 0 0 2px #4F8F45; }
   .anc-b-order li[data-side="wild"] .anc-face { box-shadow: inset 0 0 0 1px #5E3F22, 0 0 0 2px #C2452F; }
   .anc-b-order li[data-now] .anc-face { box-shadow: inset 0 0 0 1px #5E3F22, 0 0 0 3px var(--anc-color-gold-bright), 0 0 8px #FFAB2E; }
@@ -442,7 +472,7 @@ export const fightScreenCss = `
   .anc-cap__choice > .anc-button { height: 68px; border-radius: 16px; }
   .anc-cap__hint { font-size: 0.94rem; }
 }
-@media (max-width: 385px) { .anc-b-order li:nth-child(n + 5) { display: none; } }
+@media (max-width: 385px) { .anc-b-order li:nth-child(n + 4) { display: none; } }
 @media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 620px) {
   .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 34px; }
   .anc-b-deck { gap: 8px; }

@@ -34,7 +34,7 @@ import { classColorKey } from "./battleScreenStyles";
 import { BOSS_WORD, causeWords, effectOnCreature, effectsOnCreature, skillCardWords, TARGET_WORDS, tidy } from "./battleWords";
 import { FaceFrame, shortName } from "./CreatureLook";
 import { actOf, stanceOf } from "./fightMoves";
-import type { ManaGain, Ticks } from "./fightPlayback";
+import type { ManaGain, RoundStarts, Ticks } from "./fightPlayback";
 import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { Over } from "./Over";
@@ -229,13 +229,23 @@ export function FighterFace({ classId, parts, className }: { classId: string; pa
 
 /* ---------- who comes next ---------- */
 
+/** A turn in the strip: whose it is, and the round it is in. */
+export interface OrderedTurn {
+  id: string;
+  round: number;
+}
+
+/** What the server says comes next, each turn with its round. */
+export const turnsToCome = (view: { upcomingTurns: readonly string[]; upcomingRounds: readonly number[] }): OrderedTurn[] =>
+  view.upcomingTurns.map((id, place) => ({ id, round: view.upcomingRounds[place] }));
+
 export function TurnOrder({
   order,
   creatures,
   partsById,
   nameOf,
 }: {
-  order: readonly string[];
+  order: readonly OrderedTurn[];
   creatures: readonly Fighter[];
   partsById: ReadonlyMap<string, readonly CreatureSpritePart[]>;
   nameOf: (id: string) => string;
@@ -243,13 +253,17 @@ export function TurnOrder({
   if (order.length === 0) return null;
   return (
     <div className="anc-b-order">
+      <b className="anc-b-order__round">
+        <span>Round </span>
+        {order[0].round}
+      </b>
       <span className="anc-sr-only">Turn order</span>
       <ol>
-        {order.map((id, place) => {
+        {order.map(({ id, round }, place) => {
           const creature = creatures.find((each) => each.id === id);
           return (
             // The same creature can be in the list more than once, so its place is its key.
-            <li key={place} data-side={creature?.side} data-now={place === 0 || undefined} title={nameOf(id)}>
+            <li key={place} data-side={creature?.side} data-now={place === 0 || undefined} data-round={place > 0 && round !== order[place - 1].round ? round : undefined} title={nameOf(id)}>
               {creature && <FighterFace classId={creature.classId} parts={partsById.get(id) ?? []} />}
               <span className="anc-sr-only">
                 {nameOf(id)} {place === 0 && <span>Moving now</span>}
@@ -259,6 +273,34 @@ export function TurnOrder({
         })}
       </ol>
     </div>
+  );
+}
+
+/** How near sudden death is, and what it does once it is there. */
+export function SuddenDeath({ round, startsAfterRound, share }: { round: number; startsAfterRound: number; share: number }) {
+  const left = startsAfterRound - round;
+  const now = left < 0;
+  return (
+    <p className="anc-b-sudden" data-now={now || undefined} data-far={left > 2 || undefined}>
+      {!now && (
+        <span aria-hidden="true">
+          {Array.from({ length: startsAfterRound }, (_, place) => (
+            <i key={place} data-on={place < round || undefined} />
+          ))}
+        </span>
+      )}
+      {now ? `Sudden death: everyone loses ${Math.round(share * 100)}%` : left === 0 ? "Sudden death next round" : `Sudden death after round ${startsAfterRound}`}
+    </p>
+  );
+}
+
+/** Says once that a round starts. */
+export function RoundSign({ starts, startsAfterRound }: { starts: RoundStarts | null; startsAfterRound: number }) {
+  if (!starts) return null;
+  return (
+    <p key={starts.key} className="anc-b-roundsign" aria-hidden="true">
+      {starts.round === startsAfterRound + 1 ? "Sudden death" : `Round ${starts.round}`}
+    </p>
   );
 }
 
@@ -405,7 +447,8 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                     <span className="anc-b-figure__ring" aria-hidden="true" />
                     {(ticks?.[creature.id]?.list ?? []).map((tick, index) => (
                       <span key={`${ticks![creature.id].key}-${index}`} className="anc-float-pop anc-float-pop--damage anc-b-tick" style={{ top: `${6 - index * 26}px` }}>
-                        {`${TICK_NAMES[tick.kind ?? "damageOverTime"]} ${Math.round(tick.amount)}`}
+                        {/* The red line over the stage says that it is sudden death. */}
+                        {tick.kind === "suddenDeath" ? `−${Math.round(tick.amount)}` : `${TICK_NAMES[tick.kind ?? "damageOverTime"]} ${Math.round(tick.amount)}`}
                       </span>
                     ))}
                     {fx &&

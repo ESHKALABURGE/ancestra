@@ -60,13 +60,13 @@ Damage over time may say `"kind": "burn"` or `"kind": "poison"`. A creature can 
 |---|---|
 | Strike, Sweep | The strength in the damage formula (#28), where an ordinary skill is 30. |
 | Flurry | The same, shared equally between its hits. |
-| Damage over time | The same, shared equally between its turns. |
+| Damage over time | The same, shared equally between its rounds. |
 | Heal, Shield | Points of Health given or soaked up. |
-| Recovery | Points of Health in total, shared equally between its turns. |
+| Recovery | Points of Health in total, shared equally between its rounds. |
 | Speed, Empower, Expose | Percent. 25 means 25% more, or 25% less for Speed down. |
 | Mana | Points of mana for each creature that gets it. |
 
-`turns` counts the turns of the creature that has the effect. When a creature puts an effect on itself, the turn it does so does not count.
+`turns` counts rounds (`docs/design/battle.md` 1.2), and the round an effect lands in counts. So a Shield, a Provoke, a change of Speed, an Empower or an Expose needs 2 to still be there in the next round. Damage over time and Recovery work once at the end of each of their rounds.
 
 ## Mana
 

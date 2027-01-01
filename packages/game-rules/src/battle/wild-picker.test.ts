@@ -78,7 +78,7 @@ function withFighter(battle: Battle, id: string, changes: Partial<Fighter>): Bat
 }
 /** Puts Provoke, Invisible or Stun on a creature by the real rules. */
 function put(battle: Battle, id: string, kind: EffectKind): Battle {
-  const turns = kind === "stun" ? null : kind === "invisible" ? rules.settings.invisibleTurns : 2;
+  const turns = kind === "stun" ? null : kind === "invisible" ? rules.settings.invisibleRounds : 2;
   return applyEffect(battle, id, { kind, size: 0, turns, byId: id, skillId: null }, rules).battle;
 }
 

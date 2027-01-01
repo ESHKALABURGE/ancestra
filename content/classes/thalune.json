@@ -62,11 +62,11 @@
       "originStory": "Crossing the river with full jars, Thalune learned to let the water part around them. Anyone who fought it only got slower.",
       "effects": [
         { "effect": "sweep", "strength": 15 },
-        { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 10, "turns": 4 }
       ],
       "exEffects": [
         { "effect": "sweep", "strength": 20 },
-        { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 10, "turns": 4 }
       ]
     },
     {
@@ -105,12 +105,12 @@
       "effects": [
         { "effect": "cleanse" },
         { "effect": "recovery", "strength": 15, "turns": 3 },
-        { "effect": "shield", "strength": 15, "turns": 2 }
+        { "effect": "shield", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "cleanse" },
         { "effect": "recovery", "strength": 20, "turns": 3 },
-        { "effect": "shield", "strength": 15, "turns": 2 }
+        { "effect": "shield", "strength": 15, "turns": 3 }
       ]
     },
     {
@@ -146,11 +146,11 @@
       "originStory": "Thalune would sit beside the stream with a worried friend and say nothing at all. The friend always stood up feeling better.",
       "effects": [
         { "effect": "strike", "strength": 10 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 15, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "strike", "strength": 10 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 3 }
       ]
     },
     {
@@ -209,12 +209,12 @@
       "effects": [
         { "effect": "heal", "strength": 15 },
         { "effect": "recovery", "strength": 10, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "heal", "strength": 20 },
         { "effect": "recovery", "strength": 10, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 3 }
       ]
     },
     {
@@ -332,10 +332,10 @@
       "exDescription": "The shield is bigger.",
       "originStory": "At midday, Thalune hung wet cloth over a friend who had fallen asleep in the sun. It kept the heat off and left them cool with dew.",
       "effects": [
-        { "effect": "shield", "strength": 20, "turns": 2 }
+        { "effect": "shield", "strength": 20, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 25, "turns": 2 }
+        { "effect": "shield", "strength": 25, "turns": 3 }
       ]
     },
     {
@@ -352,11 +352,11 @@
       "originStory": "Thalune waded home through the stream with the day's dust on their back. By the other bank, the dust was gone, and so was the bad day.",
       "effects": [
         { "effect": "recovery", "strength": 15, "turns": 3 },
-        { "effect": "shield", "strength": 10, "turns": 2 }
+        { "effect": "shield", "strength": 10, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "recovery", "strength": 20, "turns": 3 },
-        { "effect": "shield", "strength": 10, "turns": 2 }
+        { "effect": "shield", "strength": 10, "turns": 3 }
       ]
     },
     {
@@ -373,11 +373,11 @@
       "originStory": "A friend came in from the road hot and hurt, so Thalune wrapped them in cloth soaked in the river. They slept until they were well.",
       "effects": [
         { "effect": "recovery", "strength": 20, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "recovery", "strength": 25, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 3 }
       ]
     },
     {
@@ -393,11 +393,11 @@
       "exDescription": "The shield is bigger.",
       "originStory": "Thalune liked to rest in a hollow of the rocks while the tide closed over it and opened again. Nothing could reach them there.",
       "effects": [
-        { "effect": "shield", "strength": 10, "turns": 2 },
+        { "effect": "shield", "strength": 10, "turns": 3 },
         { "effect": "mana", "strength": 3 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 15, "turns": 2 },
+        { "effect": "shield", "strength": 15, "turns": 3 },
         { "effect": "mana", "strength": 3 }
       ]
     },
@@ -414,14 +414,14 @@
       "exDescription": "The shield is bigger.",
       "originStory": "They say the sea once rose to Thalune's shoulders and followed them home like a cloak. The others walked beneath it and forgot they were tired.",
       "effects": [
-        { "effect": "shield", "strength": 15, "turns": 2 },
+        { "effect": "shield", "strength": 15, "turns": 3 },
         { "effect": "recovery", "strength": 10, "turns": 3 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 20, "turns": 2 },
+        { "effect": "shield", "strength": 20, "turns": 3 },
         { "effect": "recovery", "strength": 10, "turns": 3 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ]
     },
     {
@@ -438,11 +438,11 @@
       "originStory": "Thalune left before sunrise, and the only sign was a line of footprints in the dew. By breakfast, all the jars were full.",
       "effects": [
         { "effect": "recovery", "strength": 10, "turns": 3 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ],
       "exEffects": [
         { "effect": "recovery", "strength": 10, "turns": 3 },
-        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 20, "turns": 4 }
       ]
     },
     {
@@ -479,11 +479,11 @@
       "exDescription": "The speed boost is bigger.",
       "originStory": "Thalune showed a tired friend a shortcut where the river turns. The friend left their heavy bag on the bank and was home before anyone.",
       "effects": [
-        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 20, "turns": 4 },
         { "effect": "mana", "strength": 2 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "up", "strength": 25, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 25, "turns": 4 },
         { "effect": "mana", "strength": 2 }
       ]
     },
@@ -523,12 +523,12 @@
       "effects": [
         { "effect": "mana", "strength": 4 },
         { "effect": "recovery", "strength": 15, "turns": 3 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ],
       "exEffects": [
         { "effect": "mana", "strength": 4 },
         { "effect": "recovery", "strength": 20, "turns": 3 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ]
     }
   ]

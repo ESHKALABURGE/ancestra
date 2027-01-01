@@ -1,13 +1,13 @@
 import type { CreatureSkill, SkillEffect } from "../../../../packages/contracts/src/index.ts";
 import type { CreatureClassId, RootClassId, SkillCardMetric } from "../ui-kit";
 
-const turnsWord = (turns: number) => `${turns} ${turns === 1 ? "turn" : "turns"}`;
-const forTurns = (turns: number) => `for ${turnsWord(turns)}`;
+const roundsWord = (rounds: number) => `${rounds} ${rounds === 1 ? "round" : "rounds"}`;
+const forRounds = (rounds: number) => `for ${roundsWord(rounds)}`;
 /** Damage over time is called burn or poison when the skill says which it is. */
 const DAMAGE_OVER_TIME_WORDS = { damageOverTime: "Damage over time", burn: "Burn", poison: "Poison" };
 
 /**
- * One skill effect as a short plain phrase, such as "Strike, strength 30" or "Shield 25 for 2 turns".
+ * One skill effect as a short plain phrase, such as "Strike, strength 30" or "Shield 25 for 2 rounds".
  * It only puts the server's numbers into words. The effects are the menu in docs/design/battle.md section 7, and
  * what each number means is Jason's guide in content/classes/README.md: some are a total that is shared out.
  */
@@ -22,23 +22,23 @@ export function effectPhrase(effect: SkillEffect): string {
     case "heal":
       return `Heal ${effect.strength}`;
     case "shield":
-      return `Shield ${effect.strength} ${forTurns(effect.turns)}`;
+      return `Shield ${effect.strength} ${forRounds(effect.turns)}`;
     case "recovery":
-      return `Recovery ${effect.strength} shared over ${turnsWord(effect.turns)}`;
+      return `Recovery ${effect.strength} shared over ${roundsWord(effect.turns)}`;
     case "damageOverTime":
-      return `${DAMAGE_OVER_TIME_WORDS[effect.kind ?? "damageOverTime"]}, strength ${effect.strength} shared over ${turnsWord(effect.turns)}`;
+      return `${DAMAGE_OVER_TIME_WORDS[effect.kind ?? "damageOverTime"]}, strength ${effect.strength} shared over ${roundsWord(effect.turns)}`;
     case "stun":
       return "Stun";
     case "provoke":
-      return `Provoke ${forTurns(effect.turns)}`;
+      return `Provoke ${forRounds(effect.turns)}`;
     case "speed":
-      return `Speed ${effect.direction} ${effect.strength}% ${forTurns(effect.turns)}`;
+      return `Speed ${effect.direction} ${effect.strength}% ${forRounds(effect.turns)}`;
     case "invisible":
       return "Invisible";
     case "cleanse":
       return "Cleanse";
     case "empowerExpose":
-      return `${effect.kind === "empower" ? "Empower" : "Expose"} ${effect.strength}% ${forTurns(effect.turns)}`;
+      return `${effect.kind === "empower" ? "Empower" : "Expose"} ${effect.strength}% ${forRounds(effect.turns)}`;
     case "mana":
       return `Mana ${effect.strength}`;
     default: {
@@ -104,9 +104,9 @@ export function skillEffectsToMetrics(
       case "heal":
         return { kind: "heal", value: `+${effect.strength}`, label };
       case "shield":
-        return { kind: "shield", value: String(effect.strength), sub: `${effect.turns}T`, label };
+        return { kind: "shield", value: String(effect.strength), sub: `${effect.turns}R`, label };
       case "recovery":
-        return { kind: "recovery", value: `+${effect.strength}`, sub: `${effect.turns}T`, label };
+        return { kind: "recovery", value: `+${effect.strength}`, sub: `${effect.turns}R`, label };
       case "damageOverTime": {
         const kind =
           effect.kind === "burn"
@@ -118,17 +118,17 @@ export function skillEffectsToMetrics(
                 : classKey === "noctharn"
                   ? "poison"
                   : "dot";
-        return { kind, value: String(effect.strength), sub: `${effect.turns}T`, label };
+        return { kind, value: String(effect.strength), sub: `${effect.turns}R`, label };
       }
       case "stun":
         return { kind: "stun", value: "STUN", label };
       case "provoke":
-        return { kind: "provoke", value: "TAUNT", sub: `${effect.turns}T`, label };
+        return { kind: "provoke", value: "TAUNT", sub: `${effect.turns}R`, label };
       case "speed":
         return {
           kind: effect.direction === "up" ? "speedUp" : "speedDown",
           value: `${effect.direction === "up" ? "+" : "-"}${effect.strength}%`,
-          sub: `${effect.turns}T`,
+          sub: `${effect.turns}R`,
           label,
         };
       case "invisible":
@@ -139,7 +139,7 @@ export function skillEffectsToMetrics(
         return {
           kind: effect.kind === "empower" ? "empower" : "expose",
           value: `${effect.kind === "empower" ? "+" : "-"}${effect.strength}%`,
-          sub: `${effect.turns}T`,
+          sub: `${effect.turns}R`,
           label,
         };
       case "mana":

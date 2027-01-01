@@ -78,7 +78,7 @@ describe("the Team page", () => {
     expect(html.match(/class="anc-slot[ "]/g)).toHaveLength(5);
     expect(html).toContain('aria-label="Crown: Made-up crown skill. Hits 1 enemy for 30."');
     expect(html).toContain('aria-label="Arms: Made-up arms skill, EX. Hits 1 enemy for 30."');
-    expect(html).toContain('aria-label="Mantle: Shell. Shields itself from 25 for 2 turns."');
+    expect(html).toContain('aria-label="Mantle: Shell. Shields itself from 25 for 2 rounds."');
     expect(read(html)).toContain("EX 35 / 100");
   });
 
@@ -155,12 +155,12 @@ describe("what a skill does, in words", () => {
   test("what harms goes to the enemy, what helps on the same skill goes to the creature itself", () => {
     const skill = { target: "oneEnemy", effects: [{ effect: "strike", strength: 15 }, { effect: "shield", strength: 20, turns: 2 }] } as const;
     expect(shortWords(skill)).toBe("Hits 1 enemy. Shields itself.");
-    expect(fullWords(skill)).toBe("Hits 1 enemy for 15. Shields itself from 20 for 2 turns.");
+    expect(fullWords(skill)).toBe("Hits 1 enemy for 15. Shields itself from 20 for 2 rounds.");
   });
 
   test("a second effect on the same creature does not name it again", () => {
     expect(fullWords({ target: "oneAlly", effects: [{ effect: "recovery", strength: 35, turns: 2 }, { effect: "empowerExpose", kind: "empower", strength: 40, turns: 1 }] })).toBe(
-      "Heals 1 friend for 35 over 2 turns. Makes it hit 40% harder for 1 turn.",
+      "Heals 1 friend for 35 over 2 rounds. Makes it hit 40% harder for 1 round.",
     );
     expect(shortWords({ target: "allEnemies", effects: [{ effect: "sweep", strength: 15 }, { effect: "speed", direction: "down", strength: 20, turns: 2 }] })).toBe(
       "Hits all enemies. Makes them slower.",

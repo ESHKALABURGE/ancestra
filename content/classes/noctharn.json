@@ -20,11 +20,11 @@
       "originStory": "When the light faded, Noctharn closed their eyes and listened instead. A snapped twig told them everything about who was coming.",
       "effects": [
         { "effect": "damageOverTime", "strength": 20, "turns": 4, "kind": "poison" },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 25, "turns": 4, "kind": "poison" },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 3 }
       ]
     },
     {
@@ -41,11 +41,11 @@
       "originStory": "Noctharn sat so still on watch that the shadows took them for a tree and settled in the branches. They brought their strength with them.",
       "effects": [
         { "effect": "damageOverTime", "strength": 15, "turns": 4, "kind": "poison" },
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 20, "turns": 4 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 15, "turns": 4, "kind": "poison" },
-        { "effect": "speed", "direction": "down", "strength": 25, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 25, "turns": 4 }
       ]
     },
     {
@@ -62,11 +62,11 @@
       "originStory": "An owl shared the watch one midnight and left some feathers behind. When Noctharn raised them, whatever was creeping closer forgot why it had come.",
       "effects": [
         { "effect": "stun" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "stun" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 3 }
       ]
     },
     {
@@ -83,11 +83,11 @@
       "originStory": "A night snake fell asleep in Noctharn's hood and stayed for the whole season. Anything that leaned in too close was sorry.",
       "effects": [
         { "effect": "damageOverTime", "strength": 35, "turns": 4, "kind": "poison" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 40, "turns": 4, "kind": "poison" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 3 }
       ]
     },
     {
@@ -104,11 +104,11 @@
       "originStory": "They say the sun once went dark at noon, and only Noctharn was not afraid. They put the darkness on like a hat and began the watch early.",
       "effects": [
         { "effect": "damageOverTime", "strength": 25, "turns": 4, "kind": "poison" },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 30, "turns": 4, "kind": "poison" },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 3 }
       ]
     },
     {
@@ -210,12 +210,12 @@
       "effects": [
         { "effect": "invisible" },
         { "effect": "recovery", "strength": 30, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 60, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 60, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "invisible" },
         { "effect": "recovery", "strength": 30, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 70, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 70, "turns": 3 }
       ]
     },
     {
@@ -335,11 +335,11 @@
       "originStory": "Noctharn went out at dusk in a cloak so plain that nobody looked at it for long. What was in its pockets was another matter.",
       "effects": [
         { "effect": "damageOverTime", "strength": 10, "turns": 4, "kind": "poison" },
-        { "effect": "shield", "strength": 15, "turns": 2 }
+        { "effect": "shield", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 10, "turns": 4, "kind": "poison" },
-        { "effect": "shield", "strength": 20, "turns": 2 }
+        { "effect": "shield", "strength": 20, "turns": 3 }
       ]
     },
     {
@@ -355,12 +355,12 @@
       "exDescription": "The shield is bigger.",
       "originStory": "After a hard night, Noctharn hung their worries in the shadow of a tree and walked away lighter. The shadow did not seem to mind.",
       "effects": [
-        { "effect": "shield", "strength": 15, "turns": 2 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "shield", "strength": 15, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 20, "turns": 2 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "shield", "strength": 20, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ]
     },
     {
@@ -419,11 +419,11 @@
       "originStory": "When the sky went dark at noon, Noctharn sent the others to hide and stayed outside. They say the dark itself came down to cover them.",
       "effects": [
         { "effect": "invisible" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "invisible" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 3 }
       ]
     },
     {
@@ -440,11 +440,11 @@
       "originStory": "Noctharn had their own way of saying good night: a small sting and a quick exit. It kept curious animals out of the food.",
       "effects": [
         { "effect": "damageOverTime", "strength": 10, "turns": 4, "kind": "poison" },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 10, "turns": 4, "kind": "poison" },
-        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 20, "turns": 4 }
       ]
     },
     {

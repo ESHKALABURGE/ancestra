@@ -143,6 +143,9 @@ const going = (details: Partial<Battle> = {}): Battle => ({
     moves: [asMove(LASH, ["wild-1", "wild-2"]), asMove(WAVE, null), asMove(MEND, ["mine-a", "mine-b"]), PLAIN],
   },
   upcomingTurns: ["mine-a", "wild-2", "mine-b", "wild-1", "mine-a", "wild-2"],
+  upcomingRounds: [1, 1, 1, 1, 2, 2],
+  round: 1,
+  suddenDeath: { startsAfterRound: 10, share: 0 },
   tieBreakOrder: ["wild-1", "mine-a", "wild-2", "mine-b"],
   eventsFrom: 0,
   events: [],
@@ -296,7 +299,7 @@ test("only an EX skill has the EX mark", () => {
 
 test("a skill it cannot pay for says what it costs and cannot be picked", () => {
   const text = words(going());
-  expect(text).toContain("Made-up Shell. Shield 25 for 2 turns. Target: itself. Not enough mana. It costs 8.");
+  expect(text).toContain("Made-up Shell. Shield 25 for 2 rounds. Target: itself. Not enough mana. It costs 8.");
   expect(text).toContain("Made-up Hush. Stun. Target: one enemy. Not enough mana. It costs 7.");
   const pressable = Object.fromEntries(choices(going()).map((button) => [nameOnly(button.label), !button.disabled]));
   expect(pressable).toEqual({
@@ -378,10 +381,23 @@ test("after a move that needs a target is picked, the targets the server allows 
 
 test("the upcoming turn order is always shown, in the server's order, with the creature moving now marked", () => {
   const text = words(going());
-  expect(text).toContain("Turn order Your Alder 1 Moving now Wild Cedar 2 Your Alder 2 Wild Cedar 1 Your Alder 1 Wild Cedar 2 Your team");
+  expect(text).toContain("Turn order Your Alder 1 Moving now Wild Cedar 2 Your Alder 2 Wild Cedar 1 Your Alder 1 Wild Cedar 2 Sudden death after round 10 Your team");
   expect(text.match(/Moving now/g)).toHaveLength(1);
   // It is also there while a target is being chosen.
   expect(words(going(), { creatureId: "mine-a", skillId: "made-up-lash" })).toContain("Turn order Your Alder 1 Moving now Wild Cedar 2");
+});
+
+test("the strip says which round it is and where the next one starts", () => {
+  const html = page(going({ round: 4, upcomingTurns: ["mine-a", "wild-1", "mine-a"], upcomingRounds: [4, 4, 5] }));
+  expect(html).toContain('<b class="anc-b-order__round"><span>Round </span>4</b>');
+  expect(html.match(/data-round="\d+"/g)).toEqual(['data-round="5"']);
+});
+
+test("sudden death is announced before it starts, and then says what it takes", () => {
+  const near = (round: number, share = 0) => words(going({ round, upcomingRounds: Array(6).fill(round), suddenDeath: { startsAfterRound: 10, share } }));
+  expect(near(3)).toContain("Sudden death after round 10");
+  expect(near(10)).toContain("Sudden death next round");
+  expect(near(12, 0.1)).toContain("Sudden death: everyone loses 10%");
 });
 
 test("the turn order is whatever the server sends: a new answer after a skill changes it is a new list", () => {
@@ -445,7 +461,7 @@ test("what is on a creature is told in plain words", () => {
     ],
   });
   const text = words(view);
-  expect(text).toContain("Your Alder 1 Health 110 / 110 On it: Shield 20, 2 turns left; Speed down 20%, 1 turn left.");
+  expect(text).toContain("Your Alder 1 Health 110 / 110 On it: Shield 20, 2 rounds left; Speed down 20%, 1 round left.");
   expect(text).toContain("Wild Cedar 1 Health 110 / 110 On it: Stunned.");
 });
 
@@ -928,18 +944,18 @@ test("skillEffectsToMetrics and targetShortLabel convert every SkillEffect varia
     { kind: "sweep", value: "18", sub: "ALL", label: "Sweep, strength 18" },
     { kind: "flurry", value: "36", sub: "3x", label: "Flurry, strength 36 shared over 3 hits" },
     { kind: "heal", value: "+22", label: "Heal 22" },
-    { kind: "shield", value: "25", sub: "2T", label: "Shield 25 for 2 turns" },
-    { kind: "recovery", value: "+24", sub: "3T", label: "Recovery 24 shared over 3 turns" },
-    { kind: "burn", value: "18", sub: "2T", label: "Burn, strength 18 shared over 2 turns" },
-    { kind: "poison", value: "15", sub: "3T", label: "Poison, strength 15 shared over 3 turns" },
+    { kind: "shield", value: "25", sub: "2R", label: "Shield 25 for 2 rounds" },
+    { kind: "recovery", value: "+24", sub: "3R", label: "Recovery 24 shared over 3 rounds" },
+    { kind: "burn", value: "18", sub: "2R", label: "Burn, strength 18 shared over 2 rounds" },
+    { kind: "poison", value: "15", sub: "3R", label: "Poison, strength 15 shared over 3 rounds" },
     { kind: "stun", value: "STUN", label: "Stun" },
-    { kind: "provoke", value: "TAUNT", sub: "2T", label: "Provoke for 2 turns" },
-    { kind: "speedUp", value: "+25%", sub: "2T", label: "Speed up 25% for 2 turns" },
-    { kind: "speedDown", value: "-20%", sub: "1T", label: "Speed down 20% for 1 turn" },
+    { kind: "provoke", value: "TAUNT", sub: "2R", label: "Provoke for 2 rounds" },
+    { kind: "speedUp", value: "+25%", sub: "2R", label: "Speed up 25% for 2 rounds" },
+    { kind: "speedDown", value: "-20%", sub: "1R", label: "Speed down 20% for 1 round" },
     { kind: "invisible", value: "STEALTH", label: "Invisible" },
     { kind: "cleanse", value: "CLEANSE", label: "Cleanse" },
-    { kind: "empower", value: "+20%", sub: "2T", label: "Empower 20% for 2 turns" },
-    { kind: "expose", value: "-15%", sub: "2T", label: "Expose 15% for 2 turns" },
+    { kind: "empower", value: "+20%", sub: "2R", label: "Empower 20% for 2 rounds" },
+    { kind: "expose", value: "-15%", sub: "2R", label: "Expose 15% for 2 rounds" },
   ]);
 
   // Untagged legacy damageOverTime infers burn for Emberoth, poison for Noctharn, and dot otherwise

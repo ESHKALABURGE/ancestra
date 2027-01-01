@@ -54,7 +54,7 @@ const amountWords = (amount: number) => `${amount > 0 ? "+" : ""}${Math.round(am
 
 function Turns({ events, creatures, partsById, nameOf, sentence, nothing = "Nothing yet." }: Omit<FightLogProps, "open" | "onOpen">) {
   const [read, setRead] = useState<number | null>(null);
-  const turns = useMemo(() => turnsIn(events, creatures.map(({ id }) => id)), [events, creatures]);
+  const turns = useMemo(() => turnsIn(events), [events]);
   if (turns.length === 0) {
     return (
       <div>
@@ -72,20 +72,28 @@ function Turns({ events, creatures, partsById, nameOf, sentence, nothing = "Noth
       </span>
     );
   };
-  const row = (turn: LogTurn, older: LogTurn | undefined) => {
+  const row = (turn: LogTurn) => {
     const by = creatures.find(({ id }) => id === turn.byId);
     const said = <span className="anc-sr-only">{turn.events.map(sentence).join(" ")}</span>;
+    if (turn.ends) {
+      return (
+        <li key={turn.key} className="anc-b-round" data-round={turn.round}>
+          {said}
+          <b aria-hidden="true">Round {turn.round} ends</b>
+          {turn.reached.some(({ amount }) => amount) && <span aria-hidden="true">{turn.reached.map(({ id, amount, defeated }) => face(id, amount, defeated))}</span>}
+        </li>
+      );
+    }
     // What the classes do by themselves before the first turn is no card anybody used.
     if (!by) return <li key={turn.key} className="anc-sr-only">{said}</li>;
     const card = turn.skillId === null ? null : playedCard(by, turn.skillId, turn.ex);
     const reading = read === turn.key;
     const targets = drawnTargets(by.id, turn.reached);
-    const newRound = older !== undefined && older.byId !== null && older.round !== turn.round;
     return (
-      <li key={turn.key} className="anc-b-turn" data-side={by.side} data-round-starts={newRound || undefined}>
+      <li key={turn.key} className="anc-b-turn" data-side={by.side}>
         {said}
         <div className="anc-b-turn__row">
-          <span aria-hidden="true">{face(by.id, turn.lostAtStart > 0 ? -turn.lostAtStart : null, turn.kind === "fell")}</span>
+          <span aria-hidden="true">{face(by.id, null, false)}</span>
           {card ? (
             <button type="button" aria-expanded={reading} aria-label={card.name === "?" ? "A skill you have not discovered" : card.name} title={card.name} onClick={() => setRead(reading ? null : turn.key)}>
               <PlayedCard card={card} />
@@ -117,7 +125,7 @@ function Turns({ events, creatures, partsById, nameOf, sentence, nothing = "Noth
   };
   return (
     <div>
-      <ol reversed>{turns.map((turn, place) => row(turn, turns[place - 1])).reverse()}</ol>
+      <ol reversed>{turns.map(row).reverse()}</ol>
     </div>
   );
 }

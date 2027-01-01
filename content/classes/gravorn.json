@@ -19,11 +19,11 @@
       "exDescription": "The shield is bigger.",
       "originStory": "Gravorn laid a ring of pebbles around the place where they slept, to say that somebody was home. Trouble always knocked there first.",
       "effects": [
-        { "effect": "shield", "strength": 10, "turns": 2 },
+        { "effect": "shield", "strength": 10, "turns": 3 },
         { "effect": "mana", "strength": 1 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 15, "turns": 2 },
+        { "effect": "shield", "strength": 15, "turns": 3 },
         { "effect": "mana", "strength": 1 }
       ]
     },
@@ -40,12 +40,12 @@
       "exDescription": "The enemy takes even more damage.",
       "originStory": "Gravorn held a flat piece of slate over their eyes to keep the rain off. Through the gap, they could see just where a rock would crack.",
       "effects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 15, "turns": 2 },
-        { "effect": "shield", "strength": 15, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 15, "turns": 3 },
+        { "effect": "shield", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 },
-        { "effect": "shield", "strength": 15, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 3 },
+        { "effect": "shield", "strength": 15, "turns": 3 }
       ]
     },
     {
@@ -62,11 +62,11 @@
       "originStory": "A boulder blocked the path, so Gravorn leaned their forehead on it and pushed. By evening it had moved, and nothing has hurried past Gravorn since.",
       "effects": [
         { "effect": "strike", "strength": 25 },
-        { "effect": "provoke", "turns": 2 }
+        { "effect": "provoke", "turns": 3 }
       ],
       "exEffects": [
         { "effect": "strike", "strength": 30 },
-        { "effect": "provoke", "turns": 2 }
+        { "effect": "provoke", "turns": 3 }
       ]
     },
     {
@@ -82,12 +82,12 @@
       "exDescription": "The shield is bigger.",
       "originStory": "Gravorn held up a leaning cliff with their own head while the others finished the wall. The cliff stayed up, and so did Gravorn.",
       "effects": [
-        { "effect": "provoke", "turns": 2 },
-        { "effect": "shield", "strength": 20, "turns": 2 }
+        { "effect": "provoke", "turns": 3 },
+        { "effect": "shield", "strength": 20, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "provoke", "turns": 2 },
-        { "effect": "shield", "strength": 25, "turns": 2 }
+        { "effect": "provoke", "turns": 3 },
+        { "effect": "shield", "strength": 25, "turns": 3 }
       ]
     },
     {
@@ -103,15 +103,15 @@
       "exDescription": "Heals more over time.",
       "originStory": "Gravorn added a stone to the pile every day and never took one away. They say it became the first mountain, and this is its peak.",
       "effects": [
-        { "effect": "provoke", "turns": 2 },
+        { "effect": "provoke", "turns": 3 },
         { "effect": "recovery", "strength": 25, "turns": 3 },
-        { "effect": "shield", "strength": 25, "turns": 2 },
+        { "effect": "shield", "strength": 25, "turns": 3 },
         { "effect": "mana", "strength": 2 }
       ],
       "exEffects": [
-        { "effect": "provoke", "turns": 2 },
+        { "effect": "provoke", "turns": 3 },
         { "effect": "recovery", "strength": 30, "turns": 3 },
-        { "effect": "shield", "strength": 25, "turns": 2 },
+        { "effect": "shield", "strength": 25, "turns": 3 },
         { "effect": "mana", "strength": 2 }
       ]
     },
@@ -147,10 +147,10 @@
       "exDescription": "The enemy takes even more damage.",
       "originStory": "Slate splits along lines that most people never see. Gravorn would look at a piece all morning, then tap it, and it fell open.",
       "effects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 30, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 30, "turns": 3 }
       ]
     },
     {
@@ -166,11 +166,11 @@
       "exDescription": "The taunt lasts longer.",
       "originStory": "The wind told Gravorn to move, and then the rain did. Gravorn stayed, and the longer they stayed, the better they felt.",
       "effects": [
-        { "effect": "provoke", "turns": 2 },
+        { "effect": "provoke", "turns": 3 },
         { "effect": "mana", "strength": 3 }
       ],
       "exEffects": [
-        { "effect": "provoke", "turns": 3 },
+        { "effect": "provoke", "turns": 4 },
         { "effect": "mana", "strength": 3 }
       ]
     },
@@ -187,12 +187,12 @@
       "exDescription": "All enemies take even more damage.",
       "originStory": "When a storm came for the shelter, Gravorn stood outside and glared at it. The storm forgot the shelter and picked a fight with Gravorn.",
       "effects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 },
-        { "effect": "speed", "direction": "down", "strength": 15, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 3 },
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 },
-        { "effect": "speed", "direction": "down", "strength": 15, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 3 },
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 }
       ]
     },
     {
@@ -208,12 +208,12 @@
       "exDescription": "The shield is bigger.",
       "originStory": "From the top of their pile of stones, Gravorn could see every friend. They sat up there each evening until the last one was home.",
       "effects": [
-        { "effect": "shield", "strength": 20, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
+        { "effect": "shield", "strength": 20, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 25, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
+        { "effect": "shield", "strength": 25, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 3 }
       ]
     },
     {
@@ -311,13 +311,13 @@
       "originStory": "Gravorn broke a road through the mountain with hammers nobody else could lift. The rubble piled up beside them and became the walls.",
       "effects": [
         { "effect": "strike", "strength": 65 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 },
-        { "effect": "shield", "strength": 10, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 3 },
+        { "effect": "shield", "strength": 10, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "strike", "strength": 75 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 },
-        { "effect": "shield", "strength": 10, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 3 },
+        { "effect": "shield", "strength": 10, "turns": 3 }
       ]
     },
     {
@@ -333,10 +333,10 @@
       "exDescription": "The shield is bigger.",
       "originStory": "Gravorn picked up useful pebbles all day long and put them in their pockets. By evening, it was as good as armor.",
       "effects": [
-        { "effect": "shield", "strength": 25, "turns": 3 }
+        { "effect": "shield", "strength": 25, "turns": 4 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 30, "turns": 3 }
+        { "effect": "shield", "strength": 30, "turns": 4 }
       ]
     },
     {
@@ -353,11 +353,11 @@
       "originStory": "The first shelter was a flat stone, held up over a friend in the rain. Gravorn's arms ached all night, and the friend stayed dry.",
       "effects": [
         { "effect": "strike", "strength": 10 },
-        { "effect": "shield", "strength": 15, "turns": 2 }
+        { "effect": "shield", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "strike", "strength": 10 },
-        { "effect": "shield", "strength": 20, "turns": 2 }
+        { "effect": "shield", "strength": 20, "turns": 3 }
       ]
     },
     {
@@ -373,11 +373,11 @@
       "exDescription": "The shield is bigger.",
       "originStory": "Caught out in a hailstorm, Gravorn curled up so tightly that they looked like a boulder. They rolled all the way home without a mark.",
       "effects": [
-        { "effect": "shield", "strength": 25, "turns": 2 },
+        { "effect": "shield", "strength": 25, "turns": 3 },
         { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 30, "turns": 2 },
+        { "effect": "shield", "strength": 30, "turns": 3 },
         { "effect": "cleanse" }
       ]
     },
@@ -394,10 +394,10 @@
       "exDescription": "The shield is bigger.",
       "originStory": "Stone by stone, Gravorn's wall grew until every traveler could fit behind it. It was the first place that anyone called home.",
       "effects": [
-        { "effect": "shield", "strength": 20, "turns": 2 }
+        { "effect": "shield", "strength": 20, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 25, "turns": 2 }
+        { "effect": "shield", "strength": 25, "turns": 3 }
       ]
     },
     {
@@ -413,11 +413,11 @@
       "exDescription": "The shield is bigger.",
       "originStory": "One night the wall fell down, so Gravorn became the wall. The others slept behind their back until morning and never knew.",
       "effects": [
-        { "effect": "shield", "strength": 25, "turns": 2 },
+        { "effect": "shield", "strength": 25, "turns": 3 },
         { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 30, "turns": 2 },
+        { "effect": "shield", "strength": 30, "turns": 3 },
         { "effect": "cleanse" }
       ]
     },
@@ -434,12 +434,12 @@
       "exDescription": "Slows more.",
       "originStory": "Gravorn dragged a string of pebbles along to scare pests away. It turns out that pests follow a noise, so Gravorn learned to run.",
       "effects": [
-        { "effect": "provoke", "turns": 2 },
-        { "effect": "speed", "direction": "down", "strength": 5, "turns": 3 }
+        { "effect": "provoke", "turns": 3 },
+        { "effect": "speed", "direction": "down", "strength": 5, "turns": 4 }
       ],
       "exEffects": [
-        { "effect": "provoke", "turns": 2 },
-        { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 }
+        { "effect": "provoke", "turns": 3 },
+        { "effect": "speed", "direction": "down", "strength": 10, "turns": 4 }
       ]
     },
     {
@@ -475,11 +475,11 @@
       "originStory": "Gravorn moved the biggest boulders by rope, swinging them into place. It was wise to stand well back, and not everyone was wise.",
       "effects": [
         { "effect": "sweep", "strength": 15 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "sweep", "strength": 20 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 3 }
       ]
     },
     {
@@ -496,11 +496,11 @@
       "originStory": "Every evening, Gravorn swept the loose stones away from the door. It was noisy work, and everything outside knew who to be angry with.",
       "effects": [
         { "effect": "sweep", "strength": 15 },
-        { "effect": "provoke", "turns": 2 }
+        { "effect": "provoke", "turns": 3 }
       ],
       "exEffects": [
         { "effect": "sweep", "strength": 20 },
-        { "effect": "provoke", "turns": 2 }
+        { "effect": "provoke", "turns": 3 }
       ]
     },
     {
@@ -517,13 +517,13 @@
       "originStory": "They say the whole world jumped when Gravorn set the last stone on the mountain. Everything alive turned to look at them.",
       "effects": [
         { "effect": "sweep", "strength": 30 },
-        { "effect": "speed", "direction": "down", "strength": 5, "turns": 2 },
-        { "effect": "shield", "strength": 10, "turns": 2 }
+        { "effect": "speed", "direction": "down", "strength": 5, "turns": 3 },
+        { "effect": "shield", "strength": 10, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "sweep", "strength": 35 },
-        { "effect": "speed", "direction": "down", "strength": 5, "turns": 2 },
-        { "effect": "shield", "strength": 10, "turns": 2 }
+        { "effect": "speed", "direction": "down", "strength": 5, "turns": 3 },
+        { "effect": "shield", "strength": 10, "turns": 3 }
       ]
     }
   ]

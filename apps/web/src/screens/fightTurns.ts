@@ -4,8 +4,8 @@ import { PLAIN_ATTACK_ID } from "../../../../packages/game-rules/src/battle/stat
 // What happened in a fight, a turn at a time: who acted, with what, and whom it reached. It only sorts what the server
 // sent, for the log to draw (FightLog.tsx).
 
-/** What a creature did with its turn. "fell" is a turn that never came to a move: a burn or a poison beat the creature first. */
-export type TurnKind = "skill" | "plain" | "rest" | "stunned" | "timedOut" | "fell";
+/** What a creature did with its turn. */
+export type TurnKind = "skill" | "plain" | "rest" | "stunned" | "timedOut";
 
 /** One creature a move reached. `amount` is Health: below zero lost, above zero won back. Null when it was something else. */
 export interface Reached {
@@ -19,21 +19,21 @@ export interface LogTurn {
   key: number;
   /** Which round it was in: a round is over once every creature still standing has had a turn (battle.md 1.2). */
   round: number;
-  /** Null for what happened before anybody's first turn. */
+  /** Null for what happened before anybody's first turn, and for the end of a round. */
   byId: string | null;
+  /** True for the end of a round: what burned, healed and ran out then, for everybody together. */
+  ends: boolean;
   /** Null while it still has to choose. */
   kind: TurnKind | null;
   skillId: string | null;
   ex: boolean;
   /** The mana Rest gave. */
   mana: number | null;
-  /** The Health it lost as its turn began, to a burn or the like. */
-  lostAtStart: number;
   reached: Reached[];
   events: BattleEvent[];
 }
 
-const newTurn = (key: number, byId: string | null, round: number): LogTurn => ({ key, round, byId, kind: null, skillId: null, ex: false, mana: null, lostAtStart: 0, reached: [], events: [] });
+const newTurn = (key: number, byId: string | null, round: number): LogTurn => ({ key, round, byId, ends: false, kind: null, skillId: null, ex: false, mana: null, reached: [], events: [] });
 
 /** Whom a move reached because of its own skill. What a class does by itself is in the words only. */
 function reach(turn: LogTurn, id: string, amount: number | null = null, defeated = false) {
@@ -43,23 +43,13 @@ function reach(turn: LogTurn, id: string, amount: number | null = null, defeated
   one.defeated ||= defeated;
 }
 
-/** Every turn of a fight, oldest first. `creatureIds` is everybody in it. */
-export function turnsIn(events: readonly BattleEvent[], creatureIds: readonly string[]): LogTurn[] {
+/** Every turn of a fight and every end of a round, oldest first. */
+export function turnsIn(events: readonly BattleEvent[]): LogTurn[] {
   const turns: LogTurn[] = [];
   let round = 1;
-  const standing = new Set(creatureIds);
-  const acted = new Set<string>();
   let turn = newTurn(0, null, round);
 
   const close = () => {
-    if (turn.byId !== null) {
-      if (turn.kind !== null) acted.add(turn.byId);
-      else if (!standing.has(turn.byId)) turn.kind = "fell";
-      if ([...standing].every((id) => acted.has(id))) {
-        round += 1;
-        acted.clear();
-      }
-    }
     if (turn.byId !== null || turn.events.length > 0) turns.push(turn);
   };
   /** The turn of this creature: the one that has begun without a move yet, or a new one. */
@@ -71,13 +61,17 @@ export function turnsIn(events: readonly BattleEvent[], creatureIds: readonly st
 
   for (const event of events) {
     switch (event.type) {
+      case "roundEnded":
+        close();
+        turn = { ...newTurn(turns.length, null, event.round), ends: true };
+        round = event.round + 1;
+        break;
       case "damageOverTime":
       case "suddenDeathDamage":
-        turnOf(event.targetId);
-        turn.lostAtStart += event.amount;
+        reach(turn, event.targetId, -event.amount, event.defeated);
         break;
       case "recovery":
-        turnOf(event.targetId);
+        reach(turn, event.targetId, event.amount);
         break;
       case "turnLost":
         turnOf(event.creatureId);
@@ -122,7 +116,6 @@ export function turnsIn(events: readonly BattleEvent[], creatureIds: readonly st
         return missing;
       }
     }
-    if ("defeated" in event && event.defeated) standing.delete(event.targetId);
     turn.events.push(event);
   }
   close();

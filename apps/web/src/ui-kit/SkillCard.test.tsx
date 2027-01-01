@@ -133,7 +133,7 @@ describe("ClassEmblemIcon and SkillMetricIcon", () => {
 
 describe("SkillCard", () => {
   test("renders skill name, illustrated art img, description tooltip, part slot, and top-right root class emblem", () => {
-    const desc = "Strikes one enemy and leaves a scorching burn for 2 turns.";
+    const desc = "Strikes one enemy and leaves a scorching burn for 2 rounds.";
     const out = html(
       <SkillCard
         skillId="sunfire-halo"
@@ -182,9 +182,9 @@ describe("SkillCard", () => {
   test("renders scannable visual metric badge tray, targetLabel pill, and preserves accessible description", () => {
     const metrics: SkillCardMetric[] = [
       { kind: "strike", value: "28", label: "Strike for 28 damage" },
-      { kind: "poison", value: "24", sub: "3T", label: "Poison 24 over 3 turns" },
+      { kind: "poison", value: "24", sub: "3R", label: "Poison 24 over 3 rounds" },
     ];
-    const desc = "Strikes one enemy for 28 damage and poisons for 24 over 3 turns.";
+    const desc = "Strikes one enemy for 28 damage and poisons for 24 over 3 rounds.";
     const out = html(
       <SkillCard
         skillId="eclipse-scythes"
@@ -208,7 +208,7 @@ describe("SkillCard", () => {
     expect(out).toContain('data-metric-icon="poison"');
     expect(out).toContain(">28<");
     expect(out).toContain(">24<");
-    expect(out).toContain(">3T<");
+    expect(out).toContain(">3R<");
     expect(out).toContain('data-skill-target="true"');
     expect(out).toContain('data-metric-icon="target"');
     expect(out).toContain("1 Enemy");
@@ -224,13 +224,13 @@ describe("SkillCard", () => {
       { kind: "sweep", value: "20", sub: "ALL" },
       { kind: "flurry", value: "24", sub: "3x" },
       { kind: "heal", value: "+26" },
-      { kind: "shield", value: "24", sub: "2T" },
-      { kind: "recovery", value: "+18", sub: "3T" },
-      { kind: "burn", value: "24", sub: "3T" },
-      { kind: "poison", value: "24", sub: "3T" },
-      { kind: "dot", value: "18", sub: "2T" },
+      { kind: "shield", value: "24", sub: "2R" },
+      { kind: "recovery", value: "+18", sub: "3R" },
+      { kind: "burn", value: "24", sub: "3R" },
+      { kind: "poison", value: "24", sub: "3R" },
+      { kind: "dot", value: "18", sub: "2R" },
       { kind: "stun", value: "STUN" },
-      { kind: "provoke", value: "TAUNT", sub: "2T" },
+      { kind: "provoke", value: "TAUNT", sub: "2R" },
       { kind: "speedUp", value: "+20%", sub: "SPD" },
       { kind: "speedDown", value: "-20%", sub: "SPD" },
       { kind: "invisible", value: "STEALTH" },

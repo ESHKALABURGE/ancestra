@@ -4,7 +4,6 @@ import {
   playMove,
   startBattleWithEvents,
   STARTING_BATTLE_RULES,
-  turnQueue,
   type Battle,
   type BattleEvent,
   type BattleRules,
@@ -37,12 +36,13 @@ import {
   movesOf,
   plainAttackCard,
   restOffer,
-  withMana,
+  roundsIn,
+  readyToPlay,
   type RestOffer,
   PLAYER_SIDE,
-  UPCOMING_TURNS_SENT,
   type BattleSkillView,
   type MoveView,
+  type SuddenDeathView,
 } from "./battles";
 import { acceptedChallengeOf } from "./challenges";
 import { namesOf } from "./creatures";
@@ -133,7 +133,7 @@ const isIn = (match: Pick<Match, "playerAId" | "playerBId">, playerId: PlayerId)
   match.playerAId === playerId || match.playerBId === playerId;
 
 /** The battle of a match as the battle rules read it. Null for a match that was forfeited before its first turn. */
-export const battleInMatch = (match: Pick<Match, "battle">) => (match.battle ? withMana(match.battle as Battle) : null);
+export const battleInMatch = (match: Pick<Match, "battle">) => (match.battle ? readyToPlay(match.battle as Battle) : null);
 /** Everything that has happened in a match's battle, oldest first. */
 export const eventsInMatch = (match: Pick<Match, "events">) => match.events as BattleEvent[];
 
@@ -617,6 +617,12 @@ export type MatchView =
       timedOutTurnsInARow: Record<DraftSide, number> | null;
       /** The creature moving now, then the turns after it if nothing else changes (battle.md 1.5). Empty once over. */
       upcomingTurns: string[];
+      /** The round each of those turns is in, in the same order, so the screen can show where the next round starts. */
+      upcomingRounds: number[];
+      /** The round being played, from 1: it ends once everybody still standing has had a turn (battle.md 1.2). */
+      round: number;
+      /** The last round without sudden death, and the share of its full Health each creature loses at the end of this one (7.4). */
+      suddenDeath: SuddenDeathView;
       /** Who goes first when everything else is tied. Drawn once, and shown to both sides (battle.md 1.3). */
       tieBreakOrder: string[];
       /** The number of the first event below, counting every event of the match from 0. */
@@ -708,7 +714,7 @@ async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEv
     turnSeconds: MATCH_SETTINGS.turnSeconds,
     timedOutTurnsToForfeit: MATCH_SETTINGS.timedOutTurnsToForfeit,
     timedOutTurnsInARow: match.result ? null : { ...timedOutInARow(match) },
-    upcomingTurns: going ? turnQueue(battle, MATCH_RULES, UPCOMING_TURNS_SENT) : [],
+    ...(battle ? roundsIn(battle, MATCH_RULES, going) : { upcomingTurns: [], upcomingRounds: [], round: 1, suddenDeath: { startsAfterRound: MATCH_RULES.settings.suddenDeath.startsAfterRound, share: 0 } }),
     tieBreakOrder: battle ? [...battle.turnOrder.tieBreakOrder] : [],
     eventsFrom: from,
     events: eventsFor(known, fighters, youAre, events.slice(from)),

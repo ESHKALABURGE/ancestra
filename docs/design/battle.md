@@ -41,6 +41,8 @@ Illustration only (not real stats): with Speed 100 against Speed 10, every cycle
 
 The count used to run over the whole battle, which let a fast creature get two turns ahead once and no further. Counting per cycle replaced that (`docs/decisions/2026-12-27-two-turn-limit-counts-per-cycle.md`, #267).
 
+**On the screen a cycle is called a round.** The round is over after the turn that closed the cycle has been played out. Everything that ticks or runs out does so then, for everybody together (section 7.3), and the next round starts. The strip of coming turns shows the number of the round and where the next one starts.
+
 This one rule is what stops the two classic abuses of a speed meter: one creature acting again and again, and one creature never getting to act. It applies whatever skills are used.
 
 ### 1.3 Ties
@@ -463,7 +465,7 @@ A skill has:
 - **The same effect does not stack.** If an effect lands on a creature that already has it, a stronger one takes its place, and one just as strong restarts the timer. **A weaker one changes nothing,** not even the timer, and the battle says so. Different effects sit side by side. (`docs/decisions/2026-12-28-a-weak-effect-does-not-restart-a-stronger-one.md`)
 - **Burn and poison are two different effects.** A creature can carry one burn and one poison at most, each with its own strength and timer. A second burn meets only the burn, and a second poison only the poison. Cleanse removes both.
 - **Damage over time with no label counts as the same effect as either.** Whichever lands first, the stronger one stays with its own name, and a weaker one changes nothing. On a creature that has both a burn and a poison, it meets the stronger of the two and leaves the other alone. So a creature never carries more than two.
-- **Durations are counted in the affected creature's own turns.**
+- **Durations are counted in rounds.** The round an effect lands in counts. The number on it goes down by one at the end of every round, and at 0 it is gone.
 - **Mana.** Each creature has its own, from 0 to 10.
   1. It starts a battle with 3 and gains 2 at the start of every one of its turns, also one lost to Stun or to the clock.
   2. A skill is paid for when it is used. A creature without enough mana cannot use it.
@@ -471,19 +473,17 @@ A skill has:
   4. Mana above 10 is lost. Nothing takes mana from a creature except its own skills.
   5. When a skill gives mana to the whole team, it goes to the teammates and not back to the creature that paid. A creature that fights alone gets it itself.
   6. Everyone sees how much mana every creature has.
-- **A turn has a start and an end.** At the start of a creature's turn, in this order:
-  1. Sudden death damage, once it has started (section 7.4).
-  2. Damage over time. A burn and a poison each hurt it, in the order they landed.
-  3. Recovery. A creature defeated by step 1 or 2 is out, so it is not healed.
-  4. A stunned creature loses its turn here.
-  5. Otherwise the creature chooses its move.
-
-  At the end of every turn, a lost one included, the creature's effect timers count down. An effect that lands during a creature's own turn starts counting from its next turn.
+- **The start of a turn.** The creature gains its mana. A stunned creature then loses its turn. Otherwise it chooses its move.
+- **The end of a round.** For every creature still standing, in this order:
+  1. Damage over time. A burn and a poison each hurt, in the order they landed.
+  2. Recovery. A creature defeated by step 1 is not healed.
+  3. Sudden death damage, in every round after the tenth (section 7.4).
+  4. Every effect timer goes down by one.
 - **Stun.** A stunned creature cannot be stunned again until it has taken a real turn. A turn lost to Stun counts as a turn taken (section 1).
 - **Provoke** narrows which targets a player may choose. It never chooses for them (`D-16`). Skills that hit all enemies ignore it.
 - **Invisible:**
   1. A side must always have at least one creature that can be targeted. The last targetable creature on a side cannot become invisible, so it does nothing in a one-creature team.
-  2. A creature must be targetable for one full turn of its own before it can be invisible again. An ally could otherwise keep hiding it.
+  2. It lasts for the round the creature hides in and the next one. After that the creature must be targetable for one full round before it can be invisible again. An ally could otherwise keep hiding it.
   3. It only stops the creature being chosen. Sweep still hits it and damage over time still hurts it.
   4. Invisible and Provoke cancel each other. A creature cannot have both: when one lands on a creature, it removes the other.
   5. A skill that hides the whole team leaves the creature using it in sight. The rest of that skill still reaches everyone.
@@ -498,10 +498,13 @@ A skill has:
 
 ### 7.4 Sudden death
 
-After a set number of turns in one battle, every creature takes damage at the start of each of its turns, and that damage keeps growing until one side falls.
+The first ten rounds are quiet. Every round after that ends with damage to every creature at the same moment: 5% of its full Health in round 11, 10% in round 12, 15% in round 13, and so on.
 
 - It applies in wild battles and PvP.
-- The turn count where it starts and how fast it grows are settings, to be tuned after playing.
+- No shield absorbs it.
+- If the last creatures of both sides fall at the end of the same round, the side with the larger share of its full Health just before wins. If that is equal too, the side of the creature that comes first in the tie-break order wins (section 1.3).
+- The screen shows from the first round when it comes, and turns red once it is there.
+- The round where it starts and how fast it grows are settings. Measured over 480 fights between full teams of one class per creature, played well on both sides: a fight lasts 5 to 7 rounds in the middle, and about 5 in 100 go past round 10.
 - It exists because a team built on Heal, Shield and Recovery could otherwise undo damage for ever, and a PvP match with energy wagered must be able to end.
 
 ### 7.5 The groups

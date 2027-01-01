@@ -5,6 +5,7 @@ import { effectOn } from "./state";
 import {
   creature,
   effectsOn,
+  endRound,
   eventsOf,
   frozen,
   plentyOfMana,
@@ -23,19 +24,19 @@ import {
 // Speeds stay between 20 and 24, so every creature acts once per round, fastest first.
 const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy
 const HEAL = "placeholder-red-eyes-1"; // Heal 20, one ally
-const SHIELD = "placeholder-red-mantle-1"; // Shield 25 for 2 turns, itself
-const TEAM_SHIELD = "placeholder-red-mantle-2"; // Shield 15 for 2 turns, all allies
+const SHIELD = "placeholder-red-mantle-1"; // Shield 25 for 2 rounds, itself
+const TEAM_SHIELD = "placeholder-red-mantle-2"; // Shield 15 for 2 rounds, all allies
 const STUN = "placeholder-red-crown-1"; // Stun, one enemy
-const PROVOKE = "placeholder-red-crown-2"; // Provoke for 2 turns, itself
-const EMPOWER = "placeholder-red-eyes-2"; // Empower 20 for 2 turns, one ally
-const STRIKE_AND_EXPOSE = "placeholder-red-arms-3"; // Strike 40, then Expose 15 for 2 turns, one enemy
-const SPEED_UP = "placeholder-red-tail-1"; // Speed up 20 for 2 turns, itself
-const SPEED_DOWN = "placeholder-red-tail-2"; // Speed down 20 for 2 turns, one enemy
+const PROVOKE = "placeholder-red-crown-2"; // Provoke for 2 rounds, itself
+const EMPOWER = "placeholder-red-eyes-2"; // Empower 20 for 2 rounds, one ally
+const STRIKE_AND_EXPOSE = "placeholder-red-arms-3"; // Strike 40, then Expose 15 for 2 rounds, one enemy
+const SPEED_UP = "placeholder-red-tail-1"; // Speed up 20 for 2 rounds, itself
+const SPEED_DOWN = "placeholder-red-tail-2"; // Speed down 20 for 2 rounds, one enemy
 const SWEEP = "placeholder-blue-arms-2"; // Sweep 15, all enemies
-const RECOVERY = "placeholder-blue-mantle-1"; // Recovery 8 for 3 turns, one ally
+const RECOVERY = "placeholder-blue-mantle-1"; // Recovery 8 for 3 rounds, one ally
 const INVISIBLE = "placeholder-blue-tail-1"; // Invisible, itself
 const CLEANSE = "placeholder-green-eyes-1"; // Cleanse, one ally
-const POISON = "placeholder-green-arms-1"; // Damage over time 8 for 3 turns, one enemy
+const POISON = "placeholder-green-arms-1"; // Damage over time 8 for 3 rounds, one enemy
 const EVERY_SKILL = [
   STRIKE,
   HEAL,
@@ -133,16 +134,15 @@ describe("Shield", () => {
     expect(eventsOf(second.events, "damage")[0]).toMatchObject({ amount: 20, absorbed: 15, healthLost: 5, healthLeft: 95 });
   });
 
-  test("expires after the turns it lasts, counted in its creature's own turns", () => {
-    let battle = play(duel(), SHIELD).battle;
-    expect(of(battle, "me").effects[0].turnsLeft).toBe(2);
-    battle = rest(battle).battle; // foe
-    battle = rest(battle).battle; // me: the first of its two turns
-    expect(of(battle, "me").effects[0].turnsLeft).toBe(1);
-    battle = rest(battle).battle; // foe
-    const last = rest(battle); // me: the second
+  test("expires after the rounds it lasts, and the round it landed in counts", () => {
+    const shielded = play(duel(), SHIELD).battle;
+    expect(of(shielded, "me").effects[0].turnsLeft).toBe(2);
+    const first = endRound(shielded);
+    expect(of(first.battle, "me").effects[0].turnsLeft).toBe(1);
+    expect(eventsOf(first.events, "effectExpired")).toEqual([]);
+    const last = endRound(first.battle);
     expect(eventsOf(last.events, "effectExpired")).toEqual([{ type: "effectExpired", targetId: "me", effect: "shield" }]);
-    expect(of(play(last.battle, STRIKE, "me").battle, "me").health).toBe(70);
+    expect(of(play(restUntil(last.battle, "foe").battle, STRIKE, "me").battle, "me").health).toBe(70);
   });
 
   test("a skill aimed at all allies shields every one of them", () => {
@@ -154,18 +154,18 @@ describe("Shield", () => {
 });
 
 describe("Recovery", () => {
-  test("restores a little Health at the start of each of the creature's turns, for the turns it lasts", () => {
+  test("restores a little Health at the end of each round, for the rounds it lasts", () => {
     let battle = duel();
     battle = rest(battle).battle;
     battle = play(battle, STRIKE, "me").battle;
     const cast = play(battle, RECOVERY, "me");
-    // 24 points in all, shared over 3 turns.
+    // 24 points in all, shared over 3 rounds.
     expect(eventsOf(cast.events, "effectApplied")[0]).toMatchObject({ effect: "recovery", size: 8, turns: 3 });
     battle = cast.battle;
-    const healthAtEachTurn: number[] = [];
+    const healthAfterEachRound: number[] = [];
     for (let turn = 0; turn < 4; turn += 1) {
-      const foeTurn = rest(battle); // the foe's turn, and then the start of mine
-      healthAtEachTurn.push(of(foeTurn.battle, "me").health);
+      const foeTurn = rest(battle); // the foe's turn, and then the end of the round
+      healthAfterEachRound.push(of(foeTurn.battle, "me").health);
       if (turn < 3) {
         expect(eventsOf(foeTurn.events, "recovery")).toEqual([
           { type: "recovery", byId: "me", skillId: RECOVERY, targetId: "me", amount: 8, healthLeft: 78 + 8 * turn },
@@ -175,67 +175,61 @@ describe("Recovery", () => {
       }
       battle = rest(foeTurn.battle).battle;
     }
-    expect(healthAtEachTurn).toEqual([78, 86, 94, 94]);
+    expect(healthAfterEachRound).toEqual([78, 86, 94, 94]);
   });
 });
 
 describe("Damage over time", () => {
-  test("hurts the creature at the start of each of its turns, for the turns it lasts", () => {
+  test("hurts the creature at the end of each round, for the rounds it lasts", () => {
     const cast = play(duel(), POISON, "foe");
     expect(cast.events).toEqual([
       { type: "skillUsed", byId: "me", skillId: POISON, ex: false, targetId: "foe" },
       { type: "effectApplied", byId: "me", skillId: POISON, targetId: "foe", effect: "damageOverTime", size: 8, turns: 3 },
-      // The foe's turn starts.
-      {
-        type: "damageOverTime",
-        byId: "me",
-        skillId: POISON,
-        targetId: "foe",
-        amount: 8,
-        absorbed: 0,
-        healthLost: 8,
-        healthLeft: 92,
-        defeated: false,
-      },
     ]);
-    let battle = cast.battle;
+    expect(of(cast.battle, "foe").health).toBe(100);
+    const first = endRound(cast.battle);
+    expect(eventsOf(first.events, "damageOverTime")).toEqual([
+      { type: "damageOverTime", byId: "me", skillId: POISON, targetId: "foe", amount: 8, absorbed: 0, healthLost: 8, healthLeft: 92, defeated: false },
+    ]);
+    let battle = first.battle;
     const health = [of(battle, "foe").health];
-    for (let turn = 0; turn < 3; turn += 1) {
-      battle = rest(battle).battle; // foe
-      battle = rest(battle).battle; // me, and then the start of the foe's turn
+    for (let round = 0; round < 3; round += 1) {
+      battle = endRound(battle).battle;
       health.push(of(battle, "foe").health);
     }
     expect(health).toEqual([92, 84, 76, 76]);
     expect(effectsOn(battle, "foe")).toEqual([]);
   });
 
-  test("a creature defeated by it at the start of its own turn loses the battle for its side if it was the last", () => {
-    const { battle, events } = play(duel({}, { health: 8 }), POISON, "foe");
-    expect(events.map((event) => event.type)).toEqual(["skillUsed", "effectApplied", "damageOverTime", "ended"]);
+  test("a creature defeated by it at the end of a round loses the battle for its side if it was the last", () => {
+    const { battle, events } = endRound(play(duel({}, { health: 8 }), POISON, "foe").battle);
+    expect(events.slice(-3).map((event) => event.type)).toEqual(["roundEnded", "damageOverTime", "ended"]);
     expect(eventsOf(events, "damageOverTime")[0]).toMatchObject({ healthLeft: 0, defeated: true });
     expect(battle.winner).toBe("left");
     expect(battle.actorId).toBeNull();
   });
 
-  test("a creature defeated by it at the start of its own turn takes no turn, and the battle moves on", () => {
+  test("a creature defeated by it still had its turn in that round, and is out of the next one", () => {
     const battle = start(
       creature("me", "left", EVERY_SKILL, { speed: 22 }),
       creature("weak", "right", EVERY_SKILL, { speed: 21, health: 8 }),
       creature("foe", "right", EVERY_SKILL, { speed: 20 }),
     );
-    const { battle: after, events } = play(battle, POISON, "weak");
+    const cast = play(battle, POISON, "weak").battle;
+    expect(cast.actorId).toBe("weak");
+    const { battle: after, events } = endRound(cast);
     expect(eventsOf(events, "damageOverTime")[0]).toMatchObject({ targetId: "weak", defeated: true });
     expect(of(after, "weak").defeated).toBe(true);
     expect(after.winner).toBeNull();
-    expect(after.actorId).toBe("foe");
-    expect(after.movesPlayed).toBe(1);
+    expect([after.round, after.actorId]).toEqual([2, "me"]);
+    expect(rest(after).battle.actorId).toBe("foe");
   });
 
   test("is worked out when it lands, with every damage adjustment and no lucky hit (creatures.md 6.4)", () => {
     // Every hit by "me" is lucky, and the foe is exposed. A Strike shows both. The poison shows only the second.
     const battle = put(duel({ luck: 1 }), "foe", effect("expose", 50, 5, "me"));
     expect(eventsOf(play(battle, STRIKE, "foe").events, "damage")[0]).toMatchObject({ amount: 68, lucky: true });
-    expect(eventsOf(play(battle, POISON, "foe").events, "damageOverTime")[0]).toMatchObject({ amount: 12 });
+    expect(eventsOf(endRound(play(battle, POISON, "foe").battle).events, "damageOverTime")[0]).toMatchObject({ amount: 12 });
   });
 });
 
@@ -247,6 +241,8 @@ describe("Stun", () => {
       { type: "effectApplied", byId: "me", skillId: STUN, targetId: "foe", effect: "stun", size: 0, turns: null },
       { type: "turnLost", creatureId: "foe", reason: "stun" },
       { type: "effectExpired", targetId: "foe", effect: "stun" },
+      // The lost turn was the last one of the round.
+      { type: "roundEnded", round: 1 },
     ]);
     expect(battle.actorId).toBe("me");
     expect(battle.movesPlayed).toBe(1);
@@ -279,11 +275,10 @@ describe("Stun", () => {
     expect(second.battle.actorId).toBe("a");
   });
 
-  test("the timers on a stunned creature still count down in the turn it loses", () => {
-    let battle = rest(duel()).battle;
-    battle = play(battle, SHIELD).battle; // foe shields itself for 2 turns
-    battle = play(battle, STUN, "foe").battle; // the foe loses its next turn
-    expect(of(battle, "foe").effects.find((active) => active.kind === "shield")!.turnsLeft).toBe(1);
+  test("the round still ends for a stunned creature: its timers go down too", () => {
+    const battle = play(put(duel(), "foe", effect("shield", 25, 3)), STUN, "foe").battle; // the foe loses its turn, the last one of the round
+    expect(battle.round).toBe(2);
+    expect(of(battle, "foe").effects.map((active) => [active.kind, active.turnsLeft])).toEqual([["shield", 2]]);
   });
 });
 
@@ -325,11 +320,11 @@ describe("Provoke", () => {
     expect(eventsOf(events, "damage").map((event) => event.targetId)).toEqual(["guard", "foe"]);
   });
 
-  test("it lasts for the turns it says, then every enemy can be chosen again", () => {
-    let battle = provoked();
-    battle = restUntil(rest(battle).battle, "me").battle; // the guard has had one turn since
+  test("it lasts for the rounds it says, then every enemy can be chosen again", () => {
+    let battle = provoked(); // it landed in round 1, and this is round 2
     expect(targetsOf(battle, STRIKE)).toEqual(["guard"]);
-    battle = restUntil(rest(battle).battle, "me").battle; // and now two
+    battle = restUntil(rest(battle).battle, "friend").battle;
+    battle = restUntil(endRound(battle).battle, "me").battle; // both rounds are over
     expect(targetsOf(battle, STRIKE)).toEqual(["guard", "foe"]);
   });
 
@@ -342,15 +337,14 @@ describe("Provoke", () => {
 });
 
 describe("Speed up or down", () => {
-  test("Speed up raises a creature's Speed for the turns it lasts, then its Speed goes back", () => {
+  test("Speed up raises a creature's Speed for the rounds it lasts, then its Speed goes back", () => {
     let battle = play(duel(), SPEED_UP).battle;
-    expect(speedOf(battle, "me")).toBeCloseTo(25.2);
-    let turnsWithIt = 0;
-    while (effectsOn(battle, "me").includes("speedUp")) {
-      if (battle.actorId === "me") turnsWithIt += 1;
-      battle = rest(battle).battle;
+    for (const round of [1, 2]) {
+      expect(battle.round).toBe(round);
+      expect(speedOf(battle, "me")).toBeCloseTo(25.2);
+      battle = endRound(battle).battle;
     }
-    expect(turnsWithIt).toBe(2);
+    expect(effectsOn(battle, "me")).toEqual([]);
     expect(speedOf(battle, "me")).toBe(21);
   });
 
@@ -376,15 +370,18 @@ describe("Invisible", () => {
   const targetsOf = (battle: Battle, skillId: string) =>
     legalMoves(battle, rules).find((move) => move.skillId === skillId)!.targets;
 
-  test("for a turn, the creature cannot be chosen as a target by its enemies", () => {
+  test("for the round it hides in and the next one, the creature cannot be chosen as a target by its enemies", () => {
     const cast = play(twoOnOne(), INVISIBLE);
-    expect(eventsOf(cast.events, "effectApplied")[0]).toMatchObject({ effect: "invisible", targetId: "a", turns: 1 });
-    const battle = restUntil(cast.battle, "foe").battle;
+    expect(eventsOf(cast.events, "effectApplied")[0]).toMatchObject({ effect: "invisible", targetId: "a", turns: 2 });
+    let battle = restUntil(cast.battle, "foe").battle;
     expect(targetsOf(battle, STRIKE)).toEqual(["b"]);
     expect(targetsOf(battle, PLAIN_ATTACK_ID)).toEqual(["b"]);
     expect(() => play(battle, STRIKE, "a")).toThrow("legal target");
-    // It ends with the creature's next turn.
-    const next = rest(restUntil(battle, "a").battle);
+    battle = restUntil(endRound(battle).battle, "foe").battle;
+    expect(battle.round).toBe(2);
+    expect(targetsOf(battle, STRIKE)).toEqual(["b"]);
+    // It ends with the second round.
+    const next = endRound(battle);
     expect(eventsOf(next.events, "effectExpired")).toEqual([{ type: "effectExpired", targetId: "a", effect: "invisible" }]);
     expect(targetsOf(restUntil(next.battle, "foe").battle, STRIKE)).toEqual(["a", "b"]);
   });
@@ -422,24 +419,23 @@ describe("Invisible", () => {
     expect(effectsOn(after, "a")).toEqual([]);
   });
 
-  test("rule 2: it must be targetable for one full turn of its own before it can be invisible again", () => {
-    let battle = play(twoOnOne(), INVISIBLE, undefined, plentyOfMana).battle; // a hides on its first turn
-    battle = restUntil(battle, "a", plentyOfMana).battle;
-    battle = rest(battle, plentyOfMana).battle; // its second turn: the invisibility ends
+  test("rule 2: it must be targetable for one full round before it can be invisible again", () => {
+    let battle = play(twoOnOne(), INVISIBLE, undefined, plentyOfMana).battle; // a hides in the first round
+    battle = endRound(endRound(battle, plentyOfMana).battle, plentyOfMana).battle; // the second is over: it is seen again
+    expect([battle.round, battle.actorId]).toEqual([3, "a"]);
     expect(effectsOn(battle, "a")).toEqual([]);
     // A teammate cannot hide it again straight away.
-    const byAlly = applyEffect(battle, "a", effect("invisible", 0, 1, "b"), plentyOfMana);
+    const byAlly = applyEffect(battle, "a", effect("invisible", 0, 2, "b"), plentyOfMana);
     expect(byAlly.events).toEqual([
       { type: "effectDidNothing", byId: "b", skillId: null, targetId: "a", effect: "invisible", reason: "mustBeSeenFirst" },
     ]);
-    // Nor can it hide itself on its third turn, which is the full turn it must be seen for.
-    battle = restUntil(battle, "a", plentyOfMana).battle;
+    // Nor can it hide itself in the third round, which is the full round it must be seen for.
     const third = play(battle, INVISIBLE, undefined, plentyOfMana);
     expect(eventsOf(third.events, "effectDidNothing")[0]).toMatchObject({ reason: "mustBeSeenFirst" });
-    // On its fourth turn it can.
-    battle = restUntil(third.battle, "a", plentyOfMana).battle;
-    const fourth = play(battle, INVISIBLE, undefined, plentyOfMana);
-    expect(effectsOn(fourth.battle, "a")).toEqual(["invisible"]);
+    // In the fourth it can.
+    battle = endRound(third.battle, plentyOfMana).battle;
+    expect([battle.round, battle.actorId]).toEqual([4, "a"]);
+    expect(effectsOn(play(battle, INVISIBLE, undefined, plentyOfMana).battle, "a")).toEqual(["invisible"]);
   });
 
   test("rule 2: a creature that is already invisible is not hidden for longer", () => {
@@ -451,7 +447,7 @@ describe("Invisible", () => {
 
   test("rule 3: Sweep still hits it and damage over time still hurts it", () => {
     let battle = restUntil(twoOnOne(), "foe").battle;
-    battle = play(battle, POISON, "a").battle; // a is poisoned, and its turn starts
+    battle = play(battle, POISON, "a").battle; // a is poisoned, and the round ends
     expect(of(battle, "a").health).toBe(92);
     battle = play(battle, INVISIBLE).battle;
     battle = restUntil(battle, "foe").battle;
@@ -487,7 +483,7 @@ describe("Invisible", () => {
 
     test("even when a friend cannot hide yet", () => {
       const battle = team(23, 22, 21);
-      const seen = { ...battle, fighters: battle.fighters.map((one) => (one.id === "b" ? { ...one, turnsUntilItCanHide: 1 } : one)) };
+      const seen = { ...battle, fighters: battle.fighters.map((one) => (one.id === "b" ? { ...one, roundsUntilItCanHide: 1 } : one)) };
       const after = play(seen, "veil").battle;
       expect(["a", "b", "c"].filter((id) => effectsOn(after, id).includes("invisible"))).toEqual(["c"]);
     });
@@ -505,7 +501,7 @@ describe("Invisible", () => {
     const { battle: after, events } = play(battle, INVISIBLE, undefined, plentyOfMana);
     expect(events.slice(1)).toEqual([
       { type: "effectRemoved", targetId: "a", effect: "provoke", reason: "cancelled", byId: "a", skillId: INVISIBLE },
-      { type: "effectApplied", byId: "a", skillId: INVISIBLE, targetId: "a", effect: "invisible", size: 0, turns: 1 },
+      { type: "effectApplied", byId: "a", skillId: INVISIBLE, targetId: "a", effect: "invisible", size: 0, turns: 2 },
     ]);
     expect(effectsOn(after, "a")).toEqual(["invisible"]);
   });
@@ -522,10 +518,10 @@ describe("Invisible", () => {
     expect(effectsOn(after, "a")).toEqual(["provoke"]);
   });
 
-  test("rule 2 still holds when Provoke ended the invisibility: the turn it ended in is not a full turn of being seen", () => {
+  test("rule 2 still holds when Provoke ended the invisibility: the round it ended in is not a full round of being seen", () => {
     let battle = play(twoOnOne(), INVISIBLE, undefined, plentyOfMana).battle;
     battle = restUntil(battle, "a", plentyOfMana).battle;
-    battle = play(battle, PROVOKE, undefined, plentyOfMana).battle; // its second turn: Provoke ends the invisibility
+    battle = play(battle, PROVOKE, undefined, plentyOfMana).battle; // the second round: Provoke ends the invisibility
     battle = restUntil(battle, "a", plentyOfMana).battle;
     const third = play(battle, INVISIBLE, undefined, plentyOfMana);
     expect(eventsOf(third.events, "effectDidNothing")[0]).toMatchObject({ reason: "mustBeSeenFirst" });
@@ -578,20 +574,24 @@ describe("Cleanse", () => {
 });
 
 describe("Empower or expose", () => {
-  test("Empower: the creature deals more damage for the turns it lasts", () => {
-    let battle = play(duel({}, { health: 1000 }), EMPOWER, "me").battle;
+  test("Empower: the creature deals more damage for the rounds it lasts", () => {
+    let battle = put(duel({}, { health: 1000 }), "me", effect("empower", 20, 2, "me"));
     const damage: number[] = [];
-    for (let turn = 0; turn < 3; turn += 1) {
-      battle = rest(battle).battle;
+    for (let round = 0; round < 3; round += 1) {
       const strike = play(battle, STRIKE, "foe");
       damage.push(eventsOf(strike.events, "damage")[0].amount);
-      battle = strike.battle;
+      battle = endRound(strike.battle).battle;
     }
-    // 20 percent more for its next two turns, then back to a plain 30.
+    // 20 percent more in this round and the next, then back to a plain 30.
     expect(damage).toEqual([36, 36, 30]);
   });
 
-  test("Expose: the creature takes more damage for the turns it lasts", () => {
+  test("an Empower skill used in a creature's own turn is there for its next turn", () => {
+    const battle = endRound(play(duel({}, { health: 1000 }), EMPOWER, "me").battle).battle;
+    expect(eventsOf(play(battle, STRIKE, "foe").events, "damage")[0].amount).toBe(36);
+  });
+
+  test("Expose: the creature takes more damage for the rounds it lasts", () => {
     const battle = put(duel({}, { health: 1000 }), "foe", effect("expose", 50, 2, "me"));
     expect(eventsOf(play(battle, STRIKE, "foe").events, "damage")[0].amount).toBe(45);
   });
@@ -610,7 +610,7 @@ describe("the same effect does not stack", () => {
 
   test("when a weaker one lands, the stronger one stays exactly as it was, and the battle says so (#361)", () => {
     let battle = put(duel(), "foe", shield(25, 2));
-    battle = restUntil(rest(battle).battle, "me").battle; // the foe has had a turn
+    battle = restUntil(rest(battle).battle, "me").battle; // a round has ended
     expect(of(battle, "foe").effects[0]).toMatchObject({ size: 25, turnsLeft: 1 });
     const { battle: after, events } = applyEffect(battle, "foe", shield(10, 3), rules);
     expect(events).toEqual([
@@ -627,15 +627,14 @@ describe("the same effect does not stack", () => {
     expect(of(after, "foe").effects[0]).toMatchObject({ size: 25, turnsLeft: 2 });
   });
 
-  test("a small poison used every turn cannot keep a big burn or poison going past its own turns", () => {
+  test("a small poison used every round cannot keep a big burn or poison going past its own rounds", () => {
     for (const big of ["damageOverTime", "poison"] as const) {
       let battle = put(duel({}, { health: 1000 }), "foe", effect(big, 28, 2, "me"));
       const hurt: number[] = [];
-      for (let turn = 0; turn < 4; turn += 1) {
-        battle = put(battle, "foe", effect("poison", 3, 2, "me"));
-        const mine = rest(battle); // me, and then the start of the foe's turn
-        hurt.push(...eventsOf(mine.events, "damageOverTime").map((event) => event.amount));
-        battle = rest(mine.battle).battle;
+      for (let round = 0; round < 4; round += 1) {
+        const ended = endRound(put(battle, "foe", effect("poison", 3, 2, "me")));
+        hurt.push(...eventsOf(ended.events, "damageOverTime").map((event) => event.amount));
+        battle = ended.battle;
       }
       expect(hurt, big).toEqual([28, 28, 3, 3]);
     }
@@ -692,9 +691,9 @@ describe("burn and poison (#374)", () => {
     );
     const events = [];
     for (const move of ["test-burn", "test-poison", null, null, null]) {
-      const mine = move ? play(battle, move, "foe") : rest(battle); // me, and then the start of the foe's turn
+      const mine = move ? play(battle, move, "foe") : rest(battle); // me
       events.push(...mine.events);
-      const theirs = rest(mine.battle); // foe
+      const theirs = rest(mine.battle); // foe, and then the end of the round
       events.push(...theirs.events);
       battle = theirs.battle;
     }
@@ -713,7 +712,7 @@ describe("burn and poison (#374)", () => {
   });
 
   test("a second burn meets the burn only, and a second poison the poison only", () => {
-    const both = restUntil(rest(put(duel(), "foe", burn(10, 3), poison(4, 3))).battle, "me").battle; // the foe has had a turn
+    const both = restUntil(rest(put(duel(), "foe", burn(10, 3), poison(4, 3))).battle, "me").battle; // a round has ended
     expect(onFoe(both)).toEqual([["burn", 10, 2], ["poison", 4, 2]]);
     // A weaker burn changes nothing, even though it is stronger than the poison. A stronger poison takes the poison's place.
     expect(onFoe(put(both, "foe", burn(6, 5)))).toEqual([["burn", 10, 2], ["poison", 4, 2]]);
@@ -736,13 +735,13 @@ describe("burn and poison (#374)", () => {
   });
 
   test("a creature defeated by the first is not hurt by the second", () => {
-    const { battle, events } = rest(put(duel({}, { health: 10 }), "foe", burn(10, 3), poison(4, 3)));
+    const { battle, events } = endRound(put(duel({}, { health: 10 }), "foe", burn(10, 3), poison(4, 3)));
     expect(eventsOf(events, "damageOverTime")).toMatchObject([{ kind: "burn", defeated: true }]);
     expect(battle.winner).toBe("left");
   });
 
   test("a shield absorbs them one after the other", () => {
-    const { events } = rest(put(duel(), "foe", burn(10, 3), poison(4, 3), effect("shield", 12, 2)));
+    const { events } = endRound(put(duel(), "foe", burn(10, 3), poison(4, 3), effect("shield", 12, 2)));
     expect(eventsOf(events, "damageOverTime").map((event) => [event.kind, event.absorbed, event.healthLost])).toEqual([
       ["burn", 10, 0],
       ["poison", 2, 2],

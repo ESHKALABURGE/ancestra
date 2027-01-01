@@ -41,7 +41,7 @@ import { PART_NAMES } from "./CreatureDetails";
 import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
 import { FightLog } from "./FightLog";
 import { FightOpening, metWords, TurnCall, useFightOpening, WildsMet } from "./FightMoments";
-import { Arena, TurnUpright, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type MoveToShow } from "./FightStage";
+import { Arena, TurnUpright, Hand, handOf, Inspector, manaLookedAt, RoundSign, SuddenDeath, TurnOrder, turnsToCome, useFightAnchors, useLastHand, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
 import { useLastLook } from "./lastLook";
 import { FightScreenStyles } from "./fightScreenStyles";
@@ -459,12 +459,13 @@ export function BattleScreen({
   const startedHere = useRef(false);
   if (view.status === "notStarted") startedHere.current = true;
   const { opening, short: opensShort, skip: skipOpening } = useFightOpening(view.status === "notStarted" ? null : view.encounterId, startedHere.current || justBegun, view.kind !== "boss");
-  const { fx, resting, move, ahead, shown, gains, ticks, playing, done, skip } = useFightPlayback({
+  const { fx, resting, move, ahead, shown, gains, ticks, roundStarts, playing, done, skip } = useFightPlayback({
     fightId: view.encounterId,
     eventCount,
     events: view.status === "notStarted" ? [] : view.events,
     creatures: view.status === "notStarted" ? [] : view.creatures,
     turnId: view.status === "going" ? (view.turn?.creatureId ?? null) : null,
+    round: view.status === "notStarted" ? 1 : view.round,
     beatsOf: (fresh, nextKey) => (view.status === "notStarted" ? [] : parseEventCastBeats(fresh, view.creatures, namesIn(view), nextKey)),
     first: initialActiveFx,
     opening,
@@ -649,11 +650,12 @@ export function BattleScreen({
     setInspectedId(next.inspect);
   };
 
-  const order = view.status === "over" ? [] : [...ahead, ...view.upcomingTurns];
-  const first = opening ? view.creatures.find(({ id }) => id === (ahead[0] ?? view.upcomingTurns[0])) : undefined;
+  const toCome = [...ahead, ...turnsToCome(view)];
+  const order = view.status === "over" ? [] : toCome;
+  const first = opening ? view.creatures.find(({ id }) => id === toCome[0]?.id) : undefined;
 
   return (
-    <div {...shell} className={cx("anc-b-shell", opening && "anc-b-shell--opening", opening && opensShort && "anc-b-shell--quick", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind={view.kind}>
+    <div {...shell} className={cx("anc-b-shell", opening && "anc-b-shell--opening", opening && opensShort && "anc-b-shell--quick", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind={view.kind} data-sudden={(view.status === "going" && view.suddenDeath.share > 0) || undefined}>
       <FightScreenStyles />
       <p role="status">{message}</p>
       {isEnded && (
@@ -685,7 +687,7 @@ export function BattleScreen({
       {!isEnded && modifier}
       {first && (
         <FightOpening
-          order={[...ahead, ...view.upcomingTurns]}
+          order={toCome.map(({ id }) => id)}
           creatures={view.creatures}
           partsById={partsById}
           words={`${first.id === view.bossId ? "The boss" : first.side === "wild" ? `Wild ${first.className}` : (first.name ?? `Your ${first.className}`)} goes first`}
@@ -694,6 +696,8 @@ export function BattleScreen({
         />
       )}
       <TurnOrder order={order} creatures={view.creatures} partsById={partsById} nameOf={names.creature} />
+      {order.length > 0 && !opening && <SuddenDeath {...view.suddenDeath} round={view.round} />}
+      {!isEnded && <RoundSign starts={roundStarts} startsAfterRound={view.suddenDeath.startsAfterRound} />}
       <Arena
         creatures={shown}
         partsById={partsById}

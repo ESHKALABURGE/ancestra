@@ -282,7 +282,7 @@ describe("EX versions", () => {
       creature("foe", "right", [STRIKE], { speed: 20 }),
     );
     const { events } = play(battle, "test-burning-strike", "foe");
-    expect(events.map((event) => event.type)).toEqual(["skillUsed", "damage", "effectApplied", "damageOverTime"]);
+    expect(events.map((event) => event.type)).toEqual(["skillUsed", "damage", "effectApplied"]);
   });
 
   test("nothing else changes: an EX skill costs as much as the normal one", () => {

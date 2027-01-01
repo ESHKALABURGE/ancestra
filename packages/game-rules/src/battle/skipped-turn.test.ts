@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { applyEffect, type Battle, type NewEffect } from "./battle";
 import { skipTurn } from "./skipped-turn";
-import { creature, effectsOn, eventsOf, frozen, noSuddenDeath, plentyOfMana, of, play, rest, rules, start } from "./test-kit";
+import { creature, effectsOn, endRound, eventsOf, frozen, noSuddenDeath, plentyOfMana, of, play, rest, rules, start } from "./test-kit";
 
 // Every creature, skill and stat here is a placeholder. None of it is real content.
 const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy
 const HEAL = "placeholder-red-eyes-1"; // Heal 20, one ally: costs 2 mana
-const SHIELD = "placeholder-red-mantle-1"; // Shield 25 for 2 turns, itself
+const SHIELD = "placeholder-red-mantle-1"; // Shield 25 for 2 rounds, itself
 const STUN = "placeholder-red-crown-1"; // Stun, one enemy
 const SKILLS = [STRIKE, HEAL, SHIELD, STUN];
 
@@ -74,23 +74,28 @@ describe("a skipped turn", () => {
     expect(eventsOf(events, "rested")).toEqual([]);
   });
 
-  test("still ends like every turn: the timers on the creature count down, and an effect can run out", () => {
-    let battle = play(duel(), SHIELD).battle; // me shields itself for 2 turns, counted from its next turn
-    battle = rest(battle).battle; // foe
-    const first = skipTurn(battle, rules); // me is skipped
+  test("can be the last turn of a round, which ends after it as after every turn: timers go down, and an effect can run out", () => {
+    let battle = play(duel(), SHIELD).battle; // me shields itself for 2 rounds, this one counted
+    const first = skipTurn(battle, rules); // the foe is skipped, and the round is over
+    expect(first.events).toEqual([TIMED_OUT("foe"), { type: "roundEnded", round: 1 }]);
     expect(of(first.battle, "me").effects.map((effect) => [effect.kind, effect.turnsLeft])).toEqual([["shield", 1]]);
-    battle = rest(first.battle).battle; // foe
-    const second = skipTurn(battle, rules); // me is skipped again
-    expect(second.events).toEqual([TIMED_OUT("me"), { type: "effectExpired", targetId: "me", effect: "shield" }]);
+    battle = skipTurn(first.battle, rules).battle; // me is skipped: the round goes on
+    expect(of(battle, "me").effects.map((effect) => [effect.kind, effect.turnsLeft])).toEqual([["shield", 1]]);
+    const second = skipTurn(battle, rules); // the foe is skipped again
+    expect(second.events).toEqual([
+      TIMED_OUT("foe"),
+      { type: "roundEnded", round: 2 },
+      { type: "effectExpired", targetId: "me", effect: "shield" },
+    ]);
     expect(effectsOn(second.battle, "me")).toEqual([]);
   });
 
-  test("does not repeat the start of the turn: damage over time already hurt the creature when its turn began", () => {
+  test("does not make damage over time hurt twice: it hurts once, when the round ends", () => {
     let battle = put(duel(), "foe", poison);
-    battle = rest(battle).battle; // me; then the foe's turn starts and the poison hurts it
-    expect(of(battle, "foe").health).toBe(92);
-    const { battle: after, events } = skipTurn(battle, rules); // foe is skipped
-    expect(events).toEqual([TIMED_OUT("foe")]);
+    battle = skipTurn(battle, rules).battle; // me is skipped
+    expect(of(battle, "foe").health).toBe(100);
+    const { battle: after, events } = skipTurn(battle, rules); // the foe is skipped, and the round ends
+    expect(events.map((event) => event.type)).toEqual(["turnLost", "roundEnded", "damageOverTime"]);
     expect(of(after, "foe").health).toBe(92);
     expect(of(after, "foe").effects.map((effect) => [effect.kind, effect.turnsLeft])).toEqual([["damageOverTime", 2]]);
   });
@@ -128,16 +133,17 @@ describe("a skipped turn", () => {
     expect(after.turnsStarted).toBe(4);
   });
 
-  test("can be the last thing in a battle: the next creature is defeated as its turn starts", () => {
-    const battle = put(duel({}, { health: 5 }), "foe", poison);
-    const { battle: after, events } = skipTurn(battle, rules); // me is skipped; the poison then defeats the foe
-    expect(events.map((event) => event.type)).toEqual(["turnLost", "damageOverTime", "ended"]);
+  test("can be the last thing in a battle: the round ends after it, and defeats a creature", () => {
+    const battle = rest(put(duel({}, { health: 5 }), "foe", poison)).battle; // me
+    const { battle: after, events } = skipTurn(battle, rules); // the foe is skipped; the poison then defeats it
+    expect(events.map((event) => event.type)).toEqual(["turnLost", "roundEnded", "damageOverTime", "ended"]);
     expect(after.winner).toBe("left");
     expect(after.actorId).toBeNull();
   });
 
   test("is refused once the battle is over", () => {
-    const over = skipTurn(put(duel({}, { health: 5 }), "foe", poison), rules).battle;
+    const over = endRound(put(duel({}, { health: 5 }), "foe", poison)).battle;
+    expect(over.winner).toBe("left");
     expect(() => skipTurn(over, rules)).toThrow("The battle is over.");
   });
 });

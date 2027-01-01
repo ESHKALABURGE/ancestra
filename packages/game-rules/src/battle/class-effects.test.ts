@@ -23,7 +23,7 @@ import {
   type NewEffect,
 } from "./battle";
 import type { Stats } from "./damage";
-import { creature, effectsOn, eventsOf, of, play, rest, rules, speedOf, start, testSkill } from "./test-kit";
+import { creature, effectsOn, endRound, eventsOf, of, play, rest, rules, speedOf, start, testSkill } from "./test-kit";
 
 // Every creature, skill and stat here is a placeholder. Only the class ids and the class effect
 // settings are real: they are Jason's (docs/design/creatures.md sections 3.2 and 3.4).
@@ -94,13 +94,12 @@ const withEffect = (battle: Battle, id: string, effect: Pick<NewEffect, "kind" |
   applyEffect(battle, id, { ...effect, byId: "foe", skillId: null }, rules).battle;
 const poison = { kind: "damageOverTime", size: 5, turns: 3 } as const;
 
-/** Rests, with nothing asked of any creature, until this creature has finished this many more turns of its own. */
-function afterTurnsOf(battle: Battle, id: string, turns: number): MoveResult {
+/** Rests, with nothing asked of any creature, until this many more rounds have ended. */
+function afterRounds(battle: Battle, rounds: number): MoveResult {
   let current = battle;
   const events: BattleEvent[] = [];
-  for (let taken = 0; taken < turns; ) {
-    if (current.actorId === id) taken += 1;
-    const result = rest(current, quiet);
+  for (let ended = 0; ended < rounds; ended += 1) {
+    const result = endRound(current, quiet);
     current = result.battle;
     events.push(...result.events);
   }
@@ -147,7 +146,7 @@ describe("the settings (creatures.md 3.4)", () => {
         kind: "chanceOnHit",
         id: "snagging-vines",
         chance: 0.5,
-        effect: { effect: "speed", direction: "down", strength: 20, turns: 2 },
+        effect: { effect: "speed", direction: "down", strength: 20, turns: 3 },
         landsOn: "anEnemyItHit",
       },
     });
@@ -276,7 +275,7 @@ describe("Gravorn, Standing Stones: starts each battle with a Shield", () => {
     creature("foe", "right", SKILLS, { speed: 22 }),
   ];
 
-  test("the Shield is 11% of its full Health for 3 turns, and the start of the battle tells it", () => {
+  test("the Shield is 11% of its full Health for 3 rounds, and the start of the battle tells it", () => {
     const { battle, events } = startBattleWithEvents(creatures, rules, seededRandom(1));
     expect(events).toEqual([
       { type: "builtInEffect", byId: "me", effectId: "standing-stones" },
@@ -295,10 +294,10 @@ describe("Gravorn, Standing Stones: starts each battle with a Shield", () => {
     expect(of(after, "me").health).toBe(192);
   });
 
-  test("it lasts for 3 of the Gravorn's own turns, then it is gone", () => {
+  test("it lasts for 3 rounds, then it is gone", () => {
     const battle = start(...creatures);
-    expect(effectsOn(afterTurnsOf(battle, "me", 2).battle, "me")).toEqual(["shield"]);
-    const third = afterTurnsOf(battle, "me", 3);
+    expect(effectsOn(afterRounds(battle, 2).battle, "me")).toEqual(["shield"]);
+    const third = afterRounds(battle, 3);
     expect(effectsOn(third.battle, "me")).toEqual([]);
     expect(eventsOf(third.events, "effectExpired")).toEqual([{ type: "effectExpired", targetId: "me", effect: "shield" }]);
   });
@@ -310,7 +309,7 @@ describe("Zephyrn, Tailwind: starts each battle faster", () => {
     creature("foe", "right", SKILLS, { speed: 22 }),
   ];
 
-  test("it has 15% more Speed for 3 turns, and the start of the battle tells it", () => {
+  test("it has 15% more Speed for 3 rounds, and the start of the battle tells it", () => {
     const { battle, events } = startBattleWithEvents(creatures, rules, seededRandom(1));
     expect(events).toEqual([
       { type: "builtInEffect", byId: "me", effectId: "tailwind" },
@@ -325,19 +324,19 @@ describe("Zephyrn, Tailwind: starts each battle faster", () => {
     expect(startBattle(creatures, quiet, seededRandom(1)).actorId).toBe("foe");
   });
 
-  test("it lasts for 3 of the Zephyrn's own turns, then its Speed is normal again", () => {
+  test("it lasts for 3 rounds, then its Speed is normal again", () => {
     const battle = start(...creatures);
-    const second = afterTurnsOf(battle, "me", 2).battle;
+    const second = afterRounds(battle, 2).battle;
     expect(effectsOn(second, "me")).toEqual(["speedUp"]);
     expect(speedOf(second, "me")).toBeCloseTo(23);
-    const third = afterTurnsOf(battle, "me", 3).battle;
+    const third = afterRounds(battle, 3).battle;
     expect(effectsOn(third, "me")).toEqual([]);
     expect(speedOf(third, "me")).toBe(20);
   });
 });
 
 describe("Noctharn, Venom Touch: a chance to poison when it hits", () => {
-  test("when it goes off, the enemy it hit gets the small poison for 4 turns", () => {
+  test("when it goes off, the enemy it hit gets the small poison for 4 rounds", () => {
     const { battle, events } = playWhere(duel("noctharn"), STRIKE, "foe", "venom-touch", true);
     expect(events.slice(0, 4)).toEqual([
       { type: "skillUsed", byId: "me", skillId: STRIKE, ex: false, targetId: "foe" },
@@ -345,9 +344,8 @@ describe("Noctharn, Venom Touch: a chance to poison when it hits", () => {
       { type: "builtInEffect", byId: "me", effectId: "venom-touch" },
       { type: "effectApplied", byId: "me", skillId: null, targetId: "foe", effect: "poison", size: 3, turns: 4 },
     ]);
-    // The poison hurts at the start of each of the enemy's next four turns. The first of those
-    // turns has already started here. Six of the enemy's turns later it has still hurt four times.
-    const all = [...events, ...afterTurnsOf(battle, "foe", 6).events];
+    // The poison hurts at the end of four rounds, this one counted. Six rounds later it has still hurt four times.
+    const all = [...events, ...afterRounds(battle, 6).events];
     expect(eventsOf(all, "damageOverTime").map((event) => [event.targetId, event.byId, event.amount])).toEqual(
       Array.from({ length: 4 }, () => ["foe", "me", 3]),
     );
@@ -375,17 +373,17 @@ describe("Noctharn, Venom Touch: a chance to poison when it hits", () => {
 });
 
 describe("Briaroth, Snagging Vines: a chance to slow when it hits", () => {
-  test("when it goes off, the enemy it hit is 20% slower for 2 of its turns", () => {
+  test("when it goes off, the enemy it hit is 20% slower for 3 rounds, this one counted", () => {
     const { battle, events } = playWhere(duel("briaroth"), STRIKE, "foe", "snagging-vines", true);
     expect(events.slice(2)).toEqual([
       { type: "builtInEffect", byId: "me", effectId: "snagging-vines" },
-      { type: "effectApplied", byId: "me", skillId: null, targetId: "foe", effect: "speedDown", size: 20, turns: 2 },
+      { type: "effectApplied", byId: "me", skillId: null, targetId: "foe", effect: "speedDown", size: 20, turns: 3 },
     ]);
     expect(speedOf(battle, "foe")).toBe(16);
-    expect(speedOf(afterTurnsOf(battle, "foe", 1).battle, "foe")).toBe(16);
-    const second = afterTurnsOf(battle, "foe", 2).battle;
-    expect(effectsOn(second, "foe")).toEqual([]);
-    expect(speedOf(second, "foe")).toBe(20);
+    expect(speedOf(afterRounds(battle, 2).battle, "foe")).toBe(16);
+    const third = afterRounds(battle, 3).battle;
+    expect(effectsOn(third, "foe")).toEqual([]);
+    expect(speedOf(third, "foe")).toBe(20);
   });
 
   test("over many turns it goes off about half of the time", () => {
@@ -511,8 +509,9 @@ describe("a chance is rolled once per turn, on a turn in which the creature hits
     for (const classId of ["noctharn", "briaroth", "thalune"]) {
       const battle = withEffect(duel(classId), "me", poison);
       const { events } = play(battle, POISON, "foe", always);
-      // The enemy's turn has started by now, so its poison has already hurt it once.
-      expect(eventsOf(events, "damageOverTime")).toMatchObject([{ targetId: "foe", byId: "me", amount: 8 }]);
+      // At the end of the round both poisons hurt, and nothing goes off then either.
+      const ended = endRound(play(battle, POISON, "foe", always).battle, { ...always, damage: () => 0 });
+      expect(eventsOf(ended.events, "damageOverTime")).toMatchObject([{ targetId: "me" }, { targetId: "foe", byId: "me", amount: 8 }]);
       expect(eventsOf(events, "builtInEffect")).toEqual([]);
       expect(draws(battle, POISON, "foe")).toBe(0);
     }
