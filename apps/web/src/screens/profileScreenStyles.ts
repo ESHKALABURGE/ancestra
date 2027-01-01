@@ -56,6 +56,8 @@ export const profileScreenCss = `
 @media (max-width: ${PROFILE_PHONE_MAX_WIDTH}) {
   .anc-profile { gap: 10px; padding: 12px 16px; }
   .anc-profile__head { gap: 12px; }
+  .anc-profile__camera { right: -8px; bottom: -6px; width: 21px; height: 21px; }
+  .anc-profile__camera svg { width: 11px; height: 11px; }
   .anc-profile__avatar { width: 46px; height: 46px; font-size: 1.3rem; box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), inset 0 -5px 9px rgba(20, 8, 46, 0.6), 0 0 0 3px #E2B04A, 0 0 0 4px #6E4517; }
   .anc-profile__name { font-size: 1.35rem; }
   .anc-profile__total { font-size: 0.85rem; }

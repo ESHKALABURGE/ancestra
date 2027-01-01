@@ -104,6 +104,8 @@ button.anc-photo__frame:focus-visible { outline: 3px solid var(--anc-color-gold-
   .anc-fd section + section h2 { padding-top: 12px; }
   .anc-fd-row { grid-template: "medal task xp more" auto "medal who xp more" auto / 34px minmax(0, 1fr) auto 16px; column-gap: 8px; min-height: 50px; padding: 5px 0; align-content: center; font-size: 1rem; line-height: 1.2; }
   .anc-fd-row .anc-medal { width: 34px; height: 34px; }
+  .anc-fd-row .anc-who { width: 22px; height: 22px; font-size: 0.72rem; }
+  .anc-fd-row__who { gap: 6px; }
   .anc-fd li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 4px; }
   .anc-fd li:has(.anc-fd-row__said) { align-items: start; }
   .anc-photo-mark { min-width: 40px; height: 50px; gap: 8px; padding-right: 3px; }
