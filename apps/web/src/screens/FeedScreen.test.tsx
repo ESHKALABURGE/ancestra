@@ -1,8 +1,9 @@
 import { usePaginatedQuery, useQuery } from "convex/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { byDay, dayWords, EntryPage, FeedScreen, FeedView, hasMore, removalEffectsWords, RemoveEntry, removeSureWords, type FeedEntry } from "./FeedScreen";
+import { byDay, dayWords, EntryPage, FeedScreen, FeedView, hasMore, type FeedEntry } from "./FeedScreen";
 import { buttonsIn, read } from "./pvpTestKit";
+import { removalEffectsWords, RemoveEntry, removeSureWords } from "./RemoveEntry";
 import { when } from "./when";
 
 // The screen only shows what the server sends, so the server's answer is stubbed here.
