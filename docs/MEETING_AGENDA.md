@@ -48,3 +48,13 @@
   - **Updates in batches.** The live game gets a version with patch notes, and not every change by itself (`docs/decisions/2026-12-28-releases-in-batches-with-patch-notes.md`).
 - **What it changes:** the list of five skills in `CLAUDE.md`, and the release steps in `CONTRIBUTING.md`.
 - **Needs:** All four to agree. What gets a no is changed or taken out before the live game is updated.
+
+### 9. Say yes or no to what is new in Season 1 *(before it goes to the live game, #605)*
+- **The idea:** Justin decided alone to build these for Season 1. Jasper's AI wrote a yes for Jasper's side on the pull requests. Kristian and Jason have not answered.
+- **What we answer, each with a yes or a no:**
+  - **Four parts, four skills,** and no longer five (`docs/decisions/2027-01-01-four-parts-four-skills.md`).
+  - **Energy lasts two days** (`docs/decisions/2027-01-01-energy-lasts-two-days.md`).
+  - **The awakened boss,** with echoes and the ultra rare skills (`docs/decisions/2027-01-01-the-awakened-boss.md`).
+  - **Easier days:** staying signed in longer, glasses of water, the time of a photo and quiet music (#604).
+- **What it changes:** parts of `D-09`, `D-20`, `D-22` and `D-23`, and the words "five genes" and "resets every day" in `CLAUDE.md`.
+- **Needs:** All four to agree. What gets a no is changed or taken out before the live game is updated.

@@ -1,7 +1,7 @@
 ---
 date: 2027-01-01
 owner: Justin. Signing in is Kristian's area, and Kristian has not answered yet
-status: accepted
+status: proposed
 issues: [#604]
 title: A player stays signed in for 90 days after their last visit
 summary: Signing in again is needed only after 90 days without a visit, or after 180 days in any case. It was 30 days after signing in, however often somebody played.
