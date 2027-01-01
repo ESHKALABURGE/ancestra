@@ -65,8 +65,9 @@ export interface BossEncounter {
   /** One line the player reads on its tile, before they pay. */
   tileLine?: string;
   /**
-   * The file name of one picture of the whole boss, looking to the right, in apps/web/public/assets/bosses/. Left out,
-   * it is drawn from the parts of its class like every creature.
+   * One picture of the whole boss, looking to the right. In the practice world it is a file name in
+   * apps/web/public/assets/bosses/. In a sealed world it is the name the picture is kept under in the server's private
+   * storage (convex/pictures.ts). Left out, the boss is drawn from the parts of its class like every creature.
    */
   picture?: string;
   /**

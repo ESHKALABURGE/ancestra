@@ -107,7 +107,7 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
 }
 .anc-status__energy .anc-status__label { ${"position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0);"} }
 .anc-status__num { font-family: var(--anc-font-body); }
-.anc-status__energy .anc-status__reset { display: grid; align-content: center; gap: 0; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--anc-color-timber-dark); font: 700 0.8rem/1.15 var(--anc-font-body); text-align: left; }
+.anc-status__energy .anc-status__reset { display: grid; align-content: center; gap: 0; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--anc-color-timber-dark); font: 700 0.875rem/1.15 var(--anc-font-body); text-align: left; }
 .anc-status__energy .anc-status__reset > * { line-height: 1.15; }
 .anc-status__energy .anc-status__reset[data-ends] > :first-child { color: #8A1F0E; font-weight: 800; }
 .anc-status__energy--owed .anc-status__reset { color: var(--anc-color-white); }
@@ -241,6 +241,8 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
 .anc-button--ghost:disabled { background: none; box-shadow: none; color: var(--anc-quiet); }
 
 /* tabs: equal pills, the open one is gold */
+/* the picture a player chose, in any round frame that stands for them */
+.anc-faceimg { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .anc-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
 .anc-tabs > button {
   min-width: 0;
@@ -357,7 +359,8 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
   .anc-status { gap: 6px; }
   .anc-status__energy { flex-direction: row; height: 34px; margin: 0; padding: 0 10px 0 8px; gap: 5px; }
   .anc-status .anc-status__energy .anc-badge { font-size: 1rem; }
-  .anc-status__energy .anc-status__reset { font-size: 0.75rem; }
+  .anc-status__energy .anc-status__reset { font-size: 0.8rem; }
+  .anc-status__energy .anc-status__reset[data-ends] { font-size: 0.75rem; }
   .anc-status .anc-iconbtn, .anc-status .anc-chip { width: 40px; height: 40px; min-width: 40px; min-height: 40px; }
   .anc-status .anc-status__guide, .anc-status .anc-status__sound { display: none; }
   .anc-phone-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 24px; }

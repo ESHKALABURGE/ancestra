@@ -5,7 +5,9 @@ import { gameDay, nextReset } from "../packages/game-rules/src/day.ts";
 import { mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { BLANK, HIDDEN_CHARACTERS, NOT_ALLOWED } from "./creatures";
+import { knownTo } from "./discovery";
 import { checkMayJoin, joining as howToJoin, type Joining } from "./invites";
+import { pictureLinks, skillsOn } from "./pictures";
 import { asOfToday, findPlayer, requireUserId } from "./session";
 import { newStarter } from "./starter";
 import { openWorld, starterClasses, startPosition } from "./theWorld";
@@ -115,7 +117,8 @@ export const create = mutation({
       createdAt,
     });
     await ctx.db.patch(playerId, { teamIds: [starterId] });
-    return starter.shown;
+    const player = (await ctx.db.get(playerId))!;
+    return starter.shownWith(await pictureLinks(player, skillsOn([{ genes }]), await knownTo(ctx, player)));
   },
 });
 

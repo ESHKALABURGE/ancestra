@@ -6,7 +6,7 @@ import type { Doc } from "./_generated/dataModel";
 import { api, internal } from "./_generated/api";
 import { BOSS_ENTRY_ENERGY } from "./bossSettings";
 import { finishFight, openFight } from "./fightEnd";
-import { emptyGame, playerWithStarter, winOpenFight } from "./test.setup";
+import { emptyGame, newPlayer, playerWithStarter, winOpenFight } from "./test.setup";
 import { WORLD } from "./world";
 
 // These tests are about a fight before and after its battle, so its creatures do not matter and there is no table.
@@ -136,6 +136,16 @@ test("a fight the daily reset ended is told, until the player has fought again",
   const [{ _id: id, position, teamIds }] = await fights();
   const endedAt = Date.parse("2026-12-28T03:00:00+08:00");
   expect(await tala.query(api.fights.endedWithoutYou, {})).toEqual([{ about: "fight", id, kind: "wild", endedAt, entryEnergy: 0 }]);
+
+  // Once it has been told, no other phone or browser tells it again. Nobody else can say so for this player.
+  const luis = await newPlayer(t, "luis");
+  await luis.mutation(api.toldEndings.add, { ids: [id] });
+  expect(await tala.query(api.fights.endedWithoutYou, {})).toHaveLength(1);
+  const toldRow = async () => t.run(async (ctx) => (await ctx.db.query("toldEndings").collect()).at(-1)!._id);
+  await tala.mutation(api.toldEndings.add, { ids: [id] });
+  expect(await tala.query(api.fights.endedWithoutYou, {})).toEqual([]);
+  const row = await toldRow();
+  await t.run((ctx) => ctx.db.delete(row));
 
   // A newer fight that is still open hides nothing. One the player has finished was their own doing, and is the newest.
   const { _id: playerId } = await player();

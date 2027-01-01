@@ -123,7 +123,7 @@ const TWO_TO_TRY = capture([
   toTry("wild-2", "Cedar", ["Slim", "Slim", "Fair", "Fair"], 20),
 ]);
 
-test("after a win the result says what can be done, what a boost is, and how much energy the player has", () => {
+test("after a win the result says what can be done, what a try costs, and how much energy the player has", () => {
   serverSays({ capture: TWO_TO_TRY, me: me(20) });
   const html = page();
   const text = read(resultBox(html));
@@ -131,7 +131,7 @@ test("after a win the result says what can be done, what a boost is, and how muc
   // The rules are one press away, so the creatures and the choices come first on a phone.
   const [, rules] = /<details><summary>How it works<\/summary>([\s\S]*?)<\/details>/.exec(html)!;
   expect(read(rules)).toBe(
-    "Each one gets one try. Every try costs energy, caught or not. New and rare skills cost more. A boost can raise the chance, but is never certain. " +
+    "Each one gets one try. Every try costs energy, caught or not. " +
       "From the lowest chance to the highest: Slim, Fair, Good, Strong.",
   );
   expect(askedAboutCapture).toEqual([{ encounterId }]);

@@ -7,9 +7,9 @@ vi.mock("convex/react", () => ({ useAction: vi.fn(), useQuery: vi.fn(), useMutat
 const holder = (name: string, you = false) => ({ id: name as FamilyRecord["holders"][number]["id"], name, you });
 const view = (...records: FamilyRecord[]) => read(renderToStaticMarkup(<FamilyRecordsView records={records} people={[{ id: "Ada" }, { id: "Bea" }]} onBack={() => {}} />).replace(/<style[\s\S]*?<\/style>/g, ""));
 
-test("a record says what it is, how much, who holds it, and quietly your own", () => {
+test("a record says what it is, how much and who holds it", () => {
   const words = view({ id: "kmInAWeek", value: 42, holders: [holder("Bea")], yours: 12 });
-  expect(words).toContain("Most km in a week Runs that name a distance 42 km B Bea You: 12 km");
+  expect(words).toContain("Most km in a week 42 km B Bea");
 });
 
 test("one nobody holds yet says so, and shows no number", () => {
@@ -26,7 +26,8 @@ test("each skill shows its days in a month and its level", () => {
     { id: "daysInAMonth", lifeSkillId: "golf", value: 1, holders: [holder("Bea")] },
     { id: "level", lifeSkillId: "golf", value: 6, holders: [holder("Ada", true)] },
   );
-  expect(words).toContain("Golf B 1 day Bea A Level 6 You");
+  expect(words).toContain("Golf 6 A You");
+  expect(words).toContain("Golf 1 day B Bea");
 });
 
 test("who was first to beat a boss is shown with the day", () => {

@@ -2,7 +2,7 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../../convex/_generated/api";
 import type { BodyPart } from "../../../../packages/contracts/src/index.ts";
-import { picture } from "../ui-kit";
+import { bossPictureSrc, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { PART_NAMES } from "./CreatureDetails";
 import { Dots, FaceFrame } from "./CreatureLook";
@@ -18,7 +18,7 @@ export interface EchoPick {
 function EchoFigure({ echo, className }: { echo: Echo; className?: string }) {
   return (
     <div className={cx("anc-fig anc-echo", className)}>
-      {echo.picture ? <img src={picture(`/assets/bosses/${echo.picture}.png`)} alt="" draggable={false} /> : <span />}
+      {echo.picture ? <img src={picture(bossPictureSrc(echo.picture))} alt="" draggable={false} /> : <span />}
     </div>
   );
 }

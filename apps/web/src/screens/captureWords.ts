@@ -34,10 +34,10 @@ export const TRY_OR_LEAVE = "Each one gets one try.";
 /** The button that leaves every creature not tried yet, what it asks first, and what going ahead says. */
 export const LEAVE_REST = "Leave";
 export const leaveRestSureWords = (names: readonly string[]) =>
-  `Are you sure? You cannot try ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`} later.`;
+  `You cannot try ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`} later.`;
 export const LEAVE_REST_YES = "Yes, leave them";
 /** What must be said before the player pays (3 and 7). */
-export const GAMBLE_RULES = "Every try costs energy, caught or not. New and rare skills cost more. A boost can raise the chance, but is never certain.";
+export const GAMBLE_RULES = "Every try costs energy, caught or not.";
 /** Said while the server is making a roll. */
 export const ROLLING = "Making the roll…";
 /** The mark next to a creature that was caught, one that got away, and one that was left behind. */
@@ -69,7 +69,7 @@ export const choiceSpokenName = (creatureName: string, choice: Pick<CaptureChoic
   `Try to capture ${creatureName}. ${choiceLabel(choice)}`;
 
 /** Asked before a try is sent, which spends energy either way (3, #332). */
-export const trySureWords = (energy: number) => `Are you sure? ${costWord(energy)} is spent whether or not the capture works.`;
+export const trySureWords = (energy: number) => `${costWord(energy)} is spent, caught or not.`;
 /** What the button that goes ahead says. */
 export const tryYesWords = (energy: number) => `Yes, spend ${costWord(energy)}`;
 

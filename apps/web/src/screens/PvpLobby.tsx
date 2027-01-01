@@ -121,7 +121,7 @@ function Offer({
               >
                 Ask {name}
               </Button>
-              {highestWager !== undefined && <p className="anc-pv-small">{highestWagerWords(name, highestWager)}</p>}
+              {highestWager !== undefined && <p className="anc-pv-small">{highestWagerWords(highestWager)}</p>}
             </div>
           </details>
         </>
@@ -162,16 +162,14 @@ function Players({ players, chosen, now, onChoose }: { players: Challengeable["p
   );
 }
 
+/** The limits in full, for a screen reader. Everybody else sees them in the form, and the rules in How to play. */
 const Rules = ({ offerSeconds, limits }: { offerSeconds: number | undefined; limits: WagerLimits }) => (
-  <details className="anc-pv-more">
-    <summary>How it works</summary>
-    <ul>
-      {offerSeconds !== undefined && <li>{offerTimeWords(offerSeconds)}</li>}
-      {wagerLimitWords(limits).map((line) => (
-        <li key={line}>{line}</li>
-      ))}
-    </ul>
-  </details>
+  <ul className="anc-sr-only">
+    {offerSeconds !== undefined && <li>{offerTimeWords(offerSeconds)}</li>}
+    {wagerLimitWords(limits).map((line) => (
+      <li key={line}>{line}</li>
+    ))}
+  </ul>
 );
 
 /**
@@ -252,7 +250,7 @@ export function PvpLobby({ challenges, now, startWith = {} }: { challenges: Chal
                   <PixelIcon name="pvp" scale={2} />
                   Send challenge
                 </Button>
-                <p className="anc-pv-small">{wager === null ? NOT_A_NUMBER : `Nothing is paid until ${chosen.displayName} accepts.`}</p>
+                {wager === null && <p className="anc-pv-small">{NOT_A_NUMBER}</p>}
               </div>
             </>
           )}

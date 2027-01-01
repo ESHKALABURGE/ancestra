@@ -349,10 +349,8 @@ test("no sentence shows an id, and every sentence ends as a sentence", () => {
 test("how a fight ended is told in plain words, with the daily reset named when it ended the fight", () => {
   expect(resultWords("win", "played")).toBe("You won.");
   expect(resultWords("loss", "played")).toBe("You lost, and woke up at an entrance of this map.");
-  expect(resultWords("fled", "played")).toBe("You ran away. You stay where you are.");
-  expect(resultWords("loss", "reset")).toBe(
-    "This fight was still going at your daily reset, so it ended as a loss. You woke up at an entrance of this map.",
-  );
+  expect(resultWords("fled", "played")).toBe("You ran away.");
+  expect(resultWords("loss", "reset")).toBe("It was still open when your day ended, so it counts as a loss. You woke up at an entrance.");
   expect(resultWords(null, null)).toBe("The fight is over.");
 });
 
@@ -365,19 +363,17 @@ test("a boss's entry cost is said in plain words, whether or not the player can 
     "It costs 20 energy, win or lose.",
   );
   expect(entryCostWords({ energy: 20, canPay: false })).toBe(
-    "It costs 20 energy. You do not have that much yet.",
+    "It costs 20 energy. You do not have that much.",
   );
   expect(entryCostWords({ energy: 1, canPay: true })).toContain("costs 1 energy,");
   // Once today's fight is used, when the next one opens matters and the cost does not.
   for (const canPay of [true, false]) {
-    expect(entryCostWords({ energy: 20, canPay, opensAgainAt: "03:00" })).toBe(
-      "You fought this boss today. You can again from 03:00.",
-    );
+    expect(entryCostWords({ energy: 20, canPay, opensAgainAt: "03:00" })).toBe("Again from 03:00.");
   }
 });
 
-test("when running away is not offered, the screen says why and that the player can fight on", () => {
-  expect(runAwayWords({ offered: false, energy: 2 })).toBe("You cannot run away: it costs 2 energy, and you do not have enough. You can still fight on.");
+test("when running away is not offered, the screen says why", () => {
+  expect(runAwayWords({ offered: false, energy: 2 })).toBe("Running away costs 2 energy. You do not have that much.");
 });
 
 const PARTS = { crown: "Crown", arms: "Arms", mantle: "Mantle", tail: "Tail" };

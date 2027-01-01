@@ -25,6 +25,14 @@ const NEXT = { "/a/next/repair.json": note("fixed", "A repair"), "/a/next/photo.
 const testSite = newsFrom(NEXT, RELEASED, true);
 const liveSite = newsFrom(NEXT, RELEASED, false);
 
+test("the season leaves out what was released before it, as soon as it has a release of its own", () => {
+  const old = { "/a/1.2.json": release("1.2", "Feed the egg") };
+  expect(newsFrom({}, old, false).releases.map(({ version }) => version)).toEqual(["1.2"]);
+  const season = newsFrom({}, { ...old, "/a/2.0.json": release("2.0", "Season 1"), "/a/2.0.1.json": release("2.0.1", "A repair") }, false);
+  expect(season.releases.map(({ version }) => version)).toEqual(["2.0.1", "2.0"]);
+  expect(season.marks).toEqual(["2.0.1"]);
+});
+
 /** What the server says. A query that is not here has not answered. */
 let server: Record<string, unknown> = {};
 let kept: Map<string, string>;

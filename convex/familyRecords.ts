@@ -5,7 +5,7 @@ import { levelFromXp } from "../packages/game-rules/src/levels.ts";
 import { periodOf } from "../packages/game-rules/src/period.ts";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { action, internalQuery } from "./_generated/server";
+import { action, internalQuery, type ActionCtx } from "./_generated/server";
 import { ROLLOVER } from "./calendar";
 import { findTask } from "./lifeSkills";
 import { matchOfDraft } from "./matches";
@@ -23,15 +23,15 @@ import { findPlayer } from "./session";
 // - One action puts the weeks together. It is asked once, when the page is opened.
 // - The answer names the holders only. How much somebody else has is never sent.
 
-const WEEK = 7 * 24 * 60 * 60 * 1000;
+export const WEEK = 7 * 24 * 60 * 60 * 1000;
 /** How many small questions are asked at the same time. */
 const AT_ONCE = 8;
 
 type PlayerId = Id<"players">;
 
 /** Weeks are counted from the start of 1970. Only here, to cut the rows into parts: they have nothing to do with a player's week. */
-const inWeek = { week: v.number() };
-const rowsOfWeek = (week: number) => ({ from: week * WEEK, to: (week + 1) * WEEK });
+export const inWeek = { week: v.number() };
+export const rowsOfWeek = (week: number) => ({ from: week * WEEK, to: (week + 1) * WEEK });
 
 interface Logged {
   playerId: PlayerId;
@@ -159,10 +159,27 @@ export interface FamilyRecord {
 }
 
 /** Asks one small question after another for each item, a few at a time. */
-async function each<Item, Answer>(items: readonly Item[], ask: (item: Item) => Promise<Answer>): Promise<Answer[]> {
+export async function each<Item, Answer>(items: readonly Item[], ask: (item: Item) => Promise<Answer>): Promise<Answer[]> {
   const answers: Answer[] = [];
   for (let at = 0; at < items.length; at += AT_ONCE) answers.push(...(await Promise.all(items.slice(at, at + AT_ONCE).map(ask))));
   return answers;
+}
+
+/** The weeks since a moment, this one included. */
+export const weeksSince = (since: number): number[] => {
+  const weeks: number[] = [];
+  for (let week = Math.floor(since / WEEK); week * WEEK <= Date.now(); week += 1) weeks.push(week);
+  return weeks;
+};
+
+/** Who won each match and each draft in these weeks, and each tournament match that was given up: one entry for each win. */
+export async function winnersIn(ctx: Pick<ActionCtx, "runQuery">, weeks: readonly number[]): Promise<(PlayerId | null)[]> {
+  const drafts = await each(weeks, (week) => ctx.runQuery(internal.familyRecords.draftsIn, { week }));
+  return [
+    ...drafts.flatMap(({ won }) => won),
+    ...(await each(drafts.flatMap(({ played }) => played), (draftId) => ctx.runQuery(internal.familyRecords.winnerOf, { draftId }))),
+    ...(await ctx.runQuery(internal.familyRecords.conceded, {})),
+  ];
 }
 
 /** Every record, for the page. Null for somebody who is signed out or has no player yet. */
@@ -172,17 +189,11 @@ export const all = action({
     const seen = await ctx.runQuery(internal.familyRecords.now, {});
     if (!seen) return null;
     const { me, players, levels, since } = seen;
-    const weeks: number[] = [];
-    for (let week = Math.floor(since / WEEK); week * WEEK <= Date.now(); week += 1) weeks.push(week);
+    const weeks = weeksSince(since);
 
     const logged = (await each(weeks, (week) => ctx.runQuery(internal.familyRecords.loggedIn, { week }))).flat();
     const creatures = (await each(weeks, (week) => ctx.runQuery(internal.familyRecords.creaturesIn, { week }))).flat();
-    const drafts = await each(weeks, (week) => ctx.runQuery(internal.familyRecords.draftsIn, { week }));
-    const winners = [
-      ...drafts.flatMap(({ won }) => won),
-      ...(await each(drafts.flatMap(({ played }) => played), (draftId) => ctx.runQuery(internal.familyRecords.winnerOf, { draftId }))),
-      ...(await ctx.runQuery(internal.familyRecords.conceded, {})),
-    ];
+    const winners = await winnersIn(ctx, weeks);
     const bossWins = new Map<PlayerId, number>();
     for (const { id } of players.filter(({ beatABoss }) => beatABoss)) {
       const at = await ctx.runQuery(internal.familyRecords.firstBossWin, { playerId: id });

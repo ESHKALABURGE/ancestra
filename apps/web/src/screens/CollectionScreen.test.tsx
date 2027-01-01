@@ -63,7 +63,7 @@ describe("the Collection page", () => {
   test("the card of a skill that was only seen says so, and has no way to EX", () => {
     const html = renderToStaticMarkup(<SkillPage cards={[seenCard(BOOK.discovered[1]!)]} open={0} onOpen={vi.fn()} onClose={vi.fn()} />);
     expect(read(html)).toContain("Seen Halo");
-    expect(read(html)).toContain("You have seen this. No creature of yours has it.");
+    expect(read(html)).toContain("Seen, but none of yours has it.");
     expect(html).not.toContain("anc-ex");
   });
 

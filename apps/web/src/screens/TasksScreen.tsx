@@ -329,26 +329,22 @@ function JustLogged({ logged, finished = [], afterLog }: JustLoggedProps) {
 interface TodayProps extends JustLoggedProps {
   views: readonly SkillView[];
   onOpen: (id: string) => void;
-  onTap: CountPlateProps["onTap"];
 }
 
-/** What is tapped through the day, ready to tap, and then what was done today, one row for each skill. */
-function Today({ views, onOpen, onTap, ...justLogged }: TodayProps) {
+/** What was done today, one row for each skill. */
+function Today({ views, onOpen, ...justLogged }: TodayProps) {
   return (
     <section className="anc-pn anc-tk-today" aria-labelledby="anc-tk-today">
       <h2 className="anc-orn" id="anc-tk-today">
         Today
       </h2>
-      {views.flatMap(({ counted }) => counted).map((task) => (
-        <CountPlate key={task.id} item={task} onTap={onTap} />
-      ))}
       <JustLogged {...justLogged} />
       {views.map(({ skill, done, energy, maxEnergy }) => (
         <button key={skill.id} type="button" className="anc-tk-day" onClick={() => onOpen(skill.id)}>
           <SkillMedal id={skill.id} done={done.length > 0} off={done.length === 0} />
           <span className="anc-tk-day__name">
             {skillName(skill.id)}
-            <small>{done.map((task) => task.label).join(", ") || "Nothing yet"}</small>
+            {done.length > 0 ? <small>{done.map((task) => task.label).join(", ")}</small> : <span className="anc-sr-only">Nothing yet</span>}
           </span>
           <span className="anc-tk-day__energy">
             <Energy>
@@ -493,7 +489,7 @@ export function TasksView({ list, open, picks, logged, finished, afterLog, sendi
       {shown ? (
         <SkillPane key={shown.skill.id} view={shown} picks={picks} logged={logged} finished={finished} afterLog={afterLog} sending={sending} onPress={onPress} onTap={onTap} onLog={onLog} onBack={() => onOpen(null)} onMap={onMap && (() => onMap(shown.skill.id))} />
       ) : (
-        <Today views={views} logged={logged} finished={finished} afterLog={afterLog} onOpen={onOpen} onTap={onTap} />
+        <Today views={views} logged={logged} finished={finished} afterLog={afterLog} onOpen={onOpen} />
       )}
       {/* An open skill has its own way to the map. */}
       <RoadBar onMap={onMap && !shown ? () => onMap(null) : undefined} />

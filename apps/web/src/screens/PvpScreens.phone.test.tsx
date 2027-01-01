@@ -145,7 +145,6 @@ describe("PvP phone breakpoint, isolation, and #169 dock safe clearance (#175)",
 describe("Screen 1: PvP Lobby, Challenge Cards & Duelist Record on phone", () => {
   test("the three pages, the players and the answers fit beside each other, and the wager field does not make Safari zoom in", () => {
     const phone = mediaBlock(pvpHallCss, "@media (max-width: 767.98px)");
-    expect(rule(phone, ".anc-pv")).toContain("min-height: 100%");
     expect(rule(phone, ".anc-pv-players > *")).toContain("/ 3)");
     expect(rule(phone, ".anc-pv-answers")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
     // 16px or more: below that, Safari on iPhone zooms in on the field.

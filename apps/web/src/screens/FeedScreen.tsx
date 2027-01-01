@@ -10,6 +10,7 @@ import { CorePixelIcon } from "./coreScreenStyles";
 import { FeedFilter, leavesOut, useFeedChoice } from "./FeedFilter";
 import { FeedScreenStyles } from "./feedScreenStyles";
 import { Over } from "./Over";
+import { FaceByName } from "./PlayerFace";
 import { RemoveEntry } from "./RemoveEntry";
 import { serverNow, useServerNow } from "./serverTime";
 import { VisitMap } from "./SkillMapScreen";
@@ -52,7 +53,10 @@ function Row({ entry, onOpen }: { entry: FeedEntry; onOpen: () => void }) {
   const { who, task, xp, removed, lifeSkillId, loggedAt, objections } = entry;
   const row = (
     <>
-      <SkillMedal id={lifeSkillId} off={removed} />
+      <span className="anc-fd-row__pic">
+        <FaceByName name={who} />
+        <SkillMedal id={lifeSkillId} off={removed} />
+      </span>
       <span className="anc-fd-row__task">{task}</span>
       <span className="anc-fd-row__who">
         {who}, <Time at={loggedAt} />
@@ -63,7 +67,7 @@ function Row({ entry, onOpen }: { entry: FeedEntry; onOpen: () => void }) {
       </span>
       {objections.map((one) => (
         <span key={one.id} className="anc-fd-row__said">
-          <PixelIcon name="feed" scale={1} />
+          <FaceByName name={one.who} />
           <span>
             {one.who}: {one.reason}
           </span>
@@ -247,7 +251,7 @@ const AT_ONCE = 25;
  * Everyone's real-life ticks and what was said about them (D-11, D-12), a part at a time as the player goes down. What
  * is left out is left out by the server, so it is never only what was loaded already. `startWith` opens one entry at once.
  */
-export function FeedScreen({ startWith = null, onRecords }: { startWith?: FeedEntry["id"] | null; onRecords?: () => void } = {}) {
+export function FeedScreen({ startWith = null, onProgress }: { startWith?: FeedEntry["id"] | null; onProgress?: () => void } = {}) {
   const [choice, choose] = useFeedChoice();
   const people = useQuery(api.feed.people);
   const { results, status, loadMore } = usePaginatedQuery(api.feed.page, { ...choice }, { initialNumItems: AT_ONCE });
@@ -270,7 +274,7 @@ export function FeedScreen({ startWith = null, onRecords }: { startWith?: FeedEn
   return (
     <>
       <FeedScreenStyles />
-      <FeedFilter people={people} choice={choice} onChoose={choose} onRecords={onRecords} />
+      <FeedFilter people={people} choice={choice} onChoose={choose} onProgress={onProgress} />
       <FeedView
         feed={feed}
         now={now}

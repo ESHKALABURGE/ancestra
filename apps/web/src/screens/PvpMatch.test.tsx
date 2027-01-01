@@ -65,12 +65,12 @@ const choices = (html: string) => heardButtons(html).filter(({ label }) => !/^(L
 const pressable = (html: string) => choices(html).filter(({ disabled }) => !disabled).map(({ label }) => label.replace(/(, EX)?\..*$/, ""));
 /** What the list of what happened says once it is opened. */
 const happened = (view: MatchView) => heard(page(view, undefined, undefined, null, null, true));
-const GIVE_UP_WARNING = "Giving up forfeits the match: you lose, and Bea takes both wagers, 10 energy from each player.";
+const GIVE_UP_WARNING = "Giving up is a loss, and Bea takes both wagers: 10 energy each.";
 
 test("a match that has not started shows the wager, a Start button, and Give up with what it costs", () => {
   const said = words(MATCH_NOT_STARTED);
   expect(said).toContain("You against Bea");
-  expect(said).toContain("2v2. Wager: 10 energy each, already held from both of you. The winner takes both.");
+  expect(said).toContain("2v2. Wager: 10 energy each.");
   expect(said).toContain(GIVE_UP_WARNING);
   expect(pressable(page(MATCH_NOT_STARTED))).toEqual(["Start the match", "Give up"]);
 });
@@ -176,37 +176,40 @@ test("what happened is a row for every turn, newest first, a turn skipped becaus
   expect(happened(matchGoing())).toContain("What happened Nothing yet.");
 });
 
-test("a match you won by playing it out says so, what happened to the wagers, and what a match never gives", () => {
+test("a match you won by playing it out says so with its title, and what happened to the wagers", () => {
   const html = page(matchOver(), undefined, () => {});
   const said = heard(html);
   expect(html).toContain('aria-label="Your match against Bea is over"');
-  expect(said).toContain("Victory");
-  expect(said).toContain("You won. Every one of Bea's creatures was defeated.");
-  expect(said).toContain("You took both wagers, 10 energy from each player. It is gone at your next daily reset.");
-  expect(said).toContain("Every creature is back at full Health. A PvP match gives no EX and no capture.");
+  expect(said).toContain("Victory You took both wagers: 10 energy each. Back to the lobby");
   expect(choices(html)).toEqual([{ label: "Back to the lobby", disabled: false }]);
   expect(said).not.toContain("Choose a move.");
   expect(said).not.toContain("Turn order");
 });
 
+test("a match with no wager that was played out says only who won, with no empty line", () => {
+  const html = page(matchOver({}, { wager: 0 }), undefined, () => {});
+  expect(heard(html)).toContain("Victory Back to the lobby");
+  expect(html).not.toMatch(/<p>\s*(<strong><\/strong>)?\s*<\/p>/);
+});
+
 test("a match you lost by playing it out says the other player took the wagers", () => {
   const said = words(matchOver({ winnerId: BEA.playerId, loserId: ADA.playerId, youWon: false }));
-  expect(said).toContain("Bea won. Every one of your creatures was defeated. Bea took both wagers, 10 energy from each player.");
+  expect(said).toContain("Defeat Bea took both wagers: 10 energy each.");
 });
 
 test("a match that ended because a player gave up says who", () => {
   const lost = { how: "forfeited", winnerId: BEA.playerId, loserId: ADA.playerId, youWon: false } as const;
   expect(words(matchOver({ ...lost, forfeitedBy: [{ playerId: ADA.playerId, reason: "gaveUp" }] }))).toContain(
-    "You gave up. That is a forfeit, so Bea won. Bea took both wagers, 10 energy from each player.",
+    "You gave up. Bea won. Bea took both wagers: 10 energy each.",
   );
   expect(words(matchOver({ how: "forfeited", forfeitedBy: [{ playerId: BEA.playerId, reason: "gaveUp" }] }))).toContain(
-    "Bea gave up. That is a forfeit, so you won. You took both wagers, 10 energy from each player.",
+    "Bea gave up. You won. You took both wagers: 10 energy each.",
   );
 });
 
 test("a match that ended because a player's turns timed out says so with the server's number", () => {
   const view = matchOver({ how: "forfeited", forfeitedBy: [{ playerId: BEA.playerId, reason: "timedOut" }] });
-  expect(words(view)).toContain("Bea let 3 turns in a row run out of time. That is a forfeit, so you won.");
+  expect(words(view)).toContain("Bea let 3 turns in a row run out of time. You won.");
   expect(words({ ...view, timedOutTurnsToForfeit: 4 })).toContain("Bea let 4 turns in a row run out of time.");
 });
 
@@ -217,7 +220,7 @@ test("a match that ended before its first turn, because a player could not field
   );
   const html = page(view);
   const said = heard(html);
-  expect(said).toContain("You could not field a full team when the match was to start. That is a forfeit, so Bea won.");
+  expect(said).toContain("You could not field a full team when the match was to start. Bea won.");
   expect(happened(view)).toContain("What happened No turn was played.");
   expect(html).not.toContain("data-fighter-id");
 });
@@ -235,7 +238,7 @@ test("a match both players forfeited says nobody won and each got their own wage
   );
   expect(words(view)).toContain(
     "You could not field a full team when the match was to start. Bea could not field a full team when the match was to start. " +
-      "Both of you forfeited at the same moment, so nobody won. Each of you got your own 10 energy back.",
+      "Nobody won. You both got your 10 energy back.",
   );
 });
 
@@ -279,7 +282,7 @@ test("every number on the match is the server's: the size, the wager, the second
   expect(said).toContain("3v3. Wager: 4 energy each");
   expect(said).toContain("Each turn has 20 seconds.");
   expect(said).toContain("you 0 of 5, Bea 4 of 5. A player who lets 5 turns in a row run out forfeits the match.");
-  expect(said).toContain("Bea takes both wagers, 4 energy from each player.");
+  expect(said).toContain("Bea takes both wagers: 4 energy each.");
   expect(said).not.toContain("30 seconds");
 });
 

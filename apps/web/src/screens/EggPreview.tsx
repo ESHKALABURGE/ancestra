@@ -132,7 +132,7 @@ export function EggPreviewView({ first, second, echo, ultraPart, preview, mutati
         <span className="anc-egg-spark" aria-hidden="true" />
         <span>
           Mutation: {mutation && <b>{mutation.toLowerCase()}. </b>}
-          <b>{preview.mutationPercent}%</b> chance that at least one part changes
+          <b>{preview.mutationPercent}%</b>
         </span>
       </p>
       {preview.rare.percent > 0 && (

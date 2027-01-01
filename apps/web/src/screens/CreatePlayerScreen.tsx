@@ -46,7 +46,7 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
         <h2 className="anc-ob-title">Choose your first creature</h2>
         {classes ? (
           <fieldset className="anc-ob-choices" disabled={asking}>
-            <legend>Your first creature. You can only pick once.</legend>
+            <legend>You can only pick once.</legend>
             {classes.map(({ id, name, theme }) => (
               <label key={id} className="anc-ob-choice" data-class-choice={id}>
                 <input type="radio" name="class" required value={id} checked={classId === id} onChange={() => setClassId(id)} />
@@ -72,7 +72,7 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
                 <p className="anc-quiet anc-ob-about__story">{chosen.theme}</p>
               </>
             ) : (
-              <p className="anc-quiet">Press one to read what it is good at. Its four skills are a surprise.</p>
+              <p className="anc-quiet">Pick one to meet it.</p>
             )}
           </div>
           <fieldset className="anc-ob-fields" disabled={asking}>
@@ -90,7 +90,7 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
                 onChange={(event) => setInviteCode(event.target.value)}
               />
             )}
-            <p className="anc-quiet">Tasks and energy start again at that time ({timeZone}). Pick an hour when you sleep.</p>
+            <p className="anc-quiet">Pick an hour when you sleep ({timeZone}).</p>
           </fieldset>
           <p role="alert" className="anc-ob-alert">
             {message ?? (joining === "closed" ? "New players cannot join right now." : null)}

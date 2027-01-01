@@ -14,6 +14,7 @@ import { SkillPage } from "./SkillPage";
 import { ALL_LOCKED, EMPTY_TEAM, useCreatureChoices } from "./teamChoice";
 import { MakeEx } from "./TestTools";
 import { TreeButton } from "./TreeButton";
+import { conditionIn } from "./skillFacts";
 
 const PLACES = Array.from({ length: LARGEST_TEAM }, (_, index) => index);
 
@@ -46,7 +47,7 @@ function TeamCard({ card, read, onPress }: { card: CardFacts; read: boolean; onP
       <span className="anc-tip" aria-hidden="true">
         <b>{card.name}</b>
         <span>{card.full}</span>
-        {card.own && <span className="anc-quiet">{card.own}</span>}
+        {conditionIn(card.own) && <span className="anc-if">{card.own}</span>}
         {card.part.skill && <span className="anc-quiet">{ex ? "EX" : `EX ${exPoints} / ${exPointsNeeded}`}</span>}
       </span>
     </button>

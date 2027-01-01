@@ -58,8 +58,8 @@ export default defineSchema({
     energyFromBefore: v.optional(v.number()),
   }).index("by_player_day", ["playerId", "day"]),
 
-  // Where each rare picture of a sealed world is in the private file storage (#520, convex/pictures.ts). `name` is the
-  // one the sealed world gives the picture, and says nothing about the skill.
+  // Where each secret picture of a sealed world is in the private file storage (#520, convex/pictures.ts): every card,
+  // the body parts of the rare skills, and the boss. `name` is the one the sealed world gives it, and says nothing.
   rarePictures: defineTable({ name: v.string(), storageId: v.id("_storage") }).index("by_name", ["name"]),
 
   // A creature's class, purity and stats are worked out from its genes and never saved.
@@ -120,6 +120,18 @@ export default defineSchema({
     day: v.string(),
     count: v.number(),
   }).index("by_player_task", ["playerId", "taskId"]),
+
+  // The small picture a player chose for themselves (convex/faces.ts). It is a row of its own, so that reading a player
+  // never reads it too. At most one for each player.
+  faces: defineTable({
+    playerId: v.id("players"),
+    picture: v.bytes(),
+    addedAt: v.number(),
+  }).index("by_player", ["playerId"]),
+
+  // Which fights and matches a player has been told the end of (convex/toldEndings.ts), newest last. At most one row for
+  // each player.
+  toldEndings: defineTable({ playerId: v.id("players"), ids: v.array(v.string()) }).index("by_player", ["playerId"]),
 
   // One player's objection to another player's tick (docs/design/honesty.md). The row is always kept.
   objections: defineTable({

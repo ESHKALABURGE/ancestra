@@ -33,7 +33,7 @@ const CLOCK_STEP = 30 * 1000;
 /** Rows of creatures that are always there, so the page does not move as a player gets more of them. */
 const ROWS = 3;
 
-export const TWO_PICKED = "You have picked two. Unpick one to pick another.";
+export const TWO_PICKED = "Unpick one first.";
 export const NEEDS_TWO = "You need two creatures to breed.";
 
 /** A share from 0 to 1 as a whole percent: 0.8 is "80%". */

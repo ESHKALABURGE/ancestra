@@ -1662,7 +1662,7 @@ export function WorldAtlasView({
           <div>
             <strong>{activeLockedBanner.label}</strong>
             {activeLockedBanner.closedUntil !== null && (
-              <p>Closed to you until {when.format(activeLockedBanner.closedUntil)}, because you removed a task while you were here.</p>
+              <p>Closed to you until {when.format(activeLockedBanner.closedUntil)}.</p>
             )}
             {activeLockedBanner.gate ? (
               <p>
@@ -1686,7 +1686,7 @@ export function WorldAtlasView({
       )}
 
       <div className="anc-overmap-footer">
-        {!activeLockedBanner && <p className="anc-atlas-legend">Press a region to see its maps.</p>}
+        
 
         <p role="status" className="anc-world-status">
           {message}

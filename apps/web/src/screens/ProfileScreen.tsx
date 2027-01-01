@@ -13,6 +13,7 @@ import {
   type DisputedView,
   type ProfileView,
 } from "../ui-kit";
+import { OwnFace } from "../photo/OwnFace";
 import { LookSwitch } from "./LookSwitch";
 import { ProfileScreenStyles } from "./profileScreenStyles";
 import { ReportButton } from "./ReportButton";
@@ -116,28 +117,30 @@ export interface ProfileScreenViewProps {
   onSignOut?: () => void;
   /** One more button, while the game is being tried out. */
   testTools?: ReactNode;
-  /** Opens the family records. */
-  onRecords?: () => void;
+  /** Opens everybody's progress. */
+  onProgress?: () => void;
+  /** The player's own picture, which can be pressed to change it. */
+  face?: ReactNode;
 }
 
 /** One player's profile, and under it what only that player can do. */
-export function ProfileScreenView({ profile, energy, onSignOut, testTools, onRecords }: ProfileScreenViewProps) {
+export function ProfileScreenView({ profile, energy, onSignOut, testTools, onProgress, face }: ProfileScreenViewProps) {
   return (
-    <ProfilePanel profile={profile} picture={(id) => <SkillPicture id={id} />}>
+    <ProfilePanel profile={profile} picture={(id) => <SkillPicture id={id} />} avatar={face}>
       {profile?.isOwn && (
         <>
           {energy !== undefined && energy < 0 && (
             <p className="anc-profile__owed">You owe {formatCount(-energy)} energy. It comes off what you earn next.</p>
           )}
           <div className="anc-profile__tools">
-            <LookSwitch />
-            <PhoneTools />
-            {onRecords && (
-              <Button size="small" onClick={onRecords}>
-                Family records
+            {onProgress && (
+              <Button size="small" onClick={onProgress}>
+                Progress
               </Button>
             )}
             <WhatsNewButton />
+            <PhoneTools />
+            <LookSwitch />
             {testTools}
             <ReportButton />
             {onSignOut && (
@@ -178,8 +181,8 @@ export interface ProfileScreenProps {
   lifeSkills?: readonly ServerLifeSkill[];
   /** Override whether this is the signed-in player's own profile. Defaults to `!playerId`. Sign out only renders when true. */
   isOwn?: boolean;
-  /** Opens the family records. */
-  onRecords?: () => void;
+  /** Opens everybody's progress. */
+  onProgress?: () => void;
 }
 
 /**
@@ -192,7 +195,7 @@ export function ProfileScreen({
   player: otherPlayer,
   lifeSkills: otherSkills,
   isOwn,
-  onRecords,
+  onProgress,
 }: ProfileScreenProps = {}) {
   const { signOut } = useAuthActions();
   const viewingOther = Boolean(playerId);
@@ -235,7 +238,7 @@ export function ProfileScreen({
   return (
     <div className="anc-profile-page">
       <ProfileScreenStyles />
-      <ProfileScreenView profile={profile} energy={player?.energy} onSignOut={() => void signOut()} onRecords={onRecords} testTools={!viewingOther && <TestToolsButton />} />
+      <ProfileScreenView profile={profile} energy={player?.energy} onSignOut={() => void signOut()} onProgress={onProgress} testTools={!viewingOther && <TestToolsButton />} {...(!viewingOther && player && { face: <OwnFace name={player.displayName} /> })} />
       {profile && resolvedIsOwn && !viewingOther && <SavedErrors />}
     </div>
   );

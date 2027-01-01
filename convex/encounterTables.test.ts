@@ -8,6 +8,7 @@ import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { rulesForFight } from "./battles";
 import { CLASSES } from "./classes";
 import { ENCOUNTER_TABLES } from "./encounterTables";
+import { rareStepsOf } from "./unlocks";
 import { WORLD } from "./world";
 
 // The real encounter tables (card #67), with Jason's real classes. Every number here is Justin's starting choice.
@@ -154,4 +155,19 @@ describe("who lives on each map (docs/decisions/2027-01-01-every-map-has-its-own
       expect([...hidden].sort()).toEqual([...table.rareSkillIds].sort());
     }
   });
+});
+
+test("a wild group can be drawn on every map, however many steps of rare skills are open", () => {
+  for (const table of ENCOUNTER_TABLES) {
+    const steps = Math.max(1, rareStepsOf(table.regionId).length);
+    for (let open = 0; open <= steps; open += 1) {
+      for (const home of table.homes!) {
+        const allowed = withRareSteps(table, open, steps).rareSkillIds;
+        const group = makeWildGroup(withRareSteps(table, open, steps), CLASSES, { ...STARTING_WILD_GROUP_SETTINGS, homeRareChance: 1, strayRareChance: 1 }, seededRandom(open + 1), home);
+        for (const id of group.flatMap(({ genes }) => Object.values(genes).map(({ skillId }) => skillId))) {
+          if (CLASSES.some(({ skills }) => skills.some((skill) => skill.id === id && skill.rare))) expect(allowed).toContain(id);
+        }
+      }
+    }
+  }
 });

@@ -1,10 +1,9 @@
 import { useAction as useServerAction, useQuery } from "convex/react";
-import { ConvexError } from "convex/values";
 import type { FunctionReturnType } from "convex/server";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { LIFE_SKILL_IDS, type LifeSkillId } from "../../../../packages/contracts/src/index.ts";
-import { Button, Chevron, Loading, PixelIcon, picture } from "../ui-kit";
+import { Chevron, PixelIcon, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { ClassFigure } from "./ClassFigure";
 import { CorePixelIcon } from "./coreScreenStyles";
@@ -13,7 +12,7 @@ import { Egg } from "./moments/MomentShapes";
 import { PlayerFace } from "./PlayerFace";
 import { skillName } from "./skillNames";
 import { SkillPicture } from "./SkillPicture";
-import { useSending } from "./useSending";
+import { NotHereYet, useAskedOnce } from "./useAskedOnce";
 import { PLAYER_SPRITE_SRC } from "./worldScreenStyles";
 
 export type FamilyRecord = NonNullable<FunctionReturnType<typeof api.familyRecords.all>>[number];
@@ -25,16 +24,14 @@ const days = (value: number) => (value === 1 ? "1 day" : `${value} days`);
 
 interface About {
   title: string;
-  /** What is counted, where the title could be read in more than one way. */
-  note?: string;
   picture: ReactNode;
   says: (value: number) => string;
 }
 
 /** The records there is one of, in the order they are shown. */
 const REAL_LIFE = {
-  kmInAWeek: { title: "Most km in a week", note: "Runs that name a distance", picture: <SkillPicture id="running" />, says: (km) => `${km} km` },
-  daysInARow: { title: "Most days in a row", note: "Something every day", picture: <CorePixelIcon name="flame" scale={3} />, says: days },
+  kmInAWeek: { title: "Most km in a week", picture: <SkillPicture id="running" />, says: (km) => `${km} km` },
+  daysInARow: { title: "Most days in a row", picture: <CorePixelIcon name="flame" scale={3} />, says: days },
   firsts: { title: "Most quests done", picture: <CorePixelIcon name="scroll" scale={3} />, says: plain },
 } satisfies Partial<Record<RecordId, About>>;
 
@@ -50,8 +47,8 @@ const names = new Intl.ListFormat("en-GB");
 /** "Alder", "You", "Alder and Birch". */
 export const holderWords = (holders: FamilyRecord["holders"]) => names.format(holders.map(({ name, you }) => (you ? "You" : name)));
 
-/** Who holds a record, with their faces. `turnOf` gives each player the colour they have everywhere. */
-function Holders({ holders, turnOf }: { holders: FamilyRecord["holders"]; turnOf: (id: string) => number }) {
+/** Who holds a record: their faces, and the name where there is one. Several are named to a screen reader only, where there is no room. */
+function Holders({ holders, turnOf, narrow }: { holders: FamilyRecord["holders"]; turnOf: (id: string) => number; narrow?: boolean }) {
   if (holders.length === 0) return <span className="anc-rec__nobody">Nobody yet</span>;
   return (
     <span className="anc-rec__who">
@@ -60,52 +57,23 @@ function Holders({ holders, turnOf }: { holders: FamilyRecord["holders"]; turnOf
           <PlayerFace key={id} name={name} turn={turnOf(id)} />
         ))}
       </span>
-      <span className="anc-rec__names">{holderWords(holders)}</span>
+      <span className={narrow && holders.length > 1 ? "anc-sr-only" : "anc-rec__names"}>{holderWords(holders)}</span>
     </span>
   );
 }
 
-/** One record on a plate of its own. */
-function Plate({ record, about: { title, note, picture, says }, turnOf }: { record: FamilyRecord; about: About; turnOf: (id: string) => number }) {
+/** One record: its picture, what it is, how much, and who holds it. `narrow` is for six next to each other. */
+function Plate({ record, about: { title, picture, says }, turnOf, narrow }: { record: FamilyRecord | undefined; about: About; turnOf: (id: string) => number; narrow?: boolean }) {
+  const value = record?.value ?? null;
   return (
-    <li className={cx("anc-rec", record.value === null && "anc-rec--open")}>
+    <li className={cx("anc-rec", value === null && "anc-rec--open")}>
       <span className="anc-medal anc-rec__emblem" aria-hidden="true">
         <span className="anc-medal__in">{picture}</span>
       </span>
-      <h3>
-        {title}
-        {note && <small>{note}</small>}
-      </h3>
-      {record.value !== null && <b className="anc-rec__value">{says(record.value)}</b>}
-      <Holders holders={record.holders} turnOf={turnOf} />
-      {record.yours !== undefined && <span className="anc-rec__yours">You: {says(record.yours)}</span>}
+      <h3>{title}</h3>
+      {value !== null && <b className="anc-rec__value">{says(value)}</b>}
+      <Holders holders={value === null ? [] : (record?.holders ?? [])} turnOf={turnOf} narrow={narrow} />
     </li>
-  );
-}
-
-/** One number of one skill: who has it, and quietly your own. */
-function Cell({ record, says, turnOf }: { record: FamilyRecord | undefined; says: (value: number) => string; turnOf: (id: string) => number }) {
-  if (!record || record.value === null) {
-    return (
-      <span className="anc-rec-cell anc-rec__nobody">
-        <span aria-hidden="true">·</span>
-        <span className="anc-sr-only">Nobody yet</span>
-      </span>
-    );
-  }
-  return (
-    <span className="anc-rec-cell">
-      <span className="anc-rec__faces">
-        {record.holders.map(({ id, name }) => (
-          <PlayerFace key={id} name={name} turn={turnOf(id)} />
-        ))}
-      </span>
-      <span>
-        <b>{says(record.value)}</b>
-        <span className="anc-rec__names">{holderWords(record.holders)}</span>
-        {record.yours !== undefined && <span className="anc-rec__yours">You: {record.yours}</span>}
-      </span>
-    </span>
   );
 }
 
@@ -113,10 +81,10 @@ export interface FamilyRecordsViewProps {
   records: readonly FamilyRecord[];
   /** The players in the order the Feed shows them, for the colour of their faces. */
   people: readonly { id: string }[];
-  onBack: () => void;
+  onBack?: () => void;
 }
 
-/** Who holds which record. It says nothing about anybody who holds none, except your own number to yourself. */
+/** Who holds which record. It says nothing about anybody who holds none. */
 export function FamilyRecordsView({ records, people, onBack }: FamilyRecordsViewProps) {
   const turnOf = (id: string) => Math.max(0, people.findIndex((one) => one.id === id));
   const find = (id: RecordId, skill?: LifeSkillId) => records.find((one) => one.id === id && one.lifeSkillId === skill);
@@ -125,67 +93,38 @@ export function FamilyRecordsView({ records, people, onBack }: FamilyRecordsView
       const record = find(id as RecordId);
       return record && <Plate key={id} record={record} about={about} turnOf={turnOf} />;
     });
+  const skills = (id: RecordId, says: (value: number) => string) => (
+    <ul className="anc-recs__plates anc-recs__plates--six">
+      {LIFE_SKILL_IDS.map((skill) => (
+        <Plate key={skill} record={find(id, skill)} about={{ title: skillName(skill), picture: <SkillPicture id={skill} />, says }} turnOf={turnOf} narrow />
+      ))}
+    </ul>
+  );
   return (
     <div className="anc-pn anc-recs">
       <FamilyRecordsStyles />
-      <button type="button" className="anc-round anc-recs__back" aria-label="Back" onClick={onBack}>
-        <Chevron to="left" />
-      </button>
+      {onBack && (
+        <button type="button" className="anc-round anc-recs__back" aria-label="Back" onClick={onBack}>
+          <Chevron to="left" />
+        </button>
+      )}
       <h2 className="anc-orn">Real life</h2>
       <ul className="anc-recs__plates anc-recs__plates--three">{plates(REAL_LIFE)}</ul>
-      <ul className="anc-recs__skills">
-        <li className="anc-recs__heads" aria-hidden="true">
-          <span />
-          <span>Most days in a month</span>
-          <span>Highest level</span>
-        </li>
-        {LIFE_SKILL_IDS.map((id) => (
-          <li key={id} aria-label={`${skillName(id)}: most days in a month, highest level`}>
-            <span className="anc-recs__skill">
-              <span className="anc-medal" aria-hidden="true">
-                <span className="anc-medal__in">
-                  <SkillPicture id={id} />
-                </span>
-              </span>
-              <span className="anc-recs__skill-name">{skillName(id)}</span>
-            </span>
-            <Cell record={find("daysInAMonth", id)} says={days} turnOf={turnOf} />
-            <Cell record={find("level", id)} says={(level) => `Level ${level}`} turnOf={turnOf} />
-          </li>
-        ))}
-      </ul>
+      <h2 className="anc-orn">Highest level</h2>
+      {skills("level", plain)}
+      <h2 className="anc-orn">Most days in a month</h2>
+      {skills("daysInAMonth", days)}
       <h2 className="anc-orn">On the island</h2>
       <ul className="anc-recs__plates anc-recs__plates--five">{plates(ISLAND)}</ul>
     </div>
   );
 }
 
-/** The last answer and whose it is, shown at once when the page is opened again while a new one is on its way. */
-let lastSeen: { by: string; records: readonly FamilyRecord[] } | null = null;
-
-/** The family records. They are asked for once when the page opens, not followed live: that would count again at every log. */
-export function FamilyRecords({ onBack }: { onBack: () => void }) {
+/** The family records, as a page of their own or as a tab of another page (without `onBack`). */
+export function FamilyRecords({ onBack }: { onBack?: () => void }) {
   const ask = useServerAction(api.familyRecords.all);
   const people = useQuery(api.feed.people);
-  const { message, sending, send } = useSending();
-  const [records, setRecords] = useState<readonly FamilyRecord[] | null>(null);
-  const load = () =>
-    send(async () => {
-      const found = await ask({});
-      if (!found) throw new ConvexError("Please sign in again.");
-      setRecords(found);
-    });
-  // Once, when the page opens.
-  useEffect(load, []);
-  const me = people?.[0]?.id;
-  if (records && me) lastSeen = { by: me, records };
-  const shown = records ?? (lastSeen?.by === me ? lastSeen?.records : null);
+  const { shown, ...asked } = useAskedOnce<readonly FamilyRecord[]>("records", people?.[0]?.id, () => ask({}));
   if (shown && people) return <FamilyRecordsView records={shown} people={people} onBack={onBack} />;
-  if (sending || !message) return <Loading />;
-  return (
-    <div className="anc-pn anc-note">
-      <p>{message}</p>
-      <Button onClick={load}>Try again</Button>
-    </div>
-  );
+  return <NotHereYet {...asked} />;
 }

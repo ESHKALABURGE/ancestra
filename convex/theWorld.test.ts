@@ -124,6 +124,11 @@ describe("which world runs", () => {
       ["classes", change([{ ...skill, target: "hushed" }, ...rest])],
       ["classes", change([...first.skills, skill])],
       ["pictures", change([{ ...skill, artAssetKey: undefined }, ...rest])],
+      // Every skill has a card of its own, and only a rare one a body part.
+      ["pictures", change([{ ...skill, rarePictures: undefined }, ...rest])],
+      ["pictures", change([{ ...skill, rarePictures: { ...skill.rarePictures, part: "p0-part" } }, ...rest])],
+      ["pictures", { ...MADE_UP_WORLD, bosses: [{ ...MADE_UP_WORLD.bosses[0], picture: undefined }] }],
+      ["pictures", { ...MADE_UP_WORLD, bosses: [{ ...MADE_UP_WORLD.bosses[0], picture: rare.rarePictures!.card }] }],
       // Its own id as the name of its picture would give the skill away before it is discovered.
       ["pictures", change([{ ...skill, artAssetKey: skill.id }, ...rest])],
       ["pictures", { ...MADE_UP_WORLD, classes: MADE_UP_WORLD.classes.map((one) => ({ ...one, skills: one.skills.map((each) => (each.id === rare.id ? { ...each, rarePictures: undefined } : each)) })) }],
@@ -156,9 +161,11 @@ describe("what a player of the sealed world is sent", () => {
   test("the starter reveal and the Team screen tell all about their own skills, the origin story included", async () => {
     const { person, starter } = await aPlayer();
     expect(starter.skills).toHaveLength(4);
+    // The card is secret, so it comes as a link. The body part is one of the practice world's.
+    const rareArtUrl = expect.stringMatching(/^https:\/\/pictures\.invalid\/picture\/[\w-]+$/);
     for (const shown of starter.skills) {
       const { id, name, description, originStory, classId, rare, target, cost, effects, part, artAssetKey } = allSkills.find((one) => one.id === shown.skillId)!;
-      const details = { name, description, originStory, classId, rare, target, cost, effects, artAssetKey };
+      const details = { name, description, originStory, classId, rare, target, cost, effects, artAssetKey, rareArtUrl };
       expect(shown).toEqual({ skillId: id, part, ...details });
       const [creature] = (await person.query(api.creatures.list, {}))!;
       expect(creature.parts.find((one) => one.part === part)!.skill).toEqual(details);
@@ -271,7 +278,7 @@ describe("what a player of the sealed world is sent", () => {
     expect(here).toMatchObject({ boss: boss!.tile, bossOffer: { energy: BOSS_ENTRY_ENERGY, canPay: true } });
     await person.mutation(api.bossTile.fight, {});
     const sent = await everythingSent(person);
-    expect(sent[3]).toMatchObject({ kind: "boss", bossId: expect.any(String) });
+    expect(sent[3]).toMatchObject({ kind: "boss", bossId: expect.any(String), bossPicture: expect.stringMatching(/^https:\/\/pictures\.invalid\/picture\/[\w-]+$/) });
     expect(JSON.stringify(sent)).not.toContain(boss!.bossRef);
     expectOnlyFound(sent, (await player()).discovered.map(({ skillId }) => skillId), sightAt("region-2", SEALED_BOSS_MAP));
   });

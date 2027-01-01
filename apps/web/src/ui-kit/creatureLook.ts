@@ -31,6 +31,7 @@ export const creatureLookCss = `
 .anc-fact > b { font: inherit; }
 .anc-fact > i { font-style: normal; font-size: 0.62em; }
 /* A number that something on the creature changes for now: a color, and an arrow that says it without color. */
+.anc-if { color: var(--anc-win); }
 .anc-fact--up > b, .anc-fact--up > i { color: #7CF26B; }
 .anc-fact--down > b, .anc-fact--down > i { color: #FF9A8C; }
 .anc-skill-card--plain .anc-fact--up > :is(b, i) { color: #1D6A17; }
@@ -45,7 +46,8 @@ export const creatureLookCss = `
 .anc-mana > b { color: var(--anc-color-white); font: 800 47cqw/1 var(--anc-font-body); font-variant-numeric: tabular-nums; text-shadow: 0 0 3px #04142E, 0 2px 2px #04142E, 0 0 6px #04142E; }
 .anc-mana > b[data-long] { font-size: 40cqw; }
 /* On whom a skill lands: one dot or three, red for enemies and green for its own side. */
-.anc-aim { position: absolute; z-index: 9; left: 50%; bottom: -9px; transform: translateX(-50%); display: flex; gap: 3px; padding: 5px; border-radius: 99px; background: rgba(28, 13, 9, 0.88); box-shadow: 0 0 0 1.5px #D9A13F; pointer-events: none; }
+/* in the corner: the gems of a rare skill stand in the middle */
+.anc-aim { position: absolute; z-index: 9; left: 12px; bottom: -9px; display: flex; gap: 3px; padding: 5px; border-radius: 99px; background: rgba(28, 13, 9, 0.88); box-shadow: 0 0 0 1.5px #D9A13F; pointer-events: none; }
 .anc-aim > i { width: 9px; height: 9px; border-radius: 50%; background: #FF6B52; }
 .anc-aim:is([data-aim="oneAlly"], [data-aim="allAllies"], [data-aim="self"]) > i { background: #7ED957; }
 .anc-mini .anc-aim { left: 8px; top: 8px; bottom: auto; transform: none; gap: 2px; padding: 3.5px; }

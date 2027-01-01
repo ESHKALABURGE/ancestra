@@ -40,9 +40,10 @@ test("the feed says that it loads, and that nobody has ticked anything yet", () 
   expect(read(list())).toContain("Nobody has ticked anything yet.");
 });
 
-test("a row says what was done, by whom, when and for how much XP", () => {
+test("a row shows the player's face with the skill's medal in its corner, and says what was done, by whom, when and for how much XP", () => {
   const html = list(entry());
-  expect(read(html)).toMatch(/Sample run Ada, .*\d.* \+50 XP/);
+  expect(read(html)).toMatch(/A Sample run Ada, .*\d.* \+50 XP/);
+  expect(html).toMatch(/<span class="anc-fd-row__pic">(?:(?!anc-fd-row__task).)*>A<(?:(?!anc-fd-row__task).)*class="anc-medal"/);
   expect(html).toContain('<time dateTime="1970-01-01T00:00:00.000Z">');
 });
 
@@ -90,9 +91,9 @@ test("a removed entry says so, shows no XP and has no button", () => {
 
 test("before removing, the player is told what they lose, and that spent energy is owed", () => {
   expect(removeSureWords({ xp: 50, energy: 20 })).toBe(
-    "Are you sure? You lose the 50 XP and 20 energy it gave. Any of that energy you already spent comes off what you earn next.",
+    "You lose the 50 XP and 20 energy it gave. What you already spent comes off what you earn next.",
   );
-  expect(removeSureWords({ xp: 200, energy: 0 })).toBe("Are you sure? You lose the 200 XP it gave.");
+  expect(removeSureWords({ xp: 200, energy: 0 })).toBe("You lose the 200 XP it gave.");
 });
 
 const closes = { region: "Underglow", forMs: 24 * 60 * 60 * 1000, movesTo: { region: "Cinderback", map: { x: 1, y: 0 } }, afterFight: false };
@@ -100,7 +101,7 @@ const nothing = { closes: null, locks: [], stopsEggs: [] };
 
 test("before removing, the player is told which creatures lock and which eggs stop", () => {
   const creature = (name: string | undefined, className: string, level: number) => ({ id: className as never, name, className, level });
-  const kept = "A locked creature leaves your team and cannot fight or breed. You keep it, and everything about it.";
+  const kept = "You keep a locked creature, but it cannot fight or breed.";
   expect(removalEffectsWords({ ...nothing, locks: [creature("Mossy", "Emberoth", 10), creature(undefined, "Thalune", 10)] }, 0)).toEqual([
     "Locked until total level 10: Mossy (Emberoth) and Thalune.",
     kept,
@@ -113,7 +114,7 @@ test("removing an entry that closes a region says which, until when and where th
   expect(removalEffectsWords(nothing, 0)).toEqual([]);
   expect(removalEffectsWords({ ...nothing, alsoRemoves: [{ task: "Run on 3 days this week", xp: 300 }] }, 0)).toEqual(["“Run on 3 days this week” goes too, with its 300 XP."]);
   expect(removalEffectsWords({ ...nothing, closes }, 0)).toEqual([
-    `You lose the level for Underglow, and you are in it. It closes to you for 1 day, until ${when.format(closes.forMs)}, even if you earn the level back sooner.`,
+    `You lose the level for Underglow. It closes to you until ${when.format(closes.forMs)}.`,
     "You will be moved to map 2, 1 of Cinderback.",
   ]);
   expect(removalEffectsWords({ ...nothing, closes: { ...closes, afterFight: true } }, 0)[1]).toBe(

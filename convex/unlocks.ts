@@ -19,7 +19,7 @@ export const UNLOCKS = {
   "rare-creatures": { name: "Rare creatures", level: firstRares },
   "rare-creatures-2": { name: "More rares", level: secondRares },
   "locked-region": { name: "Underglow", level: firstLockedRegion },
-  "awakened-boss": { name: "The awakened boss", level: awakenedBoss },
+  "awakened-boss": { name: "Awakened boss", level: awakenedBoss },
   "rare-creatures-3": { name: "The last rares", level: lastRares },
 } as const;
 export type UnlockId = keyof typeof UNLOCKS;
