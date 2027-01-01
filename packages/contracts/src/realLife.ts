@@ -95,10 +95,13 @@ export const activityLogSchema = z.object({
   swaps: z.array(z.object({ at: z.number(), xp: z.number().int().positive() })).optional(),
   /** Set when the player removes their own tick. The row is kept. */
   removedAt: z.number().optional(),
-  /** The one photo its owner added as proof: which stored file it is, and since when. */
-  photo: z.object({ storageId: z.string(), addedAt: z.number() }).optional(),
+  /**
+   * The one photo its owner added as proof: which stored file it is, since when, and when it was taken if the file said
+   * so. That last one comes from the browser and can be made up, so it is only shown and nothing is worked out with it.
+   */
+  photo: z.object({ storageId: z.string(), addedAt: z.number(), takenAt: z.number().optional() }).optional(),
   /** A second photo next to it. Either can be there without the other. */
-  secondPhoto: z.object({ storageId: z.string(), addedAt: z.number() }).optional(),
+  secondPhoto: z.object({ storageId: z.string(), addedAt: z.number(), takenAt: z.number().optional() }).optional(),
 });
 export type ActivityLog = z.infer<typeof activityLogSchema>;
 

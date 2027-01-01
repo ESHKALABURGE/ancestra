@@ -95,9 +95,10 @@ export default defineSchema({
     swaps: v.optional(v.array(v.object({ at: v.number(), xp: v.number() }))),
     removedAt: v.optional(v.number()),
     // The one photo its owner added as proof (convex/photos.ts). Left out when there is none, or not any more.
-    photo: v.optional(v.object({ storageId: v.id("_storage"), addedAt: v.number() })),
+    // `takenAt` is when it was taken, as the browser read it in the file. Anybody can make it up, so it is only shown.
+    photo: v.optional(v.object({ storageId: v.id("_storage"), addedAt: v.number(), takenAt: v.optional(v.number()) })),
     // A second one next to it, such as a selfie and the screen of a running app. Either can be there without the other.
-    secondPhoto: v.optional(v.object({ storageId: v.id("_storage"), addedAt: v.number() })),
+    secondPhoto: v.optional(v.object({ storageId: v.id("_storage"), addedAt: v.number(), takenAt: v.optional(v.number()) })),
   })
     .index("by_player_task_period", ["playerId", "taskId", "period"])
     // For the limits on tasks (convex/tasks.ts), which look at one day, week or month.
