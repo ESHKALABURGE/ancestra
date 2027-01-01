@@ -26,7 +26,7 @@ export const profileScreenCss = `
 .anc-profile__skill-art b { position: absolute; left: 50%; bottom: -9px; min-width: 46px; padding: 2px 10px; transform: translateX(-50%); border-radius: 12px; background: var(--anc-wood), linear-gradient(#5B3A20, #2F1B0E); box-shadow: 0 0 0 2px #C99438, 0 2px 4px rgba(0, 0, 0, 0.5); color: #FFE9B0; font: 800 1.15rem/1.3 var(--anc-font-body); }
 .anc-profile__skill-name { padding-top: 7px; overflow: hidden; font: 800 1.05rem/1.3 var(--anc-font-heading); text-overflow: ellipsis; }
 .anc-profile__facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; border-radius: 16px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
-.anc-profile__facts > div { display: flex; flex-direction: column-reverse; padding: 14px 8px; text-align: center; }
+.anc-profile__facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 14px 8px; text-align: center; }
 .anc-profile__facts > div + div { box-shadow: inset 1.5px 0 0 var(--anc-line); }
 .anc-profile__facts dt { color: var(--anc-quiet); font-weight: 600; }
 .anc-profile__facts dd { margin: 0; font-size: 1.6rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }

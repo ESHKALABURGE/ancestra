@@ -115,6 +115,10 @@ export const progressScreenCss = `
   .anc-pg-table tbody td { font-size: 1.02rem; }
   .anc-pg-table td[data-most] > span { min-width: 32px; height: 32px; padding: 0 5px; }
 }
+@media (max-width: 379px) {
+  .anc-pg-table thead th { padding: 0 1px; }
+  .anc-pg-table thead th > span:last-child { font-size: 0.62rem; }
+}
 `;
 
 /** The plates are those of the family records, so their styles come along. */
