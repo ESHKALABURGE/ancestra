@@ -49,7 +49,7 @@ export const familyRecordsCss = `
   .anc-rec__emblem .anc-egg, .anc-rec__emblem .anc-rec__walker { width: 36px; height: 36px; }
   .anc-rec__emblem .anc-icon { width: 29px; height: 29px; }
   .anc-rec__emblem .anc-fig { --anc-fig: 56; }
-  .anc-rec h3 { font-size: 0.94rem; }
+  .anc-rec h3 { font-size: 0.94rem; text-wrap: balance; }
   :is(.anc-recs__plates--three, .anc-recs__plates--five) h3 { grid-area: title; }
   :is(.anc-recs__plates--three, .anc-recs__plates--five) .anc-rec__value { grid-area: value; justify-self: end; font-size: 1.35rem; }
   :is(.anc-recs__plates--three, .anc-recs__plates--five) > .anc-rec > :is(.anc-rec__who, .anc-rec__nobody) { grid-area: who; }
