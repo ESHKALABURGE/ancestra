@@ -41,7 +41,7 @@ test("the feed says that it loads, and that nobody has ticked anything yet", () 
 
 test("a row says what was done, by whom, when and for how much XP", () => {
   const html = list(entry());
-  expect(read(html)).toMatch(/Sample run Ada, .*\d.* \+50 XP/);
+  expect(read(html)).toMatch(/Sample run A Ada, .*\d.* \+50 XP/);
   expect(html).toContain('<time dateTime="1970-01-01T00:00:00.000Z">');
 });
 

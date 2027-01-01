@@ -12,6 +12,7 @@ import {
   CreatureSprite,
   DEFAULT_CLASS_PARTS,
   DEFAULT_DESTINATION,
+  FacesProvider,
   HOME_DESTINATION,
   Loading,
   NotificationsDrawer,
@@ -242,6 +243,7 @@ export function Game({
     setScreen(before);
   });
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
+  const faces = useQuery(api.faces.all, isAuthenticated && Boolean(me) ? {} : "skip");
   const objections = useQuery(api.objections.forMe, isAuthenticated && Boolean(me) ? {} : "skip");
   const challenges = useQuery(api.challenges.mine, isAuthenticated && Boolean(me) ? {} : "skip");
   const readIds = readNotifications.useIds();
@@ -378,7 +380,7 @@ export function Game({
   };
 
   return (
-    <>
+    <FacesProvider people={faces}>
       <GameShellView
         screen={screen}
         cameFrom={cameFrom}
@@ -407,6 +409,6 @@ export function Game({
           onOpen={(news) => (news.length === 1 ? handleSelectNotification(news[0]!) : handleNavigate("notifications"))}
         />
       } />
-    </>
+    </FacesProvider>
   );
 }

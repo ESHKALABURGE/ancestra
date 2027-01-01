@@ -52,6 +52,7 @@ const serverSays = (state: ServerState) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(question);
     if (name === "players:me") return state.me;
+    if (name === "faces:all") return null;
     if (name === "tasks:list") return state.tasks;
     if (name === "feed:latest") return state.feed;
     if (name === "objections:forMe") return state.objections ?? [];

@@ -13,6 +13,7 @@ import { FeedFilter, leavesOut, useFeedChoice } from "./FeedFilter";
 import { FeedScreenStyles } from "./feedScreenStyles";
 import { durationWords } from "./hatchTime";
 import { Over } from "./Over";
+import { FaceByName } from "./PlayerFace";
 import { serverNow, useServerNow } from "./serverTime";
 import { VisitMap } from "./SkillMapScreen";
 import { SkillMedal } from "./SkillPicture";
@@ -114,7 +115,10 @@ function Row({ entry, onOpen }: { entry: FeedEntry; onOpen: () => void }) {
       <SkillMedal id={lifeSkillId} off={removed} />
       <span className="anc-fd-row__task">{task}</span>
       <span className="anc-fd-row__who">
-        {who}, <Time at={loggedAt} />
+        <FaceByName name={who} />
+        <span>
+          {who}, <Time at={loggedAt} />
+        </span>
       </span>
       <span className="anc-fd-row__xp">{removed ? "Removed" : `+${xp} XP`}</span>
       <span className="anc-fd-row__more" aria-hidden="true">
@@ -122,7 +126,7 @@ function Row({ entry, onOpen }: { entry: FeedEntry; onOpen: () => void }) {
       </span>
       {objections.map((one) => (
         <span key={one.id} className="anc-fd-row__said">
-          <PixelIcon name="feed" scale={1} />
+          <FaceByName name={one.who} />
           <span>
             {one.who}: {one.reason}
           </span>

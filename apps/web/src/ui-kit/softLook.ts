@@ -239,6 +239,8 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
 .anc-button--ghost:disabled { background: none; box-shadow: none; color: var(--anc-quiet); }
 
 /* tabs: equal pills, the open one is gold */
+/* the picture a player chose, in any round frame that stands for them */
+.anc-faceimg { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .anc-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
 .anc-tabs > button {
   min-width: 0;

@@ -16,11 +16,13 @@ button.anc-fd-row:focus-visible { outline: 3px solid var(--anc-color-gold-bright
 .anc-fd-row .anc-medal { grid-area: medal; width: 38px; height: 38px; padding: 2px; border-radius: 11px; }
 .anc-fd-row .anc-medal__in { border-radius: 9px; }
 .anc-fd-row__task { grid-area: task; min-width: 0; overflow-wrap: anywhere; }
-.anc-fd-row__who { grid-area: who; min-width: 0; overflow: hidden; color: var(--anc-quiet); text-overflow: ellipsis; white-space: nowrap; }
+.anc-fd-row__who { grid-area: who; display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--anc-quiet); }
+.anc-fd-row__who > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anc-fd-row .anc-who { width: 30px; height: 30px; font-size: 0.9rem; }
 .anc-fd-row__xp { grid-area: xp; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .anc-fd-row__more { grid-area: more; color: var(--anc-quiet); font-weight: 900; letter-spacing: 1px; text-align: right; }
 .anc-fd-row__said { grid-column: 3 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 0 10px; color: var(--anc-said); font-size: 1rem; }
-.anc-fd-row__said > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anc-fd-row__said > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .anc-fd-row--removed .anc-fd-row__task { text-decoration: line-through; opacity: 0.6; }
 @media (hover: hover) { button.anc-fd-row:hover { background: var(--anc-field-hover); } button.anc-fd-row:hover .anc-fd-row__more { color: var(--anc-heading); } }
 

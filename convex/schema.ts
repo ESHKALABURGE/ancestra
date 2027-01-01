@@ -108,6 +108,14 @@ export default defineSchema({
     .index("by_photo", ["photo.addedAt"])
     .index("by_second_photo", ["secondPhoto.addedAt"]),
 
+  // The small picture a player chose for themselves (convex/faces.ts). It is a row of its own, so that reading a player
+  // never reads it too. At most one for each player.
+  faces: defineTable({
+    playerId: v.id("players"),
+    picture: v.bytes(),
+    addedAt: v.number(),
+  }).index("by_player", ["playerId"]),
+
   // One player's objection to another player's tick (docs/design/honesty.md). The row is always kept.
   objections: defineTable({
     logId: v.id("activityLogs"),

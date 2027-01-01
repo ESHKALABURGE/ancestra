@@ -44,6 +44,7 @@ import type * as energyScale from "../energyScale.js";
 import type * as errorSettings from "../errorSettings.js";
 import type * as errors from "../errors.js";
 import type * as exProgress from "../exProgress.js";
+import type * as faces from "../faces.js";
 import type * as family from "../family.js";
 import type * as familyRecords from "../familyRecords.js";
 import type * as feed from "../feed.js";
@@ -136,6 +137,7 @@ declare const fullApi: ApiFromModules<{
   errorSettings: typeof errorSettings;
   errors: typeof errors;
   exProgress: typeof exProgress;
+  faces: typeof faces;
   family: typeof family;
   familyRecords: typeof familyRecords;
   feed: typeof feed;

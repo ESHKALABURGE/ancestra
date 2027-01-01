@@ -48,8 +48,8 @@ export async function smallEnough({ width, height, save }: OpenPhoto): Promise<B
   throw new ConvexError("That photo could not be made small enough. Try another one.");
 }
 
-/** Opens a file as a photo, the right way up. */
-async function openInBrowser(file: Blob): Promise<OpenPhoto> {
+/** Opens a file as a photo, the right way up. `square` takes the biggest square in it, a little above the middle, where a face is. */
+export async function openInBrowser(file: Blob, square = false): Promise<OpenPhoto> {
   const address = URL.createObjectURL(file);
   const image = new Image();
   try {
@@ -60,9 +60,12 @@ async function openInBrowser(file: Blob): Promise<OpenPhoto> {
   } finally {
     URL.revokeObjectURL(address);
   }
+  const { naturalWidth, naturalHeight } = image;
+  const side = Math.min(naturalWidth, naturalHeight);
+  const cut = square ? { x: (naturalWidth - side) / 2, y: (naturalHeight - side) / 3, width: side, height: side } : { x: 0, y: 0, width: naturalWidth, height: naturalHeight };
   return {
-    width: image.naturalWidth,
-    height: image.naturalHeight,
+    width: cut.width,
+    height: cut.height,
     save: (width, height, quality) => {
       const canvas = document.createElement("canvas");
       canvas.width = width;
@@ -71,7 +74,7 @@ async function openInBrowser(file: Blob): Promise<OpenPhoto> {
       // A JPEG cannot be see-through, and would show black there.
       pen.fillStyle = "white";
       pen.fillRect(0, 0, width, height);
-      pen.drawImage(image, 0, 0, width, height);
+      pen.drawImage(image, cut.x, cut.y, cut.width, cut.height, 0, 0, width, height);
       return new Promise((resolve, reject) =>
         canvas.toBlob((jpeg) => (jpeg ? resolve(jpeg) : reject(new ConvexError("That photo could not be saved. Try another one."))), "image/jpeg", quality),
       );

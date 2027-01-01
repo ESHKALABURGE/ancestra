@@ -2,6 +2,7 @@ import { memo } from "react";
 import { Badge } from "./Badge";
 import { cx } from "./cx";
 import { GuideTriggerIcon } from "./HowToPlayGuide";
+import { FaceOf, initialOf } from "./faces";
 import { PixelIcon } from "./PixelIcon";
 import { SoundToggleButton } from "./audio";
 
@@ -51,11 +52,7 @@ export function formatUnread(count: number | undefined): string | null {
   return whole > UNREAD_CAP ? `${UNREAD_CAP}+` : String(whole);
 }
 
-/** First letter of the display name for the profile avatar. */
-export function initialOf(name: string | undefined): string {
-  const first = name?.trim().charAt(0);
-  return first ? first.toUpperCase() : "?";
-}
+export { initialOf };
 
 export interface StatusBarProps {
   /** Energy left today, from the server. */
@@ -142,7 +139,7 @@ export function StatusBar({
         onClick={onOpenProfile}
       >
         <span className="anc-chip__avatar" aria-hidden="true">
-          {initialOf(name)}
+          <FaceOf name={name} />
         </span>
         {name && (
           <span className="anc-chip__name" aria-hidden="true">

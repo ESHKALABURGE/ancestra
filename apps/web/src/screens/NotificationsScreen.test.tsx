@@ -72,6 +72,7 @@ const serverSays = (news: News | undefined, open: Challenges | null = null) =>
     if (args === "skip") return undefined;
     const name = getFunctionName(question);
     if (name === "players:me") return SAMPLE_ME;
+    if (name === "faces:all") return null;
     if (name === "objections:forMe") return news;
     if (name === "challenges:mine") return open;
     if (name === "fights:endedWithoutYou") return [];
