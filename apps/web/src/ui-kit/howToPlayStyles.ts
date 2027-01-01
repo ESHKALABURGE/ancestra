@@ -92,7 +92,14 @@ export const howToPlayCss = `
 .anc-guide__ex { padding: 2px 9px; border-radius: 8px; background: linear-gradient(#FFDC7A, #E59A25); color: #3A2010; font: 800 1rem/1.4 var(--anc-font-heading); }
 .anc-guide__gems { display: flex; gap: 4px; }
 .anc-guide__gems i { width: 10px; height: 10px; transform: rotate(45deg); background: #FFE88F; box-shadow: inset -2px -2px 0 #C47A12, 0 0 0 1.5px #3A2210; }
-.anc-guide__key { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 30px; margin-bottom: 10px; padding: 26px 24px 18px; border-radius: 22px; background: linear-gradient(#5B4028, #33200F); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.6); color: #F6E3BC; }
+.anc-guide__panel:has(> .anc-guide__card) { display: grid; grid-template-columns: 290px minmax(0, 1fr); align-items: center; gap: 22px 34px; }
+.anc-guide__panel:has(> .anc-guide__card) > .anc-guide__key { grid-column: 1 / -1; }
+.anc-guide__panel:has(> .anc-guide__card) .anc-guide__tips li { min-height: 78px; padding: 10px 4px; }
+.anc-guide__panel:has(> .anc-guide__card) .anc-guide__tips p { font-size: 1.06rem; }
+.anc-guide__card { position: relative; width: 264px; margin: 16px auto 12px; }
+.anc-guide__card .anc-skill-card { width: 100%; }
+.anc-guide__card .anc-skill-card__desc { font-size: 1.05rem; }
+.anc-guide__key { padding: 20px 24px 18px; border-radius: 22px; background: linear-gradient(#5B4028, #33200F); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.6); color: #F6E3BC; }
 .anc-guide__key ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px 14px; margin: 0; padding: 0; list-style: none; font: 700 1rem/1.2 var(--anc-font-body); }
 .anc-guide__key li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 8px; }
 .anc-guide__key li svg { width: 24px; height: 24px; }
@@ -118,8 +125,9 @@ export const howToPlayCss = `
 
 @media (max-width: ${breakpoints.tablet - 0.02}px) {
   .anc-guide { gap: 14px; padding: 18px 16px 18px; }
-  .anc-guide__key { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; padding: 24px 12px 14px; }
-  .anc-guide__card { width: 112px; }
+  .anc-guide__panel:has(> .anc-guide__card) { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .anc-guide__key { padding: 16px 12px 14px; }
+  .anc-guide__card { width: min(250px, 72vw); }
   .anc-guide__key ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; width: 100%; font-size: 0.94rem; }
   .anc-guide__tips li { grid-template-columns: 64px minmax(0, 1fr); gap: 14px; min-height: 84px; padding: 9px 6px; }
   .anc-guide__crest, .anc-guide__stone { width: 42px; height: 42px; box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), 0 0 0 2px #C58F3B, 0 0 0 3.5px #3A2210; }

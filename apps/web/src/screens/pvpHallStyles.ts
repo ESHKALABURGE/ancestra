@@ -95,7 +95,13 @@ export const pvpHallCss = `
 .anc-pv-order i[data-state] { opacity: 1; }
 .anc-pv-order i[data-state="now"] { box-shadow: 0 0 0 2px #6E4517, 0 0 0 5px #FFD35A, 0 0 12px 5px rgba(255, 200, 70, 0.7); }
 .anc-pv-pool > ul { flex-wrap: wrap; justify-content: center; max-height: 226px; padding: 4px; overflow-y: auto; }
-.anc-pv-reader { --anc-face: 96; display: grid; grid-template-columns: 150px 510px minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: center; gap: 10px 26px; padding-top: 18px; background: linear-gradient(90deg, transparent, var(--anc-line) 12% 88%, transparent) top / 100% 1.5px no-repeat; }
+.anc-pv-whose { width: min(360px, 100%); margin: 0 auto 10px; }
+.anc-pv-reader .anc-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.anc-pv-reader .anc-stats > div { justify-content: center; gap: 5px; }
+.anc-pv-reader .anc-stats svg { width: 20px; height: 20px; }
+.anc-pv-reader .anc-stats dd { font-size: 1.1rem; }
+.anc-pv-reader .anc-stats dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.anc-pv-reader { --anc-face: 96; display: grid; grid-template-columns: 150px 510px minmax(0, 1fr); grid-template-rows: auto 1fr auto; align-items: center; gap: 10px 26px; padding-top: 18px; background: linear-gradient(90deg, transparent, var(--anc-line) 12% 88%, transparent) top / 100% 1.5px no-repeat; }
 .anc-pv-reader__who { display: grid; grid-row: 1 / -1; justify-items: center; gap: 10px; }
 .anc-pv-reader h3 { margin: 0; color: var(--anc-heading); font: 800 1.2rem/1.2 var(--anc-font-heading); text-align: center; overflow-wrap: anywhere; }
 .anc-pv-reader h3 small { display: block; color: var(--anc-quiet); font: 600 0.92rem/1.3 var(--anc-font-body); }
@@ -254,6 +260,9 @@ export const pvpHallCss = `
   .anc-pv-reader__who { --anc-face: 34; }
   .anc-pv-reader:not(:has(.anc-pv-reader__do > *)) .anc-pv-reader__do { display: none; }
   .anc-pv-reader:has(.anc-pv-reader__do .anc-button) .anc-pv-reader__who { display: none; }
+  .anc-pv-whose { margin-bottom: 8px; }
+  .anc-pv-reader .anc-stats svg { width: 17px; height: 17px; }
+  .anc-pv-reader .anc-stats dd { font-size: 0.98rem; }
   .anc-pv-reader h3 { font-size: 1.06rem; }
   .anc-pv-reader h3 small { display: inline; margin-left: 8px; }
   .anc-pv-reader__cards { gap: 7px; padding-top: 6px; }

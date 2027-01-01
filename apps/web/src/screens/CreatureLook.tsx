@@ -108,8 +108,11 @@ const whole = (stat: number) => String(Math.round(stat));
 
 /** The five stats in one row. Every number is the server's. */
 export function CreatureStats({ creature }: { creature: OwnCreature }) {
-  if (!creature.readable) return null;
-  const { health, attack, defense, speed, luck } = creature.stats;
+  return creature.readable ? <StatRow stats={creature.stats} /> : null;
+}
+
+/** The same row for any creature whose stats the server sent, as in a draft. */
+export function StatRow({ stats: { health, attack, defense, speed, luck } }: { stats: Extract<OwnCreature, { readable: true }>["stats"] }) {
   const rows: readonly (readonly [SkillMetricKind, string, string])[] = [
     ["heal", whole(health), "Health"],
     ["strike", whole(attack), "Attack"],

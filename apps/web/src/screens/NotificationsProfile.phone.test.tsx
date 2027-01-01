@@ -240,7 +240,7 @@ describe("Profile and saved errors on a phone (#174)", () => {
     for (const grid of [".anc-profile-page", ".anc-profile"]) {
       expect(rule(profileScreenCss, grid), grid).toContain("grid-template-columns: minmax(0, 1fr)");
     }
-    expect(rule(profilePhoneCss, ".anc-profile__skills")).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
+    expect(rule(profilePhoneCss, ".anc-profile__skills")).toContain("grid-template-columns: repeat(6, minmax(0, 1fr))");
     for (const words of [".anc-profile__name", ".anc-disputed, .anc-profile__owed", ".anc-saved-errors__item"]) {
       expect(rule(profileScreenCss, words), words).toContain("overflow-wrap: anywhere");
     }
@@ -248,7 +248,7 @@ describe("Profile and saved errors on a phone (#174)", () => {
 
   test("everything to press is at least 44px high", () => {
     expect(MIN_TAP_TARGET).toBe(44);
-    expect(rule(profilePhoneCss, ".anc-profile__tools .anc-button.anc-button")).toContain("min-height: 52px");
+    expect(rule(profilePhoneCss, ".anc-profile__tools > .anc-button.anc-button, .anc-profile__tools > .anc-phone-tools > .anc-button.anc-button, .anc-look")).toContain("min-height: 52px");
     expect(rule(profileScreenCss, ".anc-saved-errors__summary")).toContain(`min-height: ${tapToken}`);
   });
 });

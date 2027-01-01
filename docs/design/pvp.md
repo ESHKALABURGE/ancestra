@@ -87,7 +87,7 @@ Each player picks from their own creatures. The server flips a coin to decide wh
 
 - Each pick has **60 seconds**. In 1v1 both players have the same 60 seconds.
 - In 2v2 and 3v3 a pick is shown to the other player as soon as it is made.
-- A player sees only the creatures the other has picked, never their whole collection.
+- **Both players see every creature the other can still pick**, and every pick: its class, its stats and its skill cards. A skill you have not met stays a "?". In 1v1 the other player's list does not change when they have picked, so it does not give the pick away.
 - **Missing a pick, or leaving during the draft, is a forfeit.** No pick is ever made for a player (`D-16`).
 
 When the last pick is made the match begins.
@@ -117,7 +117,6 @@ When the last pick is made the match begins.
 |---|---|
 | Uneven matches (3 against 1) | The challenge names one size for both. |
 | Blind picking at every size | A 3v3 picked blind is a guess; a draft makes team choice part of the match. |
-| Seeing the other player's whole collection | Keeps surprises for later matches. |
 | Banning an opponent's creature | More than version 1 needs. |
 | Pausing for a dropped connection | The timers already forgive about a minute and a half. |
 

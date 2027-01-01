@@ -208,6 +208,7 @@ test("the draft begins the first time either player opens it, and the coin flip 
     pickSeconds: 60,
     yourPicks: [],
     theirPicks: [],
+    theirPool: expect.any(Array),
     forfeit: null,
     completedAt: null,
   });
@@ -247,23 +248,22 @@ test("a 1v1 draft: both pick in secret, and neither sees the other's pick until 
   // It is both players' pick at once, with the same 60 seconds.
   const start = await view(tala.person);
   expect(start).toMatchObject({ secret: true, order: null, waitingFor: ["A", "B"], yourPick: true, picksMade: { A: 0, B: 0 } });
-  expect(await view(luis.person)).toMatchObject({ yourPick: true, pickBy: start.pickBy });
+  const startForLuis = await view(luis.person);
+  expect(startForLuis).toMatchObject({ yourPick: true, pickBy: start.pickBy });
   expectAt(start.pickBy, NOON + PICK);
 
   vi.setSystemTime(NOON + 20 * SECOND);
   expect(await pick(tala.person, talaPick)).toEqual({ draftId, state: "going", forfeitedBy: [] });
 
-  // Tala sees her own pick. Luis is told only that she has picked: her creature is nowhere in what he is sent.
+  // Tala sees her own pick. Luis is told only that she has picked: nothing says which creature it is.
   const talaWaiting = await view(tala.person);
   expect(talaWaiting).toMatchObject({ state: "going", waitingFor: ["B"], yourPick: false, picksMade: { A: 1, B: 0 }, theirPicks: [] });
   expect(ids(talaWaiting.yourPicks)).toEqual([talaPick]);
   expect(talaWaiting.canPick).toEqual([]);
   const luisBefore = await view(luis.person);
   expect(luisBefore).toMatchObject({ state: "going", waitingFor: ["B"], yourPick: true, picksMade: { A: 1, B: 0 }, yourPicks: [], theirPicks: [] });
-  const textBefore = await sentTo(luis.person);
-  for (const creatureId of tala.creatures) expect(textBefore).not.toContain(creatureId);
-  expect(textBefore).not.toContain("placeholder-red");
-  expect(textBefore).not.toContain("Placeholder Red");
+  // Everything else he is sent is word for word what he was sent before she picked.
+  expect({ ...luisBefore, picksMade: startForLuis.picksMade, waitingFor: startForLuis.waitingFor }).toEqual(startForLuis);
   // One player picking does not start the time again: both have the same 60 seconds.
   expect(luisBefore.pickBy).toBe(start.pickBy);
   // A player who has picked cannot pick again.
@@ -328,10 +328,9 @@ test("a 2v2 draft goes A, B, B, A, and each pick is shown to the other player at
   expect(ids(forTala.canPick)).toEqual([t3, t1]);
   await expect(pick(luis.person, l2)).rejects.toThrow("It is tala's pick.");
 
-  // Through the whole draft, neither is ever sent a creature the other has not picked.
+  // What the other can still pick is there to read. Luis's team is full, so nothing more of his is sent.
+  expect(ids((await view(luis.person)).theirPool)).toEqual([t3, t1]);
   expect(await sentTo(tala.person)).not.toContain(l2);
-  expect(await sentTo(luis.person)).not.toContain(t1);
-  expect(await sentTo(luis.person)).not.toContain(t3);
 
   // The last pick completes the draft.
   vi.setSystemTime(NOON + 120 * SECOND);
@@ -420,7 +419,9 @@ test("the other player's picked creature shows its class, and a \"?\" for each s
   });
 
   // Tala sees her own pick with the same part and skill fields as the collection. Her own creatures never show a "?".
-  expect((await view(tala.person)).yourPicks).toEqual([{ ...creature, parts: readable }]);
+  const stats = own.readable ? own.stats : undefined;
+  expect(stats).toBeDefined();
+  expect((await view(tala.person)).yourPicks).toEqual([{ ...creature, stats, parts: readable }]);
   expect(readable.map((part) => part.skill?.name)).toEqual([
     "Placeholder Red Crown 1",
     "Placeholder Red Arms 1",
@@ -430,7 +431,7 @@ test("the other player's picked creature shows its class, and a \"?\" for each s
   expect(readable[0].skill?.description).toBe("Made-up words of Placeholder Red Crown 1.");
   // Luis owns no red creature and has seen none of these used, so he is sent the class and four "?" cards, and
   // no id, name or words of a skill anywhere in the answer.
-  expect((await view(luis.person)).theirPicks).toEqual([{ ...creature, parts: readable.map(({ part }) => hidden(part)) }]);
+  expect((await view(luis.person)).theirPicks).toEqual([{ ...creature, stats, parts: readable.map(({ part }) => hidden(part)) }]);
   const text = await sentTo(luis.person);
   for (const sent of [text, await sentTo(tala.person)]) expect(sent).not.toContain("strongerIf");
   for (const { skillId, skill } of readable) {
@@ -445,6 +446,33 @@ test("the other player's picked creature shows its class, and a \"?\" for each s
     ctx.db.patch(luis.id, { discovered: [{ skillId: "placeholder-red-arms-1", ex: false }, { skillId: "placeholder-red-tail-1", ex: true }] }),
   );
   expect((await view(luis.person)).theirPicks[0].parts).toEqual(readable.map((part) => (part.part === "arms" ? part : hidden(part.part))));
+});
+
+test("each player sees what the other can still pick, and a pick leaves that list (2.5)", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 2 });
+  const mayPick = async (person: Person) => ids((await view(person)).canPick);
+  expect(ids((await view(luis.person)).theirPool)).toEqual(await mayPick(tala.person));
+  expect(ids((await view(tala.person)).theirPool)).toEqual(await mayPick(luis.person));
+
+  await pick(tala.person, tala.creatures[0]);
+  const forLuis = await view(luis.person);
+  expect(ids(forLuis.theirPool)).toEqual(await mayPick(tala.person));
+  expect(ids(forLuis.theirPool)).not.toContain(tala.creatures[0]);
+  // Enough to draft against: the class and the stats. What he has not met stays a "?".
+  for (const creature of forLuis.theirPool) {
+    expect(creature).toMatchObject({ className: expect.any(String), stats: { health: expect.any(Number), speed: expect.any(Number) } });
+    expect(creature.parts.every((part) => "hidden" in part || part.skill)).toBe(true);
+  }
+});
+
+test("in a 1v1 the list of what the other can pick does not say what they picked", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 1 });
+  const before = (await view(luis.person)).theirPool;
+  expect(ids(before)).toContain(tala.creatures[0]);
+  await pick(tala.person, tala.creatures[0]);
+  expect((await view(luis.person)).theirPool).toEqual(before);
 });
 
 test("nobody signed in can see, open, pick in or leave a draft", async () => {
@@ -1003,13 +1031,13 @@ test("a saved draft says when its next pick is due while going, has every pick o
   expect(fits({ ...going, size: 0 })).toBe(false);
 });
 
-test("the other player sees the name of a picked creature beside its class, and in a secret draft not before both have picked", async () => {
+test("the other player sees the name of a creature beside its class, and in a secret draft not whether it was picked", async () => {
   const t = emptyGame();
   const { tala, luis } = await begun(t, { size: 1 });
   await tala.person.mutation(api.creatures.rename, { creatureId: tala.creatures[0], name: "Mossy" });
   expect((await view(tala.person)).canPick.map((creature) => creature.name)).toEqual([undefined, undefined, "Mossy"]);
   await pick(tala.person, tala.creatures[0]);
-  expect(await sentTo(luis.person)).not.toContain("Mossy");
+  expect(await view(luis.person)).toMatchObject({ theirPicks: [], theirPool: [{}, {}, { name: "Mossy" }] });
 
   await pick(luis.person, luis.creatures[0]);
   expect((await view(luis.person)).theirPicks).toMatchObject([{ name: "Mossy", className: "Placeholder Red" }]);

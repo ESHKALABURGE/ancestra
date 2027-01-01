@@ -114,8 +114,8 @@ export function ProfilePanel({ profile, picture, avatar, children, className }: 
   const hasPercent = formatDisputedPercent(disputed?.percent) !== MISSING_VALUE;
   const facts = (
     [
-      ["Matches won", profile?.wins],
-      ["Matches lost", profile?.losses],
+      ["Won", profile?.wins],
+      ["Lost", profile?.losses],
       ["Caught", profile?.captures],
     ] as const
   ).filter(([, count]) => count !== undefined);
@@ -147,9 +147,6 @@ export function ProfilePanel({ profile, picture, avatar, children, className }: 
               <span className="anc-profile__skill-name">{skill}</span>
               <span className="anc-sr-only">
                 Level {formatLevel(level)}. {xpForNextLevel === null ? "Max level reached" : `${formatCount(xpIntoLevel)} / ${formatCount(xpForNextLevel)} XP`}
-              </span>
-              <span className="anc-meter" aria-hidden="true">
-                <i style={{ width: `${xpForNextLevel === null ? 100 : Math.round(Math.min(1, Math.max(0, xpIntoLevel / xpForNextLevel)) * 100)}%` }} />
               </span>
             </li>
           ))}

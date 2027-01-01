@@ -6,6 +6,7 @@ import {
   STARTING_CREATURE_STAT_SETTINGS,
   WANDERYN_CLASS_ID,
 } from "../packages/game-rules/src/creature/class-and-stats.ts";
+import type { Stats } from "../packages/game-rules/src/battle/damage.ts";
 import { otherPlayer } from "../packages/game-rules/src/pvp/challenge.ts";
 import {
   DRAFT_SIDES,
@@ -136,6 +137,8 @@ export async function latestDraftOf(ctx: Reader, playerId: Id<"players">): Promi
 
 /** One player's creatures as the draft rules read them. */
 interface Team {
+  /** Everything they could have picked from, newest first, with what they picked still in it. */
+  pool: Doc<"creatures">[];
   /** Their creatures that can still be picked, newest first: theirs, not released, readable, not locked, not picked yet. */
   canPick: Doc<"creatures">[];
   /** The rest that could be picked if they were not locked, newest first, each with why it is. */
@@ -154,13 +157,15 @@ async function teamOfSide(ctx: Reader, draft: Draft, side: DraftSide): Promise<T
   // A creature that locks after it was picked stays picked (docs/design/world.md section 3.6).
   const player = await ctx.db.get(playerIdOf(draft, side));
   const lockOf = player ? await creatureLocks(ctx, player) : () => null;
-  const left = owned
-    .filter((row) => !picked.includes(row._id) && canBeRead(row.genes))
+  const all = owned
+    .filter((row) => canBeRead(row.genes))
     .sort((a, b) => b.createdAt - a.createdAt || b._creationTime - a._creationTime)
     .map((row) => ({ row, reason: lockOf(row) }));
+  const pool = all.flatMap(({ row, reason }) => (reason === null ? [row] : []));
+  const left = all.filter(({ row }) => !picked.includes(row._id));
   const canPick = left.flatMap(({ row, reason }) => (reason === null ? [row] : []));
   const locked = left.flatMap(({ row, reason }) => (reason === null ? [] : [{ row, reason }]));
-  return { canPick, locked, standing: { picksStillTheirs: picked.every((id) => ownedIds.has(id)), leftToPick: canPick.length } };
+  return { pool, canPick, locked, standing: { picksStillTheirs: picked.every((id) => ownedIds.has(id)), leftToPick: canPick.length } };
 }
 
 /**
@@ -393,7 +398,7 @@ export const leave = mutation({
  */
 export type DraftPart = (Pick<CollectionPart, "part" | "skillId" | "ex"> & { skill: SkillDetails | null; hidden?: false }) | HiddenSkillCard;
 
-/** One creature as the draft screen shows it: a player's own, or one the other player has picked. */
+/** One creature as the draft screen shows it: a player's own, or one the other player has picked or may pick. */
 export interface DraftCreature {
   id: Id<"creatures">;
   /** The name its owner gave it. Left out until they give one. */
@@ -401,17 +406,19 @@ export interface DraftCreature {
   /** The id and name of its class, or of a Wanderyn. Both null for a creature the game cannot read. */
   classId: string | null;
   className: string | null;
+  /** Its five stats. Left out for a creature the game cannot read. */
+  stats?: Stats;
   /** The four parts, in body-part order: crown, arms, mantle, tail. */
   parts: DraftPart[];
 }
 
 /**
  * A creature as the draft sends it to a browser. This is the ONE place a creature in a draft is turned into
- * what a player sees, for their own creatures and for the other player's picks alike.
+ * what a player sees, for their own creatures and for the other player's alike.
  *
- * It sends its name, its class and, for each part, the same skill fields the collection sends (convex/creatures.ts), but not where the skill comes from.
+ * It sends its name, its class, its stats and, for each part, the same skill fields the collection sends (convex/creatures.ts), but not where the skill comes from.
  * The damage on a card is what this creature really does with the skill.
- * It leaves out stats, purity, EX points and where the creature came from.
+ * It leaves out purity, EX points and where the creature came from.
  * A skill of the other player's creature that this player has not discovered is sent as a "?" card (#197,
  * docs/design/battle.md section 5). The class still shows. `known` is everything the viewer has discovered.
  */
@@ -434,7 +441,7 @@ export function asDraftCreature(row: Doc<"creatures">, viewer: { known: Known; o
   if (!known) return { id: row._id, name: row.name, classId: null, className: null, parts };
   const { classId } = known;
   const className = classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (classList().find((c) => c.id === classId)?.name ?? classId);
-  return { id: row._id, name: row.name, classId, className, parts };
+  return { id: row._id, name: row.name, classId, className, stats: known.stats, parts };
 }
 
 /** One of the two players of a draft. */
@@ -492,10 +499,15 @@ export type DraftView =
       yourPicks: DraftCreature[];
       /**
        * The other player's picks that the signed-in player may see, in the order they were picked. In 2v2 and
-       * 3v3 that is every pick, as soon as it is made. In 1v1 it is empty until both have picked. Nothing else
-       * of the other player's collection is ever sent (2.5).
+       * 3v3 that is every pick, as soon as it is made. In 1v1 it is empty until both have picked.
        */
       theirPicks: DraftCreature[];
+      /**
+       * The creatures the other player can still pick, newest first, so that a team can be drafted against them
+       * (2.5). In 1v1 the one they have picked stays in it, because leaving it out would say which it is. Empty
+       * once their team is full in 2v2 and 3v3, and unless the draft is going.
+       */
+      theirPool: DraftCreature[];
       /**
        * The signed-in player's own creatures that can still be picked, newest first. They are sent while it is
        * the other player's pick too. Empty once their team is full, and unless the draft is going.
@@ -544,12 +556,16 @@ async function viewOf(ctx: Reader, draft: Draft, viewer: Doc<"players">, now: nu
   const picking = going && standing && !teamIsFull ? standing.teams[you] : null;
 
   const order = orderFor(draft.size, DRAFT_SETTINGS);
+  const secret = order === "together";
+  // What the other player may still pick. In a secret draft their pick is left in, so that it does not show by being gone.
+  const theirs = going ? standing?.teams[otherSide(you)] : undefined;
+  const theirPool = !theirs ? [] : secret ? theirs.pool : picksOf(draft, otherSide(you)).length < draft.size ? theirs.canPick : [];
   const waitingFor = going ? sidesToPick(draft, DRAFT_SETTINGS) : [];
   // Only the picks this player may see are ever looked up (2.5).
   const shown = picksShownTo(draft, you, DRAFT_SETTINGS);
   const picks = await Promise.all(shown.map(async ({ side, creatureId }) => ({ side, row: await ctx.db.get(creatureId as Id<"creatures">) })));
   const mayPick = picking ? [...picking.canPick, ...picking.locked.map(({ row }) => row)] : [];
-  const onScreen = [...picks.flatMap(({ row }) => row ?? []), ...mayPick];
+  const onScreen = [...picks.flatMap(({ row }) => row ?? []), ...mayPick, ...theirPool];
   const links = await pictureLinks(viewer, skillsOn(onScreen), known, { kind: "draft", id: draft._id });
   const picked = (side: DraftSide): DraftCreature[] =>
     picks.flatMap((each) => (each.row && each.side === side ? [asDraftCreature(each.row, { known, own: side === you, links })] : []));
@@ -563,7 +579,7 @@ async function viewOf(ctx: Reader, draft: Draft, viewer: Doc<"players">, now: nu
     playerA,
     playerB,
     youAre: you,
-    secret: order === "together",
+    secret,
     order: order === "together" ? null : [...order],
     picksMade: { A: picksOf(draft, "A").length, B: picksOf(draft, "B").length },
     waitingFor,
@@ -572,6 +588,7 @@ async function viewOf(ctx: Reader, draft: Draft, viewer: Doc<"players">, now: nu
     pickSeconds: DRAFT_SETTINGS.pickSeconds,
     yourPicks: picked(you),
     theirPicks: picked(otherSide(you)),
+    theirPool: theirPool.map((row) => asDraftCreature(row, { known, own: false, links })),
     canPick: picking ? picking.canPick.map((row) => asDraftCreature(row, { known, own: true, links })) : [],
     locked: picking ? picking.locked.map(({ row, reason }) => ({ ...asDraftCreature(row, { known, own: true, links }), reason })) : [],
     forfeit:
@@ -595,7 +612,7 @@ async function viewOf(ctx: Reader, draft: Draft, viewer: Doc<"players">, now: nu
  * Null when nobody is signed in, they have no player yet, or they have neither.
  *
  * Nobody can ask for a draft they are not part of: the player is always whoever is asking.
- * Never sent: the other player's creatures that they have not picked, and in 1v1 their pick until both are in.
+ * Never sent: in 1v1, which creature the other player has picked until both are in, and any skill the signed-in player has not discovered.
  */
 export const mine = query({
   args: {},

@@ -272,8 +272,13 @@ async function isInFront(ctx: QueryCtx, player: Doc<"players">, { kind, id: text
   const draft = id && (await ctx.db.get(id));
   if (!draft || (draft.playerAId !== playerId && draft.playerBId !== playerId)) return false;
   const shown = picksShownTo(draft, draft.playerAId === playerId ? "A" : "B", DRAFT_SETTINGS);
-  const rows = await Promise.all(shown.map(({ creatureId }) => ctx.db.get(creatureId as Id<"creatures">)));
-  return rows.some((row) => row && Object.values(row.genes).some((gene) => gene.skillId === skillId));
+  const picked = await Promise.all(shown.map(({ creatureId }) => ctx.db.get(creatureId as Id<"creatures">)));
+  if (hasSkill(picked.flatMap((row) => row ?? []), skillId)) return true;
+  // While it is going, everything the other player can pick is on the page too (convex/draft.ts).
+  if (draft.state !== "going") return false;
+  const other = draft.playerAId === playerId ? draft.playerBId : draft.playerAId;
+  const pool = await ctx.db.query("creatures").withIndex("by_owner", (q) => q.eq("ownerId", other)).collect();
+  return hasSkill(pool.filter((row) => row.releasedAt === undefined), skillId);
 }
 
 /** The name of a boss's picture, when this player began that fight with it. Nobody is shown a boss before. */

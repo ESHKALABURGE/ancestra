@@ -5,7 +5,7 @@ import { Button } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { ConfirmButton } from "./ConfirmButton";
 import { PART_NAMES } from "./CreatureDetails";
-import { shortName } from "./CreatureLook";
+import { shortName, StatRow } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { FighterFace, fightCardOf } from "./FightStage";
 import { draftPartWords, isHiddenCard } from "./matchWords";
@@ -107,6 +107,7 @@ function Reader({ shown: { creature, reason }, children }: { shown: Shown; child
           {creature.name && creature.className && <small>{creature.className}</small>}
         </h3>
       </div>
+      {creature.stats && <StatRow stats={creature.stats} />}
       <div className="anc-pv-reader__cards">
         {cards.map(({ card: small, name }, index) => (
           <button key={index} type="button" className={cx("anc-minibtn", index === read && "anc-minibtn--on")} aria-label={`Read ${name}`} aria-pressed={index === read} onClick={() => setRead(index)}>
@@ -135,6 +136,7 @@ export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: {
   const leave = useMutation(api.draft.leave);
   const { message, sending, send } = useSending();
   const [pressed, setPressed] = useState<string | null>(null);
+  const [pool, setPool] = useState<"yours" | "theirs" | null>(null);
 
   // A second pick can follow at once, and this same button then picks somebody else.
   const settled = useSettled(view.state === "going" ? view.picksMade[view.youAre] : null);
@@ -199,8 +201,12 @@ export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: {
 
   const going = view.state === "going";
   const hiding = view.secret && going;
+  const yourPool: readonly Shown[] = going ? [...view.canPick.map((creature) => ({ creature })), ...view.locked.map((creature) => ({ creature, reason: creature.reason }))] : [];
+  const theirPool: readonly Shown[] = view.theirPool.map((creature) => ({ creature }));
+  // Theirs by itself once there is nothing of yours left to choose from.
+  const showsTheirs = theirPool.length > 0 && (pool ?? (yourPool.length > 0 ? "yours" : "theirs")) === "theirs";
   const everyone: readonly Shown[] = [
-    ...(going ? [...view.canPick.map((creature) => ({ creature })), ...view.locked.map((creature) => ({ creature, reason: creature.reason }))] : []),
+    ...(showsTheirs ? [...theirPool, ...yourPool] : [...yourPool, ...theirPool]),
     ...view.yourPicks.map((creature) => ({ creature })),
     ...view.theirPicks.map((creature) => ({ creature })),
   ];
@@ -292,12 +298,30 @@ export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: {
         {theirs}
       </div>
       {going && (
-        <section className="anc-pv-pool" aria-label="Your creatures that can be picked">
-          <h3 className="anc-sr-only">Your creatures that can be picked</h3>
-          {view.canPick.length === 0 && (
+        <section className="anc-pv-pool" aria-label={showsTheirs ? `What ${name} can still pick` : "Your creatures that can be picked"}>
+          <h3 className="anc-sr-only">{showsTheirs ? `What ${name} can still pick` : "Your creatures that can be picked"}</h3>
+          {theirPool.length > 0 && (
+            <div className="anc-tabs anc-pv-whose">
+              {(["yours", "theirs"] as const).map((whose) => (
+                <button
+                  key={whose}
+                  type="button"
+                  aria-pressed={showsTheirs === (whose === "theirs")}
+                  onClick={() => {
+                    setPool(whose);
+                    setPressed(null);
+                  }}
+                >
+                  {whose === "yours" ? "You" : name}
+                </button>
+              ))}
+            </div>
+          )}
+          {showsTheirs && <ul>{view.theirPool.map((creature) => tile(creature))}</ul>}
+          {!showsTheirs && view.canPick.length === 0 && (
             <p className="anc-pv-small">{view.picksMade[view.youAre] >= view.size ? "Your team is full." : "You have no creature left that can be picked."}</p>
           )}
-          {view.canPick.length + view.locked.length > 0 && (
+          {!showsTheirs && view.canPick.length + view.locked.length > 0 && (
             <ul>
               {view.canPick.map((creature) => tile(creature))}
               {view.locked.map((creature) => tile(creature, true))}

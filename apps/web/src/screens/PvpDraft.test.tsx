@@ -228,3 +228,17 @@ test("a locked creature can be read, says why it is locked, and has no button to
   expect(html).toContain(reason);
   expect(answers(html)).toEqual(["Leave the draft"]);
 });
+
+test("the other player's creatures can be looked at while drafting, with their stats", () => {
+  const stats = { health: 132, attack: 104, defense: 96, speed: 101, luck: 0.1 };
+  const view = draftGoing({ canPick: [], picksMade: { A: 1, B: 3 }, yourPick: false, theirPool: [{ ...draftCreature("b2", "Hazel"), stats }] });
+  // Nothing of yours is left to choose, so theirs is what is open.
+  const said = words(view);
+  expect(said).toContain("What Bea can still pick");
+  expect(said).toContain("132 Health 104 Attack 96 Defense 101 Speed 10% Luck");
+  expect(page(view)).not.toContain("Pick Hazel");
+  // With something of yours to pick, that comes first, and theirs is one press away.
+  const yours = page(draftGoing({ theirPool: [draftCreature("b2", "Hazel")] }));
+  expect(yours).toContain('aria-pressed="true">You</button>');
+  expect(yours).toContain('aria-pressed="false">Bea</button>');
+});

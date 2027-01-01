@@ -42,6 +42,9 @@ vi.mock("react", async (importOriginal) => {
       if (!hookState.active) return actual.useCallback(fn, deps);
       return fn;
     },
+    useRef<T>(initial: T) {
+      return hookState.active ? { current: initial } : actual.useRef(initial);
+    },
     useEffect(effect: () => (() => void) | void, deps?: readonly unknown[]) {
       if (!hookState.active) return actual.useEffect(effect, deps);
       hookState.pendingEffects.push(effect);

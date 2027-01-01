@@ -1,6 +1,6 @@
 // The profile on one sheet, for laptop and phone (#124, #174, D-48).
 import { useEffect, useLayoutEffect } from "react";
-import { MIN_TAP_TARGET } from "../ui-kit";
+import { breakpoints, MIN_TAP_TARGET } from "../ui-kit";
 import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -25,26 +25,38 @@ export const profileScreenCss = `
 .anc-profile__skill-art > img, .anc-profile__skill-art > .anc-skillpic { display: grid; width: 100%; height: 100%; border-radius: 18px; background: var(--anc-hole); object-fit: cover; }
 .anc-profile__skill-art b { position: absolute; left: 50%; bottom: -9px; min-width: 46px; padding: 2px 10px; transform: translateX(-50%); border-radius: 12px; background: var(--anc-wood), linear-gradient(#5B3A20, #2F1B0E); box-shadow: 0 0 0 2px #C99438, 0 2px 4px rgba(0, 0, 0, 0.5); color: #FFE9B0; font: 800 1.15rem/1.3 var(--anc-font-body); }
 .anc-profile__skill-name { padding-top: 7px; overflow: hidden; font: 800 1.05rem/1.3 var(--anc-font-heading); text-overflow: ellipsis; }
-.anc-profile__facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; border-radius: 16px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
-.anc-profile__facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 14px 8px; text-align: center; }
-.anc-profile__facts > div + div { box-shadow: inset 1.5px 0 0 var(--anc-line); }
+.anc-profile__facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 34px; margin: 0; }
+.anc-profile__facts > div { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 7px; }
 .anc-profile__facts dt { color: var(--anc-quiet); font-weight: 600; }
-.anc-profile__facts dd { margin: 0; font-size: 1.6rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.anc-profile__facts dd { margin: 0; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .anc-disputed, .anc-profile__owed { margin: -8px 0 0; color: var(--anc-quiet); line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
 .anc-profile__owed { color: var(--anc-refused); font-weight: 700; }
-/* one strip, like the matches above it: the look, and then what can be pressed, in equal parts */
-.anc-profile__tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border-radius: 16px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
-.anc-profile__tools:has(> .anc-button:nth-of-type(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.anc-profile__tools .anc-button.anc-button { width: 100%; min-width: 0; min-height: 58px; padding: 6px 8px; border: 0; border-radius: 0; background: none; box-shadow: 0 0 0 0.75px var(--anc-line); color: var(--anc-heading); font: 800 1.05rem/1.2 var(--anc-font-heading); text-shadow: none; transform: none; }
-.anc-profile__tools .anc-button.anc-button::before, .anc-profile__tools .anc-button.anc-button::after { display: none; }
-.anc-profile__tools .anc-button.anc-button:hover { background: rgba(226, 176, 74, 0.14); }
-.anc-profile__tools .anc-button.anc-button:active { background: rgba(226, 176, 74, 0.26); }
-.anc-profile__tools .anc-button.anc-button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: -4px; }
+/* a list: one thing on each line. Only the buttons of the list itself, not those of a sheet that one of them opens. */
+.anc-profile__tools { display: grid; align-content: start; border-radius: 18px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); overflow: hidden; }
+.anc-profile__tools > .anc-button.anc-button, .anc-profile__tools > .anc-phone-tools > .anc-button.anc-button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-width: 0; min-height: 56px; padding: 8px 22px; border: 0; border-radius: 0; background: none; box-shadow: inset 0 -1.5px 0 var(--anc-line-soft); color: var(--anc-heading); font: 800 1.05rem/1.2 var(--anc-font-heading); text-align: left; text-shadow: none; transform: none; }
+.anc-profile__tools > .anc-button.anc-button::before, .anc-profile__tools > .anc-phone-tools > .anc-button.anc-button::before { display: none; }
+.anc-profile__tools > .anc-button.anc-button::after, .anc-profile__tools > .anc-phone-tools > .anc-button.anc-button::after { content: ""; position: static; width: 9px; height: 9px; margin-left: auto; transform: rotate(45deg); border: solid var(--anc-quiet); border-width: 2.5px 2.5px 0 0; border-radius: 1px; background: none; box-shadow: none; opacity: 1; }
+.anc-profile__tools > .anc-phone-tools > .anc-sound-toggle.anc-button::after { display: none; }
+.anc-profile__tools > .anc-button.anc-button:last-of-type { box-shadow: none; color: var(--anc-quiet); }
+.anc-profile__tools > .anc-button.anc-button:last-of-type::after { display: none; }
+.anc-profile__tools > .anc-button.anc-button:hover, .anc-profile__tools > .anc-phone-tools > .anc-button.anc-button:hover { background: rgba(226, 176, 74, 0.14); }
+.anc-profile__tools > .anc-button.anc-button:active, .anc-profile__tools > .anc-phone-tools > .anc-button.anc-button:active { background: rgba(226, 176, 74, 0.26); }
+.anc-profile__tools > .anc-button.anc-button:focus-visible, .anc-profile__tools > .anc-phone-tools > .anc-button.anc-button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: -4px; }
 /* below all the buttons, so that none of them moves away from the others */
-.anc-profile__tools > :is(.anc-report__said, .anc-report__text) { order: 1; grid-column: 1 / -1; margin: 12px 16px; }
+.anc-profile__tools > :is(.anc-report__said, .anc-report__text) { order: 1; margin: 12px 16px; }
 .anc-profile__tools > .anc-report__said:empty { display: none; }
-.anc-look { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 10px 12px 10px 22px; color: var(--anc-heading); font: 800 1.05rem/1.3 var(--anc-font-heading); }
-.anc-look > .anc-tabs { width: min(260px, 70%); }
+.anc-look { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 56px; padding: 6px 12px 6px 22px; box-shadow: inset 0 -1.5px 0 var(--anc-line-soft); color: var(--anc-heading); font: 800 1.05rem/1.3 var(--anc-font-heading); }
+.anc-look > .anc-tabs { width: min(200px, 64%); gap: 8px; }
+.anc-look > .anc-tabs > button { min-height: 40px; font-size: 0.94rem; }
+
+/* who it is on the left, what you can open on the right */
+@media (min-width: ${breakpoints.tablet}px) {
+  .anc-profile:has(> .anc-profile__tools) { grid-template-columns: minmax(0, 1fr) 330px; align-items: start; column-gap: 40px; }
+  .anc-profile:has(> .anc-profile__tools) > * { grid-column: 1; }
+  .anc-profile:has(> .anc-profile__tools) > .anc-profile__tools { grid-column: 2; grid-row: 1 / span 3; }
+  .anc-profile:has(> .anc-profile__tools) .anc-profile__skills { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; gap: 20px 24px; }
+  .anc-profile:has(> .anc-profile__tools) .anc-profile__skill-art { width: 96px; margin: 0 auto; }
+}
 
 .anc-profile__avatar--own { position: relative; padding: 0; border: 0; color: inherit; cursor: pointer; }
 .anc-profile__avatar--own:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 5px; }
@@ -64,31 +76,26 @@ export const profileScreenCss = `
 .anc-saved-errors__meta { margin: 0; padding-left: 18px; font-size: 0.92rem; }
 
 @media (max-width: ${PROFILE_PHONE_MAX_WIDTH}) {
-  .anc-profile { gap: 10px; padding: 12px 16px; }
-  .anc-profile__head { gap: 12px; }
-  .anc-profile__camera { right: -8px; bottom: -6px; width: 21px; height: 21px; }
-  .anc-profile__camera svg { width: 11px; height: 11px; }
-  .anc-profile__avatar { width: 46px; height: 46px; font-size: 1.3rem; box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), inset 0 -5px 9px rgba(20, 8, 46, 0.6), 0 0 0 3px #E2B04A, 0 0 0 4px #6E4517; }
-  .anc-profile__name { font-size: 1.35rem; }
-  .anc-profile__total { font-size: 0.85rem; }
-  .anc-profile__total b { font-size: 1.7rem; }
-  .anc-profile__skills { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; gap: 8px 16px; }
-  .anc-profile__skills li { gap: 5px; }
-  .anc-profile__skill-art { width: 58px; margin: 0 auto; padding: 3px; border-radius: 18px; }
-  .anc-profile__skill-art > img, .anc-profile__skill-art > .anc-skillpic { border-radius: 15px; }
-  .anc-profile__skill-art b { bottom: -7px; min-width: 38px; padding: 1px 8px; font-size: 0.95rem; }
-  .anc-profile__skill-name { padding-top: 5px; font-size: 0.92rem; }
-  .anc-profile__facts > div { padding: 5px 4px; }
-  .anc-profile__facts dt { font-size: 0.85rem; }
-  .anc-profile__facts dd { font-size: 1.25rem; }
-  .anc-disputed, .anc-profile__owed { margin-top: -4px; font-size: 0.85rem; }
-  .anc-profile__tools.anc-profile__tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .anc-profile { gap: 20px; padding: 20px 16px 16px; }
+  .anc-profile__head { gap: 14px; }
+  .anc-profile__camera { right: -6px; bottom: -4px; width: 24px; height: 24px; }
+  .anc-profile__camera svg { width: 12px; height: 12px; }
+  .anc-profile__avatar { width: 62px; height: 62px; font-size: 1.7rem; box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), inset 0 -5px 9px rgba(20, 8, 46, 0.6), 0 0 0 3px #E2B04A, 0 0 0 4px #6E4517; }
+  .anc-profile__name { font-size: 1.5rem; }
+  .anc-profile__total { font-size: 0.86rem; }
+  .anc-profile__total b { font-size: 1.9rem; }
+  /* the six skills in one row: the pictures are the ones of the Tasks page, which names them */
+  .anc-profile__skills { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row; gap: 8px; }
+  .anc-profile__skill-art { width: 100%; max-width: 54px; margin: 0 auto 9px; padding: 2.5px; border-radius: 15px; }
+  .anc-profile__skill-art > img, .anc-profile__skill-art > .anc-skillpic { border-radius: 12.5px; }
+  .anc-profile__skill-art b { bottom: -10px; min-width: 32px; padding: 1px 6px; font-size: 0.92rem; }
+  .anc-profile__skill-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .anc-profile__facts { gap: 4px 20px; font-size: 0.94rem; }
+  .anc-profile__facts dd { font-size: 1.06rem; }
+  .anc-disputed, .anc-profile__owed { margin-top: -8px; font-size: 0.88rem; }
   .anc-profile__tools > .anc-phone-tools { display: contents; }
-  .anc-look { padding: 7px 7px 7px 16px; font-size: 0.94rem; }
-  .anc-profile__tools .anc-button.anc-button { min-height: 52px; padding: 4px 6px; font-size: 0.86rem; }
-  .anc-profile__tools > .anc-phone-tools > button > svg { display: none; }
+  .anc-profile__tools > .anc-button.anc-button, .anc-profile__tools > .anc-phone-tools > .anc-button.anc-button, .anc-look { min-height: 52px; padding-left: 18px; font-size: 1rem; }
 }
-@media (max-width: 345px) { .anc-profile__skill-name { font-size: 0.86rem; letter-spacing: -0.02em; } }
 `;
 
 let activeProfileStyleMounts = 0;
