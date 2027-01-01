@@ -64,6 +64,9 @@ export const tasksScreenCss = `
   cursor: pointer;
 }
 .anc-tk-today .anc-orn + .anc-tk-day { background: none; }
+/* what is tapped through the day stands above the skills, as in the skill itself */
+.anc-tk-today > .anc-plate { flex: none; margin: 2px 0 10px; }
+.anc-tk-today > .anc-tk-logged { flex: none; margin: 5px 0 12px; }
 .anc-tk-day__name { min-width: 0; color: var(--anc-heading); font: 800 1.3rem/1.25 var(--anc-font-heading); }
 .anc-tk-day__name small { display: block; overflow: hidden; color: var(--anc-quiet); font: 600 1.06rem/1.3 var(--anc-font-body); text-overflow: ellipsis; white-space: nowrap; }
 .anc-tk-day__energy { display: grid; gap: 5px; font: 700 1.06rem/1.3 var(--anc-font-body); }
@@ -144,8 +147,8 @@ export const tasksScreenCss = `
 .anc-tk-one i { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(#2A180C, #4A2E1A); box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.67), 0 0 0 2px var(--anc-rim-gold); }
 .anc-tk-one i[data-full] { background: radial-gradient(circle at 35% 28%, #FFF3C4, #E3A02C 45%, #7A4A10); }
 /* too little room for one line: the row goes below, as wide as the plate */
-@container anc-tk-skill (max-width: 739px) {
-  .anc-plate.anc-plate--count { grid-template-columns: 32px minmax(0, 1fr) auto auto; row-gap: 0; height: auto; padding-bottom: 5px; }
+@container anc-tk-pane (max-width: 739px) {
+  .anc-plate.anc-plate--count { grid-template-columns: 32px minmax(0, 1fr) auto auto; row-gap: 0; height: auto; padding-top: 7px; padding-bottom: 5px; }
   .anc-plate--count .anc-tk-row { grid-row: 2; grid-column: 1 / -1; }
 }
 .anc-tk-sure { max-width: 520px; padding: 22px 26px 26px; }
@@ -227,10 +230,11 @@ export const tasksScreenCss = `
 .anc-road__next { display: none; }
 
 /* A window between a phone and a big screen leaves the open skill little room: then its words go first, and what stands
-   beside them gets smaller or goes below. It asks for the room of the skill itself, not of the window. */
-.anc-tk-skill { container: anc-tk-skill / inline-size; }
+   beside them gets smaller or goes below. It asks for the room of the skill itself, not of the window. The overview has
+   plates too, and asks the same. */
+.anc-tk-skill, .anc-tk-today { container: anc-tk-pane / inline-size; }
 @media (min-width: ${breakpoints.tablet}px) {
-  @container anc-tk-skill (max-width: 640px) {
+  @container anc-tk-pane (max-width: 640px) {
     .anc-tk-skill__head { grid-template-columns: 40px auto minmax(70px, 1fr) auto; gap: 12px; }
     .anc-tk-skill__head .anc-medal { display: none; }
     .anc-tk-skill__head h2 { font-size: 1.35rem; white-space: nowrap; }

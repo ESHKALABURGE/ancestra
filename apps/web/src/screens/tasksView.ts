@@ -47,6 +47,8 @@ export const firstBranch = (branches: readonly Activity[]): string =>
 export interface SkillView {
   skill: SkillItem;
   today: Activity[];
+  /** What is tapped through the day, such as glasses of water, and has no other task beside it in its activity. */
+  counted: TaskItem[];
   /** The one goal of the skill. It shows from the start, so the player knows what the skill leads to. */
   goal: QuestItem | undefined;
   /** Quests the player can finish now. Each pays once ever, so a finished one is gone. */
@@ -80,6 +82,7 @@ export function skillView(list: TaskListView, skill: SkillItem): SkillView {
   return {
     skill,
     today,
+    counted: today.flatMap((activity) => (activity.tasks.length === 1 ? activity.tasks : [])).filter((task) => task.throughTheDay),
     goal,
     quests: quests.filter((quest) => !quest.locked && !quest.done),
     goals: tasks.filter((task) => task.rhythm !== "daily" && !task.locked),

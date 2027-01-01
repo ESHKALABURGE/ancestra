@@ -80,32 +80,6 @@ function SkillTray({ skills, open, onOpen }: { skills: readonly SkillItem[]; ope
   );
 }
 
-/** What was done today, one row for each skill. */
-function Today({ views, onOpen }: { views: readonly SkillView[]; onOpen: (id: string) => void }) {
-  return (
-    <section className="anc-pn anc-tk-today" aria-labelledby="anc-tk-today">
-      <h2 className="anc-orn" id="anc-tk-today">
-        Today
-      </h2>
-      {views.map(({ skill, done, energy, maxEnergy }) => (
-        <button key={skill.id} type="button" className="anc-tk-day" onClick={() => onOpen(skill.id)}>
-          <SkillMedal id={skill.id} done={done.length > 0} off={done.length === 0} />
-          <span className="anc-tk-day__name">
-            {skillName(skill.id)}
-            <small>{done.map((task) => task.label).join(", ") || "Nothing yet"}</small>
-          </span>
-          <span className="anc-tk-day__energy">
-            <Energy>
-              {energy} / {maxEnergy}
-            </Energy>
-            <Meter value={energy} of={maxEnergy} />
-          </span>
-        </button>
-      ))}
-    </section>
-  );
-}
-
 interface PlateProps {
   item: Loggable;
   picked: boolean;
@@ -335,15 +309,88 @@ function Branches({ name, branches, picks, onPress, onTap }: { name: string; bra
   );
 }
 
-export interface SkillPaneProps {
-  view: SkillView;
-  picks: readonly Loggable[];
-  /** What was logged just now. It shows beside the button until something else is picked. */
+interface JustLoggedProps {
+  /** What was logged just now. */
   logged: readonly Logged[];
   /** The goals that finished by themselves with it. */
   finished?: readonly Loggable[];
   /** Goes right after each thing that was logged: the place for "Add photo". */
   afterLog?: (logged: Logged) => ReactNode;
+}
+
+/** What was logged just now, and the goals it finished. */
+function JustLogged({ logged, finished = [], afterLog }: JustLoggedProps) {
+  if (logged.length === 0) return null;
+  return (
+    <ul className={cx("anc-tk-logged", logged.length + finished.length > 1 && "anc-tk-logged--many")}>
+      {logged.map((one) => (
+        <li key={one.entryId}>
+          <span className="anc-plate__tick" aria-hidden="true">
+            <CorePixelIcon name="check" scale={1} />
+          </span>
+          <span className="anc-tk-logged__label" role="status">
+            <span className={cx(logged.length > 1 && "anc-sr-only")}>Logged </span>
+            {one.item.label}
+          </span>
+          {afterLog?.(one)}
+        </li>
+      ))}
+      {finished.map((goal) => (
+        <li key={goal.id}>
+          <span className="anc-plate__tick" aria-hidden="true">
+            <CorePixelIcon name="trophy" scale={1} />
+          </span>
+          <span className="anc-tk-logged__label" role="status">
+            <span className="anc-sr-only">Goal done: </span>
+            {goal.label}
+          </span>
+          <span className="anc-plate__xp">+{goal.xp} XP</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface TodayProps extends JustLoggedProps {
+  views: readonly SkillView[];
+  onOpen: (id: string) => void;
+  onTap: CountPlateProps["onTap"];
+}
+
+/** What is tapped through the day, ready to tap, and then what was done today, one row for each skill. */
+function Today({ views, onOpen, onTap, ...justLogged }: TodayProps) {
+  return (
+    <section className="anc-pn anc-tk-today" aria-labelledby="anc-tk-today">
+      <h2 className="anc-orn" id="anc-tk-today">
+        Today
+      </h2>
+      {views.flatMap(({ counted }) => counted).map((task) => (
+        <CountPlate key={task.id} item={task} onTap={onTap} />
+      ))}
+      <JustLogged {...justLogged} />
+      {views.map(({ skill, done, energy, maxEnergy }) => (
+        <button key={skill.id} type="button" className="anc-tk-day" onClick={() => onOpen(skill.id)}>
+          <SkillMedal id={skill.id} done={done.length > 0} off={done.length === 0} />
+          <span className="anc-tk-day__name">
+            {skillName(skill.id)}
+            <small>{done.map((task) => task.label).join(", ") || "Nothing yet"}</small>
+          </span>
+          <span className="anc-tk-day__energy">
+            <Energy>
+              {energy} / {maxEnergy}
+            </Energy>
+            <Meter value={energy} of={maxEnergy} />
+          </span>
+        </button>
+      ))}
+    </section>
+  );
+}
+
+/** What was logged just now shows beside the button until something else is picked. */
+export interface SkillPaneProps extends JustLoggedProps {
+  view: SkillView;
+  picks: readonly Loggable[];
   sending: boolean;
   onPress: (item: Loggable) => void;
   /** A tap on a glass, or whatever else is counted through the day. */
@@ -355,16 +402,13 @@ export interface SkillPaneProps {
 }
 
 /** One skill: what counts today, what pays once, the goals, and what opens next. Nothing counts before Log. */
-export function SkillPane({ view, picks, logged, finished = [], afterLog, sending, onPress, onTap, onLog, onBack, onMap }: SkillPaneProps) {
-  const { skill, today, goal: aim, quests, goals, later } = view;
+export function SkillPane({ view, picks, logged, finished, afterLog, sending, onPress, onTap, onLog, onBack, onMap }: SkillPaneProps) {
+  const { skill, today, counted, goal: aim, quests, goals, later } = view;
   const isPicked = (item: Loggable) => picks.some((one) => one.id === item.id);
   const tasks = today.flatMap((activity) => activity.tasks);
   const [nearest] = later;
   // An activity with one open task needs no heading of its own: those stand together under Today.
-  const alone = today.filter((activity) => activity.tasks.length === 1).flatMap((activity) => activity.tasks);
-  const single = alone.filter((task) => !task.throughTheDay);
-  // What is tapped many times a day comes first, so nobody has to look for it.
-  const counted = alone.filter((task) => task.throughTheDay);
+  const single = today.filter((activity) => activity.tasks.length === 1).flatMap((activity) => activity.tasks).filter((task) => !counted.includes(task));
   const choices = today.filter((activity) => activity.tasks.length > 1);
   // A quest says what counts for it in the server's own words, as soon as it is picked.
   const quest = [...quests, ...(aim ? [aim] : [])].find(isPicked);
@@ -387,6 +431,7 @@ export function SkillPane({ view, picks, logged, finished = [], afterLog, sendin
 
       <div className="anc-tk-skill__list">
         {aim && <BigGoal goal={aim} picked={isPicked(aim)} onPress={onPress} />}
+        {/* What is tapped many times a day comes first, so nobody has to look for it. */}
         {counted.length > 0 && <Plates name="Through the day" tasks={counted} picks={picks} onPress={onPress} onTap={onTap} />}
         {choices.map((activity) => {
           const name = `${activity.name}, pick one`;
@@ -437,34 +482,7 @@ export function SkillPane({ view, picks, logged, finished = [], afterLog, sendin
 
       <footer className="anc-tk-skill__foot">
         {quest && <p>{quest.whatCounts}</p>}
-        {picks.length === 0 && logged.length > 0 && (
-          <ul className={cx("anc-tk-logged", logged.length + finished.length > 1 && "anc-tk-logged--many")}>
-            {logged.map((one) => (
-              <li key={one.entryId}>
-                <span className="anc-plate__tick" aria-hidden="true">
-                  <CorePixelIcon name="check" scale={1} />
-                </span>
-                <span className="anc-tk-logged__label" role="status">
-                  <span className={cx(logged.length > 1 && "anc-sr-only")}>Logged </span>
-                  {one.item.label}
-                </span>
-                {afterLog?.(one)}
-              </li>
-            ))}
-            {finished.map((goal) => (
-              <li key={goal.id}>
-                <span className="anc-plate__tick" aria-hidden="true">
-                  <CorePixelIcon name="trophy" scale={1} />
-                </span>
-                <span className="anc-tk-logged__label" role="status">
-                  <span className="anc-sr-only">Goal done: </span>
-                  {goal.label}
-                </span>
-                <span className="anc-plate__xp">+{goal.xp} XP</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        {picks.length === 0 && <JustLogged logged={logged} finished={finished} afterLog={afterLog} />}
         <Button variant="primary" className="anc-tk-log" disabled={picks.length === 0 || sending} onClick={onLog}>
           {sending ? "Saving…" : picks.length > 1 ? `Log ${picks.length}` : picks.some(replaces) ? "Change" : "Log"}
           {picks.length > 0 && !sending && <small>+{xpOf(picks, tasks)} XP</small>}
@@ -474,14 +492,11 @@ export function SkillPane({ view, picks, logged, finished = [], afterLog, sendin
   );
 }
 
-export interface TasksViewProps {
+export interface TasksViewProps extends JustLoggedProps {
   list: TaskListView;
   /** The skill that is open, or null for all of them. */
   open: string | null;
   picks: readonly Loggable[];
-  logged: SkillPaneProps["logged"];
-  finished?: SkillPaneProps["finished"];
-  afterLog?: SkillPaneProps["afterLog"];
   sending: boolean;
   message: string | null;
   onOpen: (id: string | null) => void;
@@ -503,7 +518,7 @@ export function TasksView({ list, open, picks, logged, finished, afterLog, sendi
       {shown ? (
         <SkillPane key={shown.skill.id} view={shown} picks={picks} logged={logged} finished={finished} afterLog={afterLog} sending={sending} onPress={onPress} onTap={onTap} onLog={onLog} onBack={() => onOpen(null)} onMap={onMap && (() => onMap(shown.skill.id))} />
       ) : (
-        <Today views={views} onOpen={onOpen} />
+        <Today views={views} logged={logged} finished={finished} afterLog={afterLog} onOpen={onOpen} onTap={onTap} />
       )}
       {/* An open skill has its own way to the map. */}
       <RoadBar onMap={onMap && !shown ? () => onMap(null) : undefined} />

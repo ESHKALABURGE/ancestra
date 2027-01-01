@@ -274,6 +274,33 @@ describe("a task that is counted through the day", () => {
     expect(out.indexOf("Label of water")).toBeLessThan(out.indexOf("Label of run-1"));
   });
 
+  test("stands on the overview too, the same row with the same taps, above the skills", () => {
+    const props = { ...viewProps({ list: { ...LIST, tasks: [...LIST.tasks, water(5)] } }), open: null };
+    const out = renderToStaticMarkup(<TasksView {...props} />);
+    const plate = (markup: string) => /<div class="anc-plate anc-plate--count"[\s\S]*?<\/div>/.exec(markup)?.[0];
+    expect(plate(out)).toBeDefined();
+    expect(plate(out)).toBe(plate(renderToStaticMarkup(<TasksView {...props} open="running" />)));
+    expect(text(out).indexOf("5 of 8 glasses")).toBeLessThan(text(out).indexOf("Nothing yet"));
+    named(TasksView(props), "Add a glass")!.onClick();
+    named(TasksView(props), "Take the last glass back")!.onClick();
+    expect(vi.mocked(props.onTap).mock.calls).toEqual([[props.list.tasks.at(-1), true], [props.list.tasks.at(-1), false]]);
+    expect(props.onOpen).not.toHaveBeenCalled();
+  });
+
+  test("the overview has no row for a player whose level has not opened it, and none of the other tasks", () => {
+    const overview = (tasks: TaskItem[]) => renderToStaticMarkup(<TasksView {...viewProps({ list: { ...LIST, tasks } })} open={null} />);
+    expect(overview([task("run-1"), water(0, { locked: true, opensAtLevel: 9 })])).not.toContain(`class="anc-plate`);
+    expect(overview(LIST.tasks)).not.toContain(`class="anc-plate`);
+  });
+
+  test("after the last glass the overview says what was logged, offers a photo and names the goal it finished", () => {
+    const item = water(8, logged);
+    const goal = task("week", { activity: "Weekly goal", rhythm: "weekly", days: 3, daysDone: 3, done: true, xp: 125 });
+    const props = viewProps({ list: { ...LIST, tasks: [item, goal] }, open: null, logged: [{ item, entryId: "entry" as never }], finished: [goal], afterLog: ({ entryId }) => <em>{`Photo for ${entryId}`}</em> });
+    expect(say(TasksView(props))).toContain("Logged Label of water Photo for entry Goal done: Label of week +125 XP");
+    expect(say(TasksView({ ...props, logged: [], finished: [] }))).not.toContain("Logged");
+  });
+
   test("one button fills the next glass and one takes the last back, and each is there only when it can do something", () => {
     const props = show(water(5));
     named(TasksView(props), "Add a glass")!.onClick();

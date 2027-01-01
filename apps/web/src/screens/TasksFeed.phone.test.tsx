@@ -327,3 +327,9 @@ test("the glasses share the width of the phone and are a finger high, so the row
   expect(rule(tasksScreenCss, ".anc-tk-row > span, .anc-tk-row > button")).toContain("min-width: 0");
   expect(tasksScreenCss).toMatch(/^\.anc-tk-row > button \{[^}]*touch-action: manipulation/m);
 });
+
+test("on a phone the glasses go below their words, in the skill and on the overview alike", () => {
+  const [, pane] = /\.anc-tk-skill, \.anc-tk-today \{ container: ([\w-]+) \/ inline-size; \}/.exec(tasksScreenCss) ?? [];
+  const narrow = mediaBlock(tasksScreenCss, `@container ${pane} (max-width: 739px)`);
+  expect(rule(narrow, ".anc-plate--count .anc-tk-row")).toContain("grid-column: 1 / -1");
+});
