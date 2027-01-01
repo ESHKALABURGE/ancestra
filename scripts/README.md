@@ -81,6 +81,23 @@ Every day a job copies the whole live game out of Convex: every table, the accou
 
 **What a copy does not hold:** the code, and the private settings of the server, such as `BOSS_FILE_KEY`. Keep those in your password manager too.
 
+## Making and checking a season's world
+
+`npm run season` is the tool of the secret session that makes a new season's world (#518). How the session works is in [docs/process/season-session.md](../docs/process/season-session.md).
+
+| File | What is in it |
+|---|---|
+| `season.ts` | The commands. What they print is always safe to show: "pass", "fail" and the names of rules |
+| `season/limits.ts` | Every limit, in one place. Those marked TRIAL are settled in #507 |
+| `season/rules.ts` | The name of every rule, and what it asks |
+| `season/skillRules.ts`, `mapRules.ts`, `wildRules.ts` | The rules that only need reading |
+| `season/measure.ts`, `fights.ts`, `fightRules.ts` | The fights the computer plays, and the rules they decide |
+| `season/tune.ts` | Changes the strengths until the fights come out right |
+| `season/suggest.ts` | Looks for strong combinations |
+| `season/cores.ts`, `worker.ts` | Share the fights over the processor's cores, and leave three of them free |
+
+The fights always start from the same numbers, so the same world always gets the same answer.
+
 ## What the error page shows
 
 When something breaks, the game shows one error page (`apps/web/src/errors/CrashGuard.tsx`). `scripts/error-settings.ts` is the one place that decides which kind. Previews, `develop` and a laptop show a short reason and a **Copy details** button. The live site (`main`), and any build that does not know where it is for, show only a friendly message. There is nothing to set up: Cloudflare says by itself which branch it builds.

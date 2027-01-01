@@ -54,7 +54,7 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 
 The AI may do anything inside the limits. The limits are public, so all four can agree on them without seeing the result.
 
-**All four agree on them in one last tuning session (#507)**, before the generator runs. The values below are only starting points for it. The session also confirms section 2: what is generated and what stays the same. **The generator does not run before that, or while any limit still says "To do".**
+**All four agree on them in one last tuning session (#507)**, before the generator runs. The values below are only starting points for it. The session also confirms section 2: what is generated and what stays the same. **The generator does not run before that, or while any limit still says "To do".** Until then the automatic check (#518) uses trial values, all in `scripts/season/limits.ts`. The steps of the secret session are in [docs/process/season-session.md](../process/season-session.md).
 
 | Limit | Value | From |
 |---|---|---|

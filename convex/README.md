@@ -39,6 +39,8 @@ The same code runs two worlds (`docs/design/season-seed.md` section 4). The **pr
 | `BOSS_FILE_KEY` | Opens every sealed file. Picture links are made with it too |
 | `SITE_ADDRESS` | Only for the practice world: the address of the site, such as `https://example.com`, where the pictures of its body parts are. It needs `BOSS_FILE_KEY` as well. Without both, an undiscovered part is drawn as an ordinary part of its class |
 
+For a real season, one secret AI session makes the world, checks it and seals it with `npm run season` ([docs/process/season-session.md](../docs/process/season-session.md)). It takes the place of steps 1 and 2 below, which seal a world made in another way.
+
 1. **Write the readable file** outside this folder: `{ "classes": [], "regions": [], "encounterTables": [], "bosses": [] }`. Each list holds what the practice world has in a file of its own. Every boss has the `bossRef` of its map as its `id`. Two things are new on a skill (`packages/contracts/src/creatures.ts`):
    - an ordinary skill has `artAssetKey`, the practice picture it uses. It may not be the skill's own id;
    - a rare skill has `rarePictures`, a name for each of its pictures: `card`, `part`, and for arms also `left` and `right`. The names say nothing about the skill, such as `p017`.
