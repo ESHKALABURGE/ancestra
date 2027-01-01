@@ -86,7 +86,7 @@ export const STARTING_CLASS_EFFECTS: ClassEffectSettings = {
     condition: { is: "healthBelowShare", share: 0.5 },
     moreDamageShare: 0.2,
   },
-  // Standing Stones: starts each battle with a Shield of 11% of its full Health, for 3 of its turns.
+  // Standing Stones: starts each battle with a Shield of 11% of its full Health, for 3 rounds.
   gravorn: { kind: "atBattleStart", id: "standing-stones", effect: { effect: "shield", strength: 11, turns: 3 }, percentOfHealth: true },
   // Clear Water: when it hits, a 20% chance to Cleanse one creature on its team.
   thalune: {
@@ -96,13 +96,13 @@ export const STARTING_CLASS_EFFECTS: ClassEffectSettings = {
     effect: { effect: "cleanse" },
     landsOn: "mostHurtOnTeamWithSomethingToRemove",
   },
-  // Tailwind: starts each battle with 15% more Speed, for 3 of its turns.
+  // Tailwind: starts each battle with 15% more Speed, for 3 rounds.
   zephyrn: {
     kind: "atBattleStart",
     id: "tailwind",
     effect: { effect: "speed", direction: "up", strength: 15, turns: 3 },
   },
-  // Venom Touch: when it hits, a 40% chance to add a small poison that lasts 4 turns.
+  // Venom Touch: when it hits, a 40% chance to add a small poison that lasts 4 rounds.
   noctharn: {
     kind: "chanceOnHit",
     id: "venom-touch",
@@ -110,12 +110,12 @@ export const STARTING_CLASS_EFFECTS: ClassEffectSettings = {
     effect: { effect: "damageOverTime", kind: "poison", strength: SMALL_POISON_STRENGTH, turns: 4 },
     landsOn: "anEnemyItHit",
   },
-  // Snagging Vines: when it hits, a 50% chance to slow the target by 20%, for 2 turns.
+  // Snagging Vines: when it hits, a 50% chance to slow the target by 20%, for 3 rounds, this one counted.
   briaroth: {
     kind: "chanceOnHit",
     id: "snagging-vines",
     chance: 0.5,
-    effect: { effect: "speed", direction: "down", strength: 20, turns: 2 },
+    effect: { effect: "speed", direction: "down", strength: 20, turns: 3 },
     landsOn: "anEnemyItHit",
   },
 };

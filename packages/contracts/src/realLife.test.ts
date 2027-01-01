@@ -34,6 +34,14 @@ test("a task may name its branch and the tasks that count for it, and may leave 
   expect(ok(taskSchema, { ...task, counts: [] })).toBe(false);
 });
 
+test("a task may be counted through the day, in 2 to 8 steps with a word for them", () => {
+  const water = { ...task, rhythm: "daily", days: undefined, throughTheDay: { times: 8, one: "glass", many: "glasses" } };
+  expect(ok(taskSchema, water)).toBe(true);
+  for (const wrong of [{ times: 1 }, { times: 9 }, { times: 2.5 }, { one: "" }, { many: undefined }]) {
+    expect(ok(taskSchema, { ...water, throughTheDay: { ...water.throughTheDay, ...wrong } }), JSON.stringify(wrong)).toBe(false);
+  }
+});
+
 test("a quest is marked as the goal of its skill, or says nothing", () => {
   expect(questSchema.parse(quest)).toEqual(quest);
   expect(ok(questSchema, { ...quest, goal: true })).toBe(true);

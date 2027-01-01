@@ -71,13 +71,13 @@ describe("who is in a family, and how far away", () => {
 
 describe("where a part is from", () => {
   const skills = (...ids: string[]) => Object.fromEntries(BODY_PARTS.map((part, i) => [part, ids[i]])) as SkillsOn;
-  const [first, second] = [skills("a", "b", "c", "d", "e"), skills("v", "b", "x", "y", "z")];
+  const [first, second] = [skills("a", "b", "c", "d"), skills("v", "b", "x", "y")];
 
   test("one parent, the other, both, or neither", () => {
-    expect(partOrigins(skills("a", "b", "x", "new", "e"), first, second)).toEqual({ crown: "first", eyes: "both", arms: "second", mantle: "new", tail: "first" });
+    expect(partOrigins(skills("a", "b", "x", "new"), first, second)).toEqual({ crown: "first", arms: "both", mantle: "second", tail: "new" });
   });
 
   test("nothing is said when a parent cannot be read, not even that it is new", () => {
-    expect(new Set(Object.values(partOrigins(skills("a", "b", "x", "new", "e"), first, null)))).toEqual(new Set(["unknown"]));
+    expect(new Set(Object.values(partOrigins(skills("a", "b", "x", "new"), first, null)))).toEqual(new Set(["unknown"]));
   });
 });

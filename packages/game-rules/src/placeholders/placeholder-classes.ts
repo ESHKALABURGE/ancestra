@@ -54,8 +54,8 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
     skills: [
       placeholderSkill("Red", "crown", 1, { tier: 1, target: "oneEnemy", effects: [{ effect: "stun" }] }),
       placeholderSkill("Red", "crown", 2, { tier: 2, target: "self", effects: [{ effect: "provoke", turns: 2 }] }),
-      placeholderSkill("Red", "eyes", 1, { tier: 1, target: "oneAlly", effects: [heal(20)] }),
-      placeholderSkill("Red", "eyes", 2, {
+      placeholderSkill("Red", "crown", 3, { tier: 1, target: "oneAlly", effects: [heal(20)] }),
+      placeholderSkill("Red", "crown", 4, {
         tier: 2,
         target: "oneAlly",
         effects: [{ effect: "empowerExpose", kind: "empower", strength: 20, turns: 2 }],
@@ -102,9 +102,9 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
         effects: [{ effect: "speed", direction: "down", strength: 10, turns: 2 }],
       }),
       placeholderSkill("Blue", "crown", 2, { tier: 2, target: "oneEnemy", effects: [{ effect: "stun" }] }),
-      placeholderSkill("Blue", "eyes", 1, { tier: 1, target: "oneAlly", effects: [heal(25)] }),
-      placeholderSkill("Blue", "eyes", 2, { tier: 2, target: "oneAlly", effects: [{ effect: "cleanse" }, heal(15)] }),
-      placeholderSkill("Blue", "eyes", 3, { tier: 3, rare: true, target: "allAllies", effects: [heal(20)] }),
+      placeholderSkill("Blue", "mantle", 3, { tier: 1, target: "oneAlly", effects: [heal(25)] }),
+      placeholderSkill("Blue", "mantle", 4, { tier: 2, target: "oneAlly", effects: [{ effect: "cleanse" }, heal(15)] }),
+      placeholderSkill("Blue", "mantle", 5, { tier: 3, rare: true, target: "allAllies", effects: [heal(20)] }),
       placeholderSkill("Blue", "arms", 1, { tier: 1, target: "oneEnemy", effects: [strike(25)] }),
       placeholderSkill("Blue", "arms", 2, { tier: 2, target: "allEnemies", effects: [{ effect: "sweep", strength: 15 }] }),
       placeholderSkill("Blue", "mantle", 1, {
@@ -130,8 +130,8 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
     skills: [
       // Only one skill on this part, so a gene here has nowhere to mutate to.
       placeholderSkill("Green", "crown", 1, { tier: 1, target: "self", effects: [{ effect: "provoke", turns: 2 }] }),
-      placeholderSkill("Green", "eyes", 1, { tier: 1, target: "oneAlly", effects: [{ effect: "cleanse" }, { effect: "mana", strength: 1 }] }),
-      placeholderSkill("Green", "eyes", 2, {
+      placeholderSkill("Green", "mantle", 3, { tier: 1, target: "oneAlly", effects: [{ effect: "cleanse" }, { effect: "mana", strength: 1 }] }),
+      placeholderSkill("Green", "mantle", 4, {
         tier: 2,
         target: "allAllies",
         effects: [{ effect: "recovery", strength: 15, turns: 3 }],

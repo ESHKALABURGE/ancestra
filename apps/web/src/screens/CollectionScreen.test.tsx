@@ -28,33 +28,33 @@ const of = (part: OwnPart["part"], classId: string, more: Partial<OwnPart> = {})
   skill: { ...madeUpPart(part).skill!, name: `${classId} ${part}`, classId } as never,
   ...more,
 });
-const fire = called("Alder", 2, { parts: madeUpParts({ crown: of("crown", "emberoth"), eyes: of("eyes", "emberoth"), arms: of("arms", "emberoth", { ex: true }), mantle: of("mantle", "thalune"), tail: of("tail", "thalune") }) });
-const water = called("Birch", null, { classId: "thalune", className: "Thalune", parts: madeUpParts({ crown: of("crown", "thalune"), eyes: of("eyes", "thalune"), arms: of("arms", "emberoth"), mantle: of("mantle", "thalune"), tail: { skill: null } }) } as never);
+const fire = called("Alder", 2, { parts: madeUpParts({ crown: of("crown", "emberoth"), arms: of("arms", "emberoth", { ex: true }), mantle: of("mantle", "thalune"), tail: of("tail", "thalune") }) });
+const water = called("Birch", null, { classId: "thalune", className: "Thalune", parts: madeUpParts({ crown: of("crown", "thalune"), arms: of("arms", "emberoth"), mantle: of("mantle", "thalune"), tail: { skill: null } }) } as never);
 const both = [water, fire];
 const skills = ownSkills(both);
 const none: Shown = { classId: "emberoth", creature: null, skill: null, grid: "creatures" };
 const view = (shown: Partial<Shown> = {}, creatures: OwnCreature[] = both, book?: SkillBook) =>
   renderToStaticMarkup(<CollectionView creatures={creatures} book={book} shown={{ ...none, ...shown }} onShown={vi.fn()} onDetails={vi.fn()} onFamily={vi.fn()} onCard={vi.fn()} />);
 
-/** Five skills for each part of an Emberoth. The player has three and has seen one more, a crown. */
-const five = { crown: 5, eyes: 5, arms: 5, mantle: 5, tail: 5 };
+/** Four skills for each part of an Emberoth. The player has two and has seen one more, a crown. */
+const four = { crown: 4, arms: 4, mantle: 4, tail: 4 };
 const crown = (skillId: string, name: string): SkillBook["discovered"][number] => ({ skillId, part: "crown", ex: false, skill: { ...madeUpPart("crown").skill!, name, classId: "emberoth" } });
-const BOOK: SkillBook = { discovered: [crown("emberoth-crown", "emberoth crown"), crown("emberoth-seen", "Seen Halo")], count: { emberoth: five, thalune: five } };
+const BOOK: SkillBook = { discovered: [crown("emberoth-crown", "emberoth crown"), crown("emberoth-seen", "Seen Halo")], count: { emberoth: four, thalune: four } };
 
 describe("the Collection page", () => {
   test("a skill is owned, only seen, or a \"?\" that comes last and says nothing but its part", () => {
-    const row = skillRows(skills, "emberoth", BOOK).slice(0, 5);
-    expect(row.map((place) => place?.kind)).toEqual(["own", "seen", "hidden", "hidden", "hidden"]);
+    const row = skillRows(skills, "emberoth", BOOK).slice(0, 4);
+    expect(row.map((place) => place?.kind)).toEqual(["own", "seen", "hidden", "hidden"]);
     expect(Object.keys(row[2]!).sort()).toEqual(["id", "kind", "part"]);
 
     const html = view({}, both, BOOK);
-    expect(html.match(/anc-square--hidden/g)).toHaveLength(21);
+    expect(html.match(/anc-square--hidden/g)).toHaveLength(13);
     expect(html.match(/anc-square--seen/g)).toHaveLength(1);
     expect(html).toContain('aria-label="Seen Halo, seen but not yours"');
-    expect(read(html)).toContain("Emberoth Normal EX 4 of 25");
+    expect(read(html)).toContain("Emberoth Normal EX 3 of 16");
     // Every "?" of one part is the same, letter for letter, so nothing tells one from another.
     const crowns = html.match(/<button[^>]*aria-label="Crown: Not discovered yet".*?<\/button>/g)!;
-    expect(crowns).toHaveLength(3);
+    expect(crowns).toHaveLength(2);
     expect(new Set(crowns).size).toBe(1);
     // The empty places among the creatures are free places and stay empty.
     expect(html.match(/anc-face--none/g)).toHaveLength(23);
@@ -85,9 +85,16 @@ describe("the Collection page", () => {
   test("both grids are the same size and grow in full rows", () => {
     expect(fill([1, 2], 25)).toHaveLength(25);
     expect(fill(Array.from({ length: 26 }, (_, n) => n), 25)).toHaveLength(30);
-    expect(skillRows(skills, "emberoth")).toHaveLength(25);
+    expect(skillRows(skills, "emberoth")).toHaveLength(16);
     const css = teamScreenCss.match(/\.anc-five \{[^}]+\}/)![0];
     expect(css).toContain("grid-template-columns: repeat(5, calc(var(--anc-face) * 1px)); grid-auto-rows: calc(var(--anc-face) * 1px)");
+    // Four skills and the three gaps between them are as wide as five creatures and their four gaps.
+    const wide = teamScreenCss.match(/\.anc-five\.anc-five--skills \{[^}]+\}/)![0];
+    expect(wide).toContain("grid-template-columns: repeat(4, var(--anc-side)); grid-auto-rows: var(--anc-side)");
+    const [, share, extra] = /--anc-side: calc\(var\(--anc-face\) \* ([\d.]+)px \+ ([\d.]+)px\)/.exec(wide)!;
+    const gap = Number(/gap: (\d+)px/.exec(css)![1]);
+    for (const face of [50, 76, 100]) expect(4 * (face * Number(share) + Number(extra)) + 3 * gap).toBeCloseTo(5 * face + 4 * gap);
+    expect(view().match(/<div class="anc-five anc-five--skills">/g)).toHaveLength(1);
   });
 
   test("a skill is there once, however many creatures have it, and its normal and its EX version are both to be seen", () => {
@@ -111,23 +118,23 @@ describe("the Collection page", () => {
   test("a skill that is missing from the game, and a skill the player does not have, are not named or guessed", () => {
     expect(skills.some(({ card }) => card.name === "Unknown skill")).toBe(false);
     const html = view();
-    expect(html.match(/anc-square--none" aria-hidden="true"/g)).toHaveLength(22);
-    expect(read(html)).toContain("Emberoth Normal EX 3");
+    expect(html.match(/anc-square--none" aria-hidden="true"/g)).toHaveLength(14);
+    expect(read(html)).toContain("Emberoth Normal EX 2");
   });
 
   test("each row is one part of the body", () => {
-    expect(skillRows(skills, "thalune").map((skill) => skill?.part ?? null).filter((_, place) => place % 5 === 0)).toEqual(["crown", "eyes", null, "mantle", "tail"]);
+    expect(skillRows(skills, "thalune").map((skill) => skill?.part ?? null).filter((_, place) => place % 4 === 0)).toEqual(["crown", null, "mantle", "tail"]);
   });
 
   test("a press on a creature lights its skills in the class it has most of, and the same press puts it back", () => {
     const shown = pressCreature(none, water, skills);
     expect(shown).toEqual({ classId: "thalune", creature: water.id, skill: null, grid: "skills" });
-    expect(classCounts(fire, skills)).toMatchObject({ emberoth: 3, thalune: 2, gravorn: 0 });
+    expect(classCounts(fire, skills)).toMatchObject({ emberoth: 2, thalune: 2, gravorn: 0 });
     const html = view(pressCreature(none, fire, skills));
-    expect(html.match(/class="anc-square[^"]*"[^>]*aria-pressed="true"/g)).toHaveLength(3);
-    expect(html).toContain('aria-label="Emberoth, 3 of its skills" aria-pressed="true"');
+    expect(html.match(/class="anc-square[^"]*"[^>]*aria-pressed="true"/g)).toHaveLength(2);
+    expect(html).toContain('aria-label="Emberoth, 2 of its skills" aria-pressed="true"');
     expect(html).toContain('aria-label="About Alder (Emberoth)"');
-    expect(html.match(/aria-label="Open (emberoth|thalune) \w+(, EX)?"/g)).toHaveLength(5);
+    expect(html.match(/aria-label="Open (emberoth|thalune) \w+(, EX)?"/g)).toHaveLength(4);
     expect(html.match(/aria-label="Open [^"]*, EX"/g)).toHaveLength(1);
     expect(pressCreature(shown, water, skills).creature).toBeNull();
   });

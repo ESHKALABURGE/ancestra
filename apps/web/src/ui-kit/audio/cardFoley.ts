@@ -122,7 +122,7 @@ function acquireTarget(isHover: boolean): AudioTarget | null {
     }
 
     // Never queue hover foley onto a suspended AudioContext before browser gesture unlock.
-    if (isHover && ctx.state === "suspended") {
+    if (isHover && ctx.state !== "running") {
       return null;
     }
 

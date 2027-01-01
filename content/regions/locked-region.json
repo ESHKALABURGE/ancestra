@@ -52,6 +52,7 @@
       "map": {"x": 2, "y": 0},
       "entrance": {"x": 7, "y": 7},
       "sideEntrances": [{"x": 7, "y": 14}, {"x": 0, "y": 7}],
+      "boss": {"tile": {"x": 11, "y": 3}, "bossRef": "locked-region-boss"},
       "tiles": [
         "###############",
         "TTTT###########",

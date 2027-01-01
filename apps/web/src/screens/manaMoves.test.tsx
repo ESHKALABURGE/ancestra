@@ -51,11 +51,11 @@ const kinds = [
 ] as const;
 
 describe.each(kinds)("in %s", (_, page, move) => {
-  test("every card says its cost, the plain attack 0", () => {
+  test("every card says its cost, and the plain attack is a button that says it costs nothing", () => {
     const cost = [...page().matchAll(/data-mana-cost="(\d+)"/g)].map(([, number]) => Number(number));
     // On the big card and on the small one of a phone.
-    expect(cost).toEqual([LASH, WAVE, SHELL, PLAIN].flatMap((card) => [card.cost, card.cost]));
-    expect(cost).toContain(0);
+    expect(cost).toEqual([LASH, WAVE, SHELL].flatMap((card) => [card.cost, card.cost]));
+    expect(heardButtons(page()).map(({ label }) => label)).toContainEqual(expect.stringMatching(/^Plain attack\..* Costs 0 mana\./));
   });
 
   test("a card that costs too much is dark, cannot be pressed, and says why", () => {

@@ -16,10 +16,10 @@ const never: InheritanceSettings = { mutationChancePure: 0, mutationChanceMixed:
 const always: InheritanceSettings = { mutationChancePure: 1, mutationChanceMixed: 1, mutationChancePerPastBreed: 0, feedShare: 0.2, rareChancePerFed: 0.02 };
 const skill = (id: string) => skills.find((candidate) => candidate.id === id)!;
 
-/** A creature whose five genes are all skill number `number` of one placeholder class. */
+/** A creature whose four genes are all skill number `number` of one placeholder class. */
 function pure(colour: string, number = 1, extra: Partial<Parent> = {}): Parent {
   const genes = Object.fromEntries(BODY_PARTS.map((part) => [part, `placeholder-${colour}-${part}-${number}`])) as Genes;
-  return { genes, purity: 5, breedCount: 0, ...extra };
+  return { genes, purity: 4, breedCount: 0, ...extra };
 }
 const withGene = (parent: Parent, part: BodyPart, id: string): Parent => ({ ...parent, genes: { ...parent.genes, [part]: id } });
 
@@ -47,14 +47,14 @@ describe("the coin flip (breeding-ex.md 1.1)", () => {
     }
   });
 
-  test("the five flips are separate: all five from one parent happens about 1 time in 16", () => {
+  test("the four flips are separate: all four from one parent happens about 1 time in 8", () => {
     let allFromOne = 0;
     for (let seed = 0; seed < 8000; seed += 1) {
       const { flips } = breedOffspring(pure("red"), pure("blue"), skills, never, seededRandom(seed));
       if (new Set(Object.values(flips)).size === 1) allFromOne += 1;
     }
-    expect(allFromOne).toBeGreaterThan(400);
-    expect(allFromOne).toBeLessThan(600);
+    expect(allFromOne).toBeGreaterThan(900);
+    expect(allFromOne).toBeLessThan(1100);
   });
 
   test("if both parents carry the same gene on a part, the offspring gets that gene", () => {
@@ -140,14 +140,14 @@ describe("what a mutation does (breeding-ex.md 1.2)", () => {
   test("if no skill fits, nothing happens", () => {
     // The class has only one crown skill.
     const green = pure("green", 1);
-    // The class has two crown skills, but the other one is a higher tier.
+    // The class has two tail skills, but the other one is a higher tier.
     const redTierOne = pure("red", 1);
     for (let seed = 0; seed < 100; seed += 1) {
       const fromGreen = breedOffspring(green, green, skills, always, seededRandom(seed));
       expect(fromGreen.genes.crown).toBe("placeholder-green-crown-1");
       expect(fromGreen.mutatedParts).not.toContain("crown");
       const fromRed = breedOffspring(redTierOne, redTierOne, skills, always, seededRandom(seed));
-      expect(fromRed.genes.crown).toBe("placeholder-red-crown-1");
+      expect(fromRed.genes.tail).toBe("placeholder-red-tail-1");
     }
   });
 
@@ -162,7 +162,7 @@ describe("how often a part mutates (breeding-ex.md 1.2 and 3.2)", () => {
   const parent = (purity: number, breedCount = 0): Parent => ({ ...pure("red"), purity, breedCount });
 
   test("two pure parents get the lowest chance", () => {
-    expect(mutationChance(parent(5), parent(5), settings)).toBeCloseTo(0.02);
+    expect(mutationChance(parent(4), parent(4), settings)).toBeCloseTo(0.02);
   });
 
   test("two fully mixed parents get the highest chance", () => {
@@ -170,20 +170,20 @@ describe("how often a part mutates (breeding-ex.md 1.2 and 3.2)", () => {
   });
 
   test("in between, it is in proportion to the parents' average purity", () => {
-    expect(mutationChance(parent(5), parent(0), settings)).toBeCloseTo(0.06);
-    expect(mutationChance(parent(4), parent(4), settings)).toBeCloseTo(0.036);
-    expect(mutationChance(parent(3), parent(5), settings)).toBeCloseTo(0.036);
+    expect(mutationChance(parent(4), parent(0), settings)).toBeCloseTo(0.06);
+    expect(mutationChance(parent(3), parent(3), settings)).toBeCloseTo(0.04);
+    expect(mutationChance(parent(2), parent(4), settings)).toBeCloseTo(0.04);
   });
 
   test("it rises with how many times the two parents have already bred", () => {
-    expect(mutationChance(parent(5, 1), parent(5, 0), settings)).toBeCloseTo(0.025);
-    expect(mutationChance(parent(5, 4), parent(5, 4), settings)).toBeCloseTo(0.06);
+    expect(mutationChance(parent(4, 1), parent(4, 0), settings)).toBeCloseTo(0.025);
+    expect(mutationChance(parent(4, 4), parent(4, 4), settings)).toBeCloseTo(0.06);
     expect(mutationChance(parent(0, 4), parent(0, 4), settings)).toBeCloseTo(0.14);
   });
 
   test("each input has its own setting", () => {
     const noBreedEffect = { ...settings, mutationChancePerPastBreed: 0 };
-    expect(mutationChance(parent(5, 4), parent(5, 4), noBreedEffect)).toBeCloseTo(0.02);
+    expect(mutationChance(parent(4, 4), parent(4, 4), noBreedEffect)).toBeCloseTo(0.02);
     const noPurityEffect = { ...settings, mutationChanceMixed: settings.mutationChancePure };
     expect(mutationChance(parent(0), parent(0), noPurityEffect)).toBeCloseTo(0.02);
   });
@@ -227,9 +227,9 @@ describe("it is repeatable and safe", () => {
     expect(() => breedOffspring(wrongPart, pure("blue"), skills, settings, seededRandom(1))).toThrow("does not belong");
   });
 
-  test("a purity outside 0 to 5, a breed count below zero, or a setting outside 0 to 1 is refused", () => {
+  test("a purity outside 0 to 4, a breed count below zero, or a setting outside 0 to 1 is refused", () => {
     const red = pure("red");
-    expect(() => mutationChance({ ...red, purity: 6 }, red, settings)).toThrow("Purity");
+    expect(() => mutationChance({ ...red, purity: 5 }, red, settings)).toThrow("Purity");
     expect(() => mutationChance({ ...red, purity: -1 }, red, settings)).toThrow("Purity");
     expect(() => mutationChance({ ...red, breedCount: -1 }, red, settings)).toThrow("breed count");
     expect(() => mutationChance(red, red, { ...settings, mutationChanceMixed: 1.5 })).toThrow("from 0 to 1");

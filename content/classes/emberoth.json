@@ -3,7 +3,7 @@
   "name": "Emberoth",
   "theme": "Fire. When the world was cold and grey, Emberoth lit one small fire and fed it every day, so nobody would freeze. Their descendants still carry that heat: they hit hard and burn their enemies.",
   "bonus": {
-    "attack": 10
+    "attack": 15
   },
   "skills": [
     {
@@ -20,11 +20,11 @@
       "originStory": "On the first cold night, Emberoth struck stone after stone until a spark jumped and landed in their hair. It never quite went out.",
       "effects": [
         { "effect": "damageOverTime", "strength": 10, "turns": 2, "kind": "burn" },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 10, "turns": 2, "kind": "burn" },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 3 }
       ]
     },
     {
@@ -59,31 +59,10 @@
       "exDescription": "Makes the team hit even harder.",
       "originStory": "When the others walked home late, Emberoth built the flames high so they could see the way. Everyone found new strength once they saw that light.",
       "effects": [
-        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 2 }
-      ]
-    },
-    {
-      "id": "furnace-horns",
-      "classId": "emberoth",
-      "part": "crown",
-      "name": "Furnace Horns",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "oneEnemy",
-      "description": "Sets an enemy on fire and stuns it.",
-      "exDescription": "The fire is hotter.",
-      "originStory": "Emberoth shaped a pair of clay chimneys to carry the smoke away. They glowed white by morning, and nobody who bumped into one forgot it.",
-      "effects": [
-        { "effect": "damageOverTime", "strength": 15, "turns": 2, "kind": "burn" },
-        { "effect": "stun" }
-      ],
-      "exEffects": [
-        { "effect": "damageOverTime", "strength": 20, "turns": 2, "kind": "burn" },
-        { "effect": "stun" }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 3 }
       ]
     },
     {
@@ -100,110 +79,11 @@
       "originStory": "The fire had burned for so many years that one morning the grey sky caught its light. They say that was the first sunrise, and this is its ring.",
       "effects": [
         { "effect": "damageOverTime", "strength": 25, "turns": 3, "kind": "burn" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 30, "turns": 3, "kind": "burn" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 }
-      ]
-    },
-    {
-      "id": "spark-glance",
-      "classId": "emberoth",
-      "part": "eyes",
-      "name": "Spark Glance",
-      "tier": 1,
-      "rare": false,
-      "cost": 0,
-      "target": "oneEnemy",
-      "description": "Hits an enemy and makes you hit harder.",
-      "exDescription": "Makes you hit even harder.",
-      "originStory": "A fire can die while you look away, so Emberoth learned to glance back at it all day long. One sharp look was enough to wake a spark.",
-      "effects": [
-        { "effect": "strike", "strength": 10 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
-      ],
-      "exEffects": [
-        { "effect": "strike", "strength": 10 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 25, "turns": 2 }
-      ]
-    },
-    {
-      "id": "ember-gaze",
-      "classId": "emberoth",
-      "part": "eyes",
-      "name": "Ember Gaze",
-      "tier": 1,
-      "rare": false,
-      "cost": 4,
-      "target": "oneEnemy",
-      "description": "Hits an enemy.",
-      "exDescription": "Hits harder.",
-      "originStory": "Before going to sleep, Emberoth looked around to see who was still shivering. That traveler got the place nearest the coals.",
-      "effects": [
-        { "effect": "strike", "strength": 25 }
-      ],
-      "exEffects": [
-        { "effect": "strike", "strength": 30 }
-      ]
-    },
-    {
-      "id": "burning-stare",
-      "classId": "emberoth",
-      "part": "eyes",
-      "name": "Burning Stare",
-      "tier": 2,
-      "rare": false,
-      "cost": 5,
-      "target": "oneEnemy",
-      "description": "Sets an enemy on fire.",
-      "exDescription": "The fire is hotter.",
-      "originStory": "Damp wood will not light for anyone in a hurry. Emberoth sat and stared at it until it gave in and burned.",
-      "effects": [
-        { "effect": "damageOverTime", "strength": 40, "turns": 3, "kind": "burn" }
-      ],
-      "exEffects": [
-        { "effect": "damageOverTime", "strength": 45, "turns": 3, "kind": "burn" }
-      ]
-    },
-    {
-      "id": "furnace-glare",
-      "classId": "emberoth",
-      "part": "eyes",
-      "name": "Furnace Glare",
-      "tier": 2,
-      "rare": false,
-      "cost": 2,
-      "target": "self",
-      "description": "Makes you hit harder.",
-      "exDescription": "Makes you hit even harder.",
-      "originStory": "On mornings when a friend wanted to give up, Emberoth gave them one fierce look and handed them a log. They always got up.",
-      "effects": [
-        { "effect": "empowerExpose", "kind": "empower", "strength": 75, "turns": 2 }
-      ],
-      "exEffects": [
-        { "effect": "empowerExpose", "kind": "empower", "strength": 90, "turns": 2 }
-      ]
-    },
-    {
-      "id": "eyes-of-the-sun",
-      "classId": "emberoth",
-      "part": "eyes",
-      "name": "Eyes of the Sun",
-      "tier": 3,
-      "rare": true,
-      "cost": 5,
-      "target": "allAllies",
-      "description": "Makes your whole team hit harder and makes them faster.",
-      "exDescription": "Makes the team hit even harder.",
-      "originStory": "After so many years of watching the fire, its light stayed in Emberoth's eyes. Being looked at by them felt like a summer morning.",
-      "effects": [
-        { "effect": "empowerExpose", "kind": "empower", "strength": 25, "turns": 2 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 2 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 3 }
       ]
     },
     {
@@ -243,26 +123,6 @@
       ],
       "exEffects": [
         { "effect": "flurry", "strength": 30, "hits": 3 }
-      ],
-      "strongerIf": { "who": "target", "has": "burn", "makes": "hit", "byPercent": 50 }
-    },
-    {
-      "id": "flame-whip",
-      "classId": "emberoth",
-      "part": "arms",
-      "name": "Flame Whip",
-      "tier": 2,
-      "rare": false,
-      "cost": 5,
-      "target": "allEnemies",
-      "description": "Hits all enemies, harder if they are burning.",
-      "exDescription": "Hits harder.",
-      "originStory": "The wind once dragged the fire sideways in a long, bright line. Emberoth caught the end of it and learned to swing it back.",
-      "effects": [
-        { "effect": "sweep", "strength": 15 }
-      ],
-      "exEffects": [
-        { "effect": "sweep", "strength": 20 }
       ],
       "strongerIf": { "who": "target", "has": "burn", "makes": "hit", "byPercent": 50 }
     },
@@ -321,12 +181,12 @@
       "exDescription": "Slows more.",
       "originStory": "Some days the wood was wet, and the whole camp disappeared in smoke. Emberoth found that it was a very good place to hide.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 15, "turns": 2 },
-        { "effect": "shield", "strength": 15, "turns": 2 }
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
+        { "effect": "shield", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 2 },
-        { "effect": "shield", "strength": 15, "turns": 2 }
+        { "effect": "speed", "direction": "down", "strength": 20, "turns": 3 },
+        { "effect": "shield", "strength": 15, "turns": 3 }
       ]
     },
     {
@@ -342,11 +202,11 @@
       "exDescription": "Makes you hit even harder.",
       "originStory": "Each dawn Emberoth raked ash over the coals to keep them safe. A little settled on their shoulders every time, until it was a coat.",
       "effects": [
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 3 },
         { "effect": "mana", "strength": 1 }
       ],
       "exEffects": [
-        { "effect": "empowerExpose", "kind": "empower", "strength": 25, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 25, "turns": 3 },
         { "effect": "mana", "strength": 1 }
       ]
     },
@@ -363,33 +223,12 @@
       "exDescription": "The fire is hotter.",
       "originStory": "On the windiest night, Emberoth stood between the storm and the fire with their cape spread wide. The cape caught fire, and they did not move.",
       "effects": [
-        { "effect": "provoke", "turns": 2 },
+        { "effect": "provoke", "turns": 3 },
         { "effect": "damageOverTime", "strength": 15, "turns": 2, "kind": "burn" }
       ],
       "exEffects": [
-        { "effect": "provoke", "turns": 2 },
+        { "effect": "provoke", "turns": 3 },
         { "effect": "damageOverTime", "strength": 20, "turns": 2, "kind": "burn" }
-      ]
-    },
-    {
-      "id": "furnace-shell",
-      "classId": "emberoth",
-      "part": "mantle",
-      "name": "Furnace Shell",
-      "tier": 2,
-      "rare": false,
-      "cost": 3,
-      "target": "self",
-      "description": "Shields you and makes you hit harder.",
-      "exDescription": "The shield is bigger.",
-      "originStory": "A furnace keeps its heat by closing its door. On the coldest nights, Emberoth learned to do the same.",
-      "effects": [
-        { "effect": "shield", "strength": 20, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
-      ],
-      "exEffects": [
-        { "effect": "shield", "strength": 25, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
       ]
     },
     {
@@ -405,14 +244,14 @@
       "exDescription": "The shield is bigger.",
       "originStory": "The travelers slept side by side near the fire, and at dawn the light spread over them like a pair of wings. Nobody woke up cold.",
       "effects": [
-        { "effect": "shield", "strength": 15, "turns": 2 },
+        { "effect": "shield", "strength": 15, "turns": 3 },
         { "effect": "heal", "strength": 15 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 10, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 10, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 20, "turns": 2 },
+        { "effect": "shield", "strength": 20, "turns": 3 },
         { "effect": "heal", "strength": 15 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 10, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 10, "turns": 3 }
       ]
     },
     {
@@ -429,11 +268,11 @@
       "originStory": "When the fire ran low, Emberoth ran for more wood with a burning stick in hand. The sparks showed how fast they had gone.",
       "effects": [
         { "effect": "damageOverTime", "strength": 10, "turns": 2, "kind": "burn" },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 10, "turns": 2, "kind": "burn" },
-        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 20, "turns": 4 }
       ]
     },
     {
@@ -471,32 +310,11 @@
       "originStory": "Emberoth once carried a burning branch over the dark hills to bring a friend home quickly. From far away, it looked like a falling star.",
       "effects": [
         { "effect": "sweep", "strength": 15 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ],
       "exEffects": [
         { "effect": "sweep", "strength": 20 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
-      ]
-    },
-    {
-      "id": "furnace-flail",
-      "classId": "emberoth",
-      "part": "tail",
-      "name": "Furnace Flail",
-      "tier": 2,
-      "rare": false,
-      "cost": 6,
-      "target": "allEnemies",
-      "description": "Hits all enemies and sets them on fire.",
-      "exDescription": "Hits harder.",
-      "originStory": "The long rake that cleared the furnace always came out white-hot at the end. When Emberoth swung it around, everyone took a step back.",
-      "effects": [
-        { "effect": "sweep", "strength": 10 },
-        { "effect": "damageOverTime", "strength": 10, "turns": 2, "kind": "burn" }
-      ],
-      "exEffects": [
-        { "effect": "sweep", "strength": 15 },
-        { "effect": "damageOverTime", "strength": 10, "turns": 2, "kind": "burn" }
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ]
     },
     {
@@ -513,12 +331,12 @@
       "originStory": "They say the first sunbeam crossed the whole grey world in one morning, and then ran back to do it again. This family still runs that way.",
       "effects": [
         { "effect": "flurry", "strength": 25, "hits": 3 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ],
       "exEffects": [
         { "effect": "flurry", "strength": 30, "hits": 3 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ]
     }
-  ]
+      ]
 }

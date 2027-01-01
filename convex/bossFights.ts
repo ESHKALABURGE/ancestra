@@ -14,7 +14,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { BOSS_ENCOUNTERS } from "./bossEncounters";
 import { DAILY_FIGHTS_WITH_A_BEATEN_BOSS, BOSS_ENTRY_ENERGY } from "./bossSettings";
 import { openBoss } from "./bosses";
-import { classList, sealedBosses } from "./theWorld";
+import { gameClasses, sealedBosses } from "./theWorld";
 import { recordEnergy } from "./energy";
 import { asOfToday } from "./session";
 
@@ -48,14 +48,14 @@ type Fight = Doc<"encounters">;
  * Why an entry fails is never written to the server's log, because a real boss is meant to be read by nobody.
  */
 export async function bossEncounterFor(fight: Pick<Fight, "kind" | "encounterRef">): Promise<BossEncounter | null> {
-  if (fight.kind !== "boss" || classList().length === 0) return null;
+  if (fight.kind !== "boss" || gameClasses().length === 0) return null;
   const listed = (sealedBosses() ?? BOSS_ENCOUNTERS).find(
     (entry) => typeof entry === "object" && entry !== null && (entry as { id?: unknown }).id === fight.encounterRef,
   );
   // A real boss is sealed, and is opened here on the server each time it is needed (#116).
   // The boss of a sealed world is inside that world's own file.
   const named = listed ?? (sealedBosses() ? undefined : await openBoss(fight.encounterRef).catch(() => undefined));
-  if (named === undefined || !checkBossEncounter(named, classList(), STARTING_BOSS_LIMITS).passes) return null;
+  if (named === undefined || !checkBossEncounter(named, gameClasses(), STARTING_BOSS_LIMITS).passes) return null;
   return named as BossEncounter;
 }
 
@@ -77,8 +77,11 @@ export interface BossSide {
 export const bossSideOf = (boss: BossEncounter): BossSide => ({
   group: bossGroup(boss),
   sharpness: boss.sharpness,
-  boss: { place: bossPlace(boss), classes: classesForBoss(classList(), boss), ...(boss.manaGain !== undefined && { manaGain: boss.manaGain }) },
+  boss: { place: bossPlace(boss), classes: classesForBoss(gameClasses(), boss), ...(boss.manaGain !== undefined && { manaGain: boss.manaGain }) },
 });
+
+/** Whether this is the awakened boss: one try a day, and an echo for everybody who beats it. */
+export const isAwakened = async (bossRef: string): Promise<boolean> => (await bossEncounterFor({ kind: "boss", encounterRef: bossRef }))?.awakened === true;
 
 /** What entering a boss fight costs this player, as the battle screen is told before they press Fight. */
 export interface BossEntryCost {
@@ -94,14 +97,15 @@ export interface BossEntryCost {
 }
 
 /**
- * True when the player has beaten this boss and has had their fight with it today (3.3).
+ * True when the player has had today's fight with this boss: one they have beaten (3.3), or the awakened one.
  *
  * It is worked out from the battles already saved: a fight has a battle only once it was entered and paid for, so
  * turning back before pressing Fight does not count, and every way a battle can end does. A battle is dated by
  * when it was started.
  */
 async function hadTodaysFight(ctx: QueryCtx, player: Doc<"players">, bossRef: string): Promise<boolean> {
-  if (!player.bossesBeaten.includes(bossRef)) return false;
+  // The awakened boss gives one try a day from the start (docs/decisions/2027-01-01-the-awakened-boss.md).
+  if (!player.bossesBeaten.includes(bossRef) && !(await isAwakened(bossRef))) return false;
   const dayOf = (moment: number) => gameDay(moment, player.timeZone, player.resetTime);
   const today = dayOf(Date.now());
   const newestFirst = ctx.db
@@ -131,7 +135,7 @@ export async function bossEntryCostFor(ctx: QueryCtx, player: Doc<"players">, bo
   };
 }
 
-/** Why a boss the player has beaten cannot be fought again yet. The boss's tile says it too (convex/bossTile.ts). */
+/** Why a boss cannot be fought again yet. The boss's tile says it too (convex/bossTile.ts). */
 export const foughtToday = (opensAgainAt: string) =>
   `You have already fought this boss today. You can fight it again from ${opensAgainAt}, when your next day starts.`;
 

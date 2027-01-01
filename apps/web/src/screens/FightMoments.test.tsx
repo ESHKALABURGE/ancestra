@@ -33,11 +33,11 @@ test("while it opens everybody stands there whole, and what the other side has d
   ] as BattleEvent[];
   const Probe = ({ opening }: { opening: boolean }) => {
     const { shown, ahead, playing } = useFightPlayback<{ key: number; targetIds: string[]; impactMs: number }, Playable, BattleEvent>({
-      fightId: "f", eventCount: 2, events, creatures: [mine, wild] as unknown as Playable[], turnId: "mine", beatsOf: () => [], first: null, opening,
+      fightId: "f", eventCount: 2, events, creatures: [mine, wild] as unknown as Playable[], turnId: "mine", round: 1, beatsOf: () => [], first: null, opening,
     });
-    return <p>{[...shown.map(({ health }) => health), ahead.join(), playing].join(" ")}</p>;
+    return <p>{[...shown.map(({ health }) => health), ahead.map(({ id, round }) => `${id}:${round}`).join(), playing].join(" ")}</p>;
   };
-  expect(renderToStaticMarkup(<Probe opening />)).toBe("<p>100 100 wild true</p>");
+  expect(renderToStaticMarkup(<Probe opening />)).toBe("<p>100 100 wild:1 true</p>");
   // Opened again in the middle of a fight, it is shown as it is.
   expect(renderToStaticMarkup(<Probe opening={false} />)).toBe("<p>60 60  false</p>");
 });

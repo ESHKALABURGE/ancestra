@@ -41,6 +41,8 @@ Illustration only (not real stats): with Speed 100 against Speed 10, every cycle
 
 The count used to run over the whole battle, which let a fast creature get two turns ahead once and no further. Counting per cycle replaced that (`docs/decisions/2026-12-27-two-turn-limit-counts-per-cycle.md`, #267).
 
+**On the screen a cycle is called a round.** The round is over after the turn that closed the cycle has been played out. Everything that ticks or runs out does so then, for everybody together (section 7.3), and the next round starts. The strip of coming turns shows the number of the round and where the next one starts.
+
 This one rule is what stops the two classic abuses of a speed meter: one creature acting again and again, and one creature never getting to act. It applies whatever skills are used.
 
 ### 1.3 Ties
@@ -221,6 +223,8 @@ The escorts carry the rare genes. A player beats the boss group, rolls to captur
   - How many fights a day is one setting, `DAILY_FIGHTS_WITH_A_BEATEN_BOSS` in `convex/bossSettings.ts`.
 - The boss stays on its tile after it is beaten. A repeat win gives the same EX progress as any wild win, and the same capture rolls on the escorts. There is no bonus reward.
 
+- The awakened boss has its own rules for this (3.6).
+
 ### 3.4 Checked for abuse
 
 - **Farming the boss all day.** Closed by the one fight a day once it is beaten. No bonus EX, so the boss is not the best place to farm EX.
@@ -252,7 +256,7 @@ None of the four should know a boss before fighting it, Justin included. So no p
 | Mana the boss gains each turn | 2 or 3. Every other creature gains 2 |
 | Effects on the boss's own skills | Any from the menu in section 7.1 |
 | Numbers on the boss's own skills | Never bigger than the biggest a player's skill has for the same effect |
-| EX a win gives | 8, like any wild win in region 2 |
+| EX a win gives | 8 to 10: like any wild win in its region |
 | Capture modifier | 0 |
 
 How the points are counted, over all fifteen genes of the group:
@@ -264,7 +268,7 @@ How the points are counted, over all fifteen genes of the group:
 **The computer also has to play it.** Points alone do not say how hard a boss is, because it matters more how well the three creatures work together. So whatever writes the boss also lets the computer fight it, and keeps only a boss that passes:
 
 - **A good team wins 25 to 42 of 100 fights.** The aim is 1 in 3, about as hard as the practice boss.
-- **The good team** is a new random one for every fight: three creatures of three different classes, all five parts of each from its own class, with common and uncommon skills only and no EX.
+- **The good team** is a new random one for every fight: three creatures of three different classes, all four parts of each from its own class, with common and uncommon skills only and no EX.
 - **How it is played.** On every turn the computer tries each move, plays a few turns on, and takes the one that leaves its side best off. It has to look ahead, or it never saves up mana. The boss group plays as it does in the game, in the boss's own region. Played this way, the practice boss is beaten about 38 times in 100.
 - **At least 1,500 fights**, so that luck moves the result by only 2 or 3 in 100.
 - If a boss is outside the range, change its sharpness first and then its skills, always inside the limits above.
@@ -272,12 +276,12 @@ How the points are counted, over all fifteen genes of the group:
 
 **Proposed on 29 December 2026: what makes a boss worth fighting.** Learned from the practice boss, and not agreed yet (`docs/decisions/2026-12-29-a-boss-has-a-plan.md` and `docs/decisions/2026-12-29-a-boss-is-beaten-by-a-plan.md`).
 
-- **A boss has one plan.** A few skills of its own that belong together, up to all five, and that a player can see coming, understand after one lost fight, and spoil.
+- **A boss has one plan.** A few skills of its own that belong together, up to all four, and that a player can see coming, understand after one lost fight, and spoil.
 - **The plan happens.** In fights played by the computer, its big moment comes about once a fight or more, and not in every one.
 - **There are several answers.** No class wins less than 20 or more than 45 of 100 fights. Always aiming at the same creature first never wins more than 45. All three of the group are sometimes the first to fall.
 - **The helpers have a part in it,** so the choice of whom to stop first is a real one.
 - **Each helper is worth catching,** for a different kind of team: whole, with at least one rare skill of the region, and with parts that work together.
-- **It has a name and one line on its tile** (`name`, up to 20 letters, and `tileLine`, up to 90). Neither tells the plan.
+- **It has a name and one line on its tile** (`name`, up to 20 letters, and `tileLine`, up to 90). Neither tells the plan. The name is one people still know years later, like a great boss of a big online role-playing game: a proper name or a title with weight. Never a description of what it does, a pun or a joke.
 - **It is about as sharp as a wild creature gets** (0.7 or 0.8). A plan needs a boss that saves up for it, so a dull one is just a list of skills. If it is too hard, make its own skills smaller first.
 - **Its own skills wear a picture of their own** when it has one, or that of an ordinary skill of the same class and body part. A boss may be drawn as one whole picture instead of from parts (`picture`).
 - **A combo of one of its own skills** may make a hit, heal or shield up to 200% stronger. A player's skill has at most 100%.
@@ -312,6 +316,17 @@ How the points are counted, over all fifteen genes of the group:
 - **Kristian:** the sealing tool, the key in the server's private settings, and unsealing when a fight starts.
 - **Jasper:** how a boss looks. Art in the repo can be seen by anyone, so the look needs its own answer. A proposal is on #201.
 - **Jason:** the limits for a rare gene (#136).
+
+### 3.6 The awakened boss
+
+Decision: `docs/decisions/2027-01-01-the-awakened-boss.md`.
+
+- **The season's boss, once more and stronger.** It keeps its picture and gets a light round it. It has its own numbers, skills and helpers, inside the limits of 3.5, and is sealed with the rest.
+- **It stands in the locked region,** so the first boss has to be beaten before anybody gets there.
+- **It opens at its own total level** (`awakenedBoss` in `content/economy.json`, 65). Below it, the tile says which level it needs and the fight is refused at no cost.
+- **One try a day, from the first one on,** win, lose or run away. Each costs the same energy as the first boss.
+- **Every win leaves one echo** for breeding (`breeding-ex.md` section 1.8). The helpers can be caught as always.
+- A boss is awakened when its file says so (`awakened`).
 
 ## 4. Leaving a fight, and the hand-off to the map (`D-67`, settles #32 with Kristian)
 
@@ -463,7 +478,7 @@ A skill has:
 - **The same effect does not stack.** If an effect lands on a creature that already has it, a stronger one takes its place, and one just as strong restarts the timer. **A weaker one changes nothing,** not even the timer, and the battle says so. Different effects sit side by side. (`docs/decisions/2026-12-28-a-weak-effect-does-not-restart-a-stronger-one.md`)
 - **Burn and poison are two different effects.** A creature can carry one burn and one poison at most, each with its own strength and timer. A second burn meets only the burn, and a second poison only the poison. Cleanse removes both.
 - **Damage over time with no label counts as the same effect as either.** Whichever lands first, the stronger one stays with its own name, and a weaker one changes nothing. On a creature that has both a burn and a poison, it meets the stronger of the two and leaves the other alone. So a creature never carries more than two.
-- **Durations are counted in the affected creature's own turns.**
+- **Durations are counted in rounds.** The round an effect lands in counts. The number on it goes down by one at the end of every round, and at 0 it is gone.
 - **Mana.** Each creature has its own, from 0 to 10.
   1. It starts a battle with 3 and gains 2 at the start of every one of its turns, also one lost to Stun or to the clock.
   2. A skill is paid for when it is used. A creature without enough mana cannot use it.
@@ -471,19 +486,17 @@ A skill has:
   4. Mana above 10 is lost. Nothing takes mana from a creature except its own skills.
   5. When a skill gives mana to the whole team, it goes to the teammates and not back to the creature that paid. A creature that fights alone gets it itself.
   6. Everyone sees how much mana every creature has.
-- **A turn has a start and an end.** At the start of a creature's turn, in this order:
-  1. Sudden death damage, once it has started (section 7.4).
-  2. Damage over time. A burn and a poison each hurt it, in the order they landed.
-  3. Recovery. A creature defeated by step 1 or 2 is out, so it is not healed.
-  4. A stunned creature loses its turn here.
-  5. Otherwise the creature chooses its move.
-
-  At the end of every turn, a lost one included, the creature's effect timers count down. An effect that lands during a creature's own turn starts counting from its next turn.
+- **The start of a turn.** The creature gains its mana. A stunned creature then loses its turn. Otherwise it chooses its move.
+- **The end of a round.** For every creature still standing, in this order:
+  1. Damage over time. A burn and a poison each hurt, in the order they landed.
+  2. Recovery. A creature defeated by step 1 is not healed.
+  3. Sudden death damage, in every round after the tenth (section 7.4).
+  4. Every effect timer goes down by one.
 - **Stun.** A stunned creature cannot be stunned again until it has taken a real turn. A turn lost to Stun counts as a turn taken (section 1).
 - **Provoke** narrows which targets a player may choose. It never chooses for them (`D-16`). Skills that hit all enemies ignore it.
 - **Invisible:**
   1. A side must always have at least one creature that can be targeted. The last targetable creature on a side cannot become invisible, so it does nothing in a one-creature team.
-  2. A creature must be targetable for one full turn of its own before it can be invisible again. An ally could otherwise keep hiding it.
+  2. It lasts for the round the creature hides in and the next one. After that the creature must be targetable for one full round before it can be invisible again. An ally could otherwise keep hiding it.
   3. It only stops the creature being chosen. Sweep still hits it and damage over time still hurts it.
   4. Invisible and Provoke cancel each other. A creature cannot have both: when one lands on a creature, it removes the other.
   5. A skill that hides the whole team leaves the creature using it in sight. The rest of that skill still reaches everyone.
@@ -498,10 +511,13 @@ A skill has:
 
 ### 7.4 Sudden death
 
-After a set number of turns in one battle, every creature takes damage at the start of each of its turns, and that damage keeps growing until one side falls.
+The first ten rounds are quiet. Every round after that ends with damage to every creature at the same moment: 5% of its full Health in round 11, 10% in round 12, 15% in round 13, and so on.
 
 - It applies in wild battles and PvP.
-- The turn count where it starts and how fast it grows are settings, to be tuned after playing.
+- No shield absorbs it.
+- If the last creatures of both sides fall at the end of the same round, the side with the larger share of its full Health just before wins. If that is equal too, the side of the creature that comes first in the tie-break order wins (section 1.3).
+- The screen shows from the first round when it comes, and turns red once it is there.
+- The round where it starts and how fast it grows are settings. Measured over 480 fights between full teams of one class per creature, played well on both sides: a fight lasts 5 to 7 rounds in the middle, and about 5 in 100 go past round 10.
 - It exists because a team built on Heal, Shield and Recovery could otherwise undo damage for ever, and a PvP match with energy wagered must be able to end.
 
 ### 7.5 The groups

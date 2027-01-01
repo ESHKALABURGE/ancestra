@@ -183,7 +183,7 @@ describe("mana goes along with the moves", () => {
 
 test("the fight is over on the screen only once nothing is left to play", () => {
   const Probe = ({ first }: { first: PlayedBeat | null }) => {
-    const { playing } = useFightPlayback({ fightId: "f", eventCount: 3, events: [], creatures: [], turnId: null, beatsOf: () => [], first });
+    const { playing } = useFightPlayback({ fightId: "f", eventCount: 3, events: [], creatures: [], turnId: null, round: 1, beatsOf: () => [], first });
     return <p>{playing ? "playing" : "over"}</p>;
   };
   expect(renderToStaticMarkup(<Probe first={beat(1, "wild")} />)).toBe("<p>playing</p>");

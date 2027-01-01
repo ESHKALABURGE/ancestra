@@ -312,11 +312,11 @@ test("between two calls it is always the player's turn, so running away is never
   // the creature whose turn it is is one of theirs, and running away is offered in place of its move.
   const t = emptyGame();
   const results: (string | null)[] = [];
-  for (const [name, team, table] of [
-    ["tala", 3, TEST_TABLE_IDS.threeGuardians],
-    ["amihan", 1, TEST_TABLE_IDS.threeHunters],
+  for (const [name, team, table, seed] of [
+    ["tala", 3, TEST_TABLE_IDS.threeGuardians, 7],
+    ["amihan", 1, TEST_TABLE_IDS.threeHunters, 3],
   ] as const) {
-    const fight = await inAFight({ name, team, table }, t);
+    const fight = await inAFight({ name, team, table, seed }, t);
     await fight.person.mutation(api.battles.start, {});
     let wildTurns = 0;
     for (let count = 0; count < 300; count += 1) {

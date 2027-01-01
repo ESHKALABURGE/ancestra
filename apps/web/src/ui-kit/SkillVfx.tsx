@@ -1,8 +1,8 @@
 // Per-skill 60fps AAA battle animation engine (#565, #537, #207).
-// Renders lore-matched canvas VFX for all 120 common skills, 30 rare body-part slots (zero rare names/IDs
+// Renders lore-matched canvas VFX for all 72 common skills, 24 rare body-part slots (zero rare names/IDs
 // in browser code for Season 1 Seed safety), plain attack, and classless fallbacks via <BattleVfxCanvas />,
 // while preserving backward compatibility for existing SkillVfxProps and battle effect resolver helpers.
-import type { CreaturePartSlot, RootClassId } from "./creatureRegistry";
+import type { BodyPartSlot, RootClassId } from "./creatureRegistry";
 import { cx } from "./cx";
 import { PixelIcon } from "./PixelIcon";
 import { resolveAaaSkillVfx } from "./vfx/aaaVfxCatalog";
@@ -75,7 +75,7 @@ export interface SkillVfxProps {
   /** Optional permanent art key override (used in sealed Season 1 worlds). */
   artKey?: string | null;
   /** Body part slot (used for caster origin anchor and zero-leak rare body-part ultimates). */
-  partSlot?: CreaturePartSlot | null;
+  partSlot?: BodyPartSlot | null;
   /** Normalized 0..1 arena position of the casting creature. */
   origin?: VfxAnchorPoint | null;
   /** Normalized 0..1 arena positions of the struck or blessed target(s). */

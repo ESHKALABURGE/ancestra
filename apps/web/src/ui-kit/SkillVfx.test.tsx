@@ -220,18 +220,18 @@ describe("SkillVfx AAA canvas component (#565)", () => {
       <SkillVfx
         rootClassId="emberoth"
         active
-        skillId="flame-whip"
-        partSlot="arms"
+        skillId="ember-lash"
+        partSlot="tail"
         effectType="sweep"
-        skillName="Flame Whip"
+        skillName="Ember Lash"
       />,
     );
     expect(bespoke).toContain('<canvas class="anc-vfx-canvas"');
-    expect(bespoke).toContain('data-vfx-recipe="flame-whip"');
+    expect(bespoke).toContain('data-vfx-recipe="ember-lash"');
     expect(bespoke).toContain('data-vfx-archetype="whip-lash"');
     expect(bespoke).toContain('data-vfx-class="emberoth"');
     expect(bespoke).toContain('role="status"');
-    expect(bespoke).toContain("Flame Whip");
+    expect(bespoke).toContain("Ember Lash");
     expect(bespoke).not.toContain("\u2014");
 
     // Rare slot resolves strictly via rootClassId + partSlot + rare (zero rare skillId needed).
@@ -298,10 +298,10 @@ describe("SkillVfx AAA canvas component (#565)", () => {
   });
 
   test("hides canvas and skill banner when inactive", () => {
-    const out = html(<SkillVfx rootClassId="emberoth" active={false} skillId="flame-whip" skillName="Flame Whip" />);
+    const out = html(<SkillVfx rootClassId="emberoth" active={false} skillId="ember-lash" skillName="Ember Lash" />);
     expect(out).toContain('data-vfx-active="false"');
     expect(out).not.toContain("<canvas");
-    expect(out).not.toContain("Flame Whip");
+    expect(out).not.toContain("Ember Lash");
   });
 
   test("kitCss includes full-arena VFX overlay, the shaking stage, floating popups, and reduced-motion guards", () => {
@@ -332,16 +332,16 @@ describe("SkillVfx AAA canvas component (#565)", () => {
 
     try {
       setFakeWindow(false);
-      const recipe = resolveAaaSkillVfx({ skillId: "flame-whip" });
+      const recipe = resolveAaaSkillVfx({ skillId: "ember-lash" });
       const expectedMs = Math.round(recipe.durationMs * VFX_PLAYBACK_PACE);
 
       const onComplete = vi.fn();
       const mounted = mountSkillVfx({
         rootClassId: "emberoth",
         active: true,
-        skillId: "flame-whip",
+        skillId: "ember-lash",
         effectType: "sweep",
-        skillName: "Flame Whip",
+        skillName: "Ember Lash",
         onComplete,
       });
 

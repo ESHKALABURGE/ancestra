@@ -64,6 +64,9 @@ export const tasksScreenCss = `
   cursor: pointer;
 }
 .anc-tk-today .anc-orn + .anc-tk-day { background: none; }
+/* what is tapped through the day stands above the skills, as in the skill itself */
+.anc-tk-today > .anc-plate { flex: none; margin: 2px 0 10px; }
+.anc-tk-today > .anc-tk-logged { flex: none; margin: 5px 0 12px; }
 .anc-tk-day__name { min-width: 0; color: var(--anc-heading); font: 800 1.3rem/1.25 var(--anc-font-heading); }
 .anc-tk-day__name small { display: block; overflow: hidden; color: var(--anc-quiet); font: 600 1.06rem/1.3 var(--anc-font-body); text-overflow: ellipsis; white-space: nowrap; }
 .anc-tk-day__energy { display: grid; gap: 5px; font: 700 1.06rem/1.3 var(--anc-font-body); }
@@ -123,6 +126,33 @@ export const tasksScreenCss = `
 .anc-tk-branches button[data-mark]::after { content: ""; position: absolute; top: 4px; right: 6px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #FFF3C4, #E3A02C 45%, #7A4A10); box-shadow: 0 0 0 1.5px #2A180C, 0 1px 2px rgba(0, 0, 0, 0.5); }
 .anc-tk-branches button[data-mark="done"]::after { background: radial-gradient(circle at 35% 28%, #D9F2B8, #5BA83F 45%, #24501A); }
 .anc-tk-branches button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 2px; }
+
+/* a task that is counted through the day: a glass to tap for each, in the plate itself */
+.anc-plate.anc-plate--count { grid-template-columns: 32px minmax(0, 1fr) 272px 90px 62px; cursor: default; }
+.anc-plate--count .anc-plate__label small { display: block; margin: 0; }
+.anc-plate--count:active:not(.anc-plate--done):not(:disabled) { transform: none; box-shadow: var(--anc-plate-edge); }
+.anc-tk-paint { position: absolute; width: 0; height: 0; }
+.anc-tk-row { display: flex; height: 50px; }
+.anc-tk-row > span, .anc-tk-row > button { display: flex; flex: 1 1 0; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; }
+.anc-tk-row > button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.anc-tk-row > button:disabled { cursor: default; }
+.anc-tk-row > button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: -2px; }
+.anc-tk-one { display: grid; flex: 1 1 0; place-items: center; min-width: 0; }
+.anc-tk-one svg { width: 30px; height: 38px; overflow: visible; transition: transform 120ms var(--anc-soft-ease); }
+.anc-tk-row > button:active:not(:disabled) .anc-tk-one:first-child > * { transform: scale(0.88); }
+.anc-glass__body { fill: rgba(58, 32, 16, 0.3); }
+.anc-glass__rim { fill: rgba(42, 24, 12, 0.45); stroke: url(#anc-glass-gold); stroke-width: 1.8; }
+.anc-glass__line { fill: none; stroke: #2A180C; stroke-width: 1.3; stroke-linejoin: round; }
+/* whatever is no glass is a stud */
+.anc-tk-one i { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(#2A180C, #4A2E1A); box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.67), 0 0 0 2px var(--anc-rim-gold); }
+.anc-tk-one i[data-full] { background: radial-gradient(circle at 35% 28%, #FFF3C4, #E3A02C 45%, #7A4A10); }
+/* too little room for one line: the row goes below, as wide as the plate */
+@container anc-tk-pane (max-width: 739px) {
+  .anc-plate.anc-plate--count { grid-template-columns: 32px minmax(0, 1fr) auto auto; row-gap: 0; height: auto; padding-top: 7px; padding-bottom: 5px; }
+  .anc-plate--count .anc-tk-row { grid-row: 2; grid-column: 1 / -1; }
+}
+.anc-tk-sure { max-width: 520px; padding: 22px 26px 26px; }
+.anc-tk-sure h2 { margin-bottom: 14px; font-size: 1.4rem; }
 
 /* the one goal of the skill: gold letters on wood, a rim of metal */
 .anc-tk-aim {
@@ -200,10 +230,11 @@ export const tasksScreenCss = `
 .anc-road__next { display: none; }
 
 /* A window between a phone and a big screen leaves the open skill little room: then its words go first, and what stands
-   beside them gets smaller or goes below. It asks for the room of the skill itself, not of the window. */
-.anc-tk-skill { container: anc-tk-skill / inline-size; }
+   beside them gets smaller or goes below. It asks for the room of the skill itself, not of the window. The overview has
+   plates too, and asks the same. */
+.anc-tk-skill, .anc-tk-today { container: anc-tk-pane / inline-size; }
 @media (min-width: ${breakpoints.tablet}px) {
-  @container anc-tk-skill (max-width: 640px) {
+  @container anc-tk-pane (max-width: 640px) {
     .anc-tk-skill__head { grid-template-columns: 40px auto minmax(70px, 1fr) auto; gap: 12px; }
     .anc-tk-skill__head .anc-medal { display: none; }
     .anc-tk-skill__head h2 { font-size: 1.35rem; white-space: nowrap; }
@@ -248,6 +279,8 @@ export const tasksScreenCss = `
   .anc-tk-skill__list section { gap: 8px; }
   .anc-tk-skill__list .anc-orn { margin-top: 8px; font-size: 0.98rem; }
   .anc-plate { grid-template-columns: 27px minmax(0, 1fr) auto 46px; gap: 8px; height: auto; min-height: 46px; padding: 3px 12px 3px 10px; border-radius: 16px; font-size: 0.98rem; }
+  .anc-plate.anc-plate--count { grid-template-columns: 27px minmax(0, 1fr) auto 46px; }
+  .anc-plate--count .anc-tk-row { margin: 0 -6px; }
   /* a long text gets a second line, and one with a weekly count a third */
   .anc-plate .anc-plate__label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; }
   .anc-plate__tick { width: 26px; height: 26px; }
@@ -283,7 +316,7 @@ export const tasksScreenCss = `
   .anc-road__next { display: grid; grid-template-columns: minmax(20px, 1fr) auto auto; align-items: center; gap: 8px; font-size: 0.98rem; font-weight: 700; white-space: nowrap; }
   .anc-road__next b { color: var(--anc-heading); font: 800 1.25rem/1 var(--anc-font-heading); }
 }
-@media (prefers-reduced-motion: reduce) { .anc-tile, .anc-plate { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .anc-tile, .anc-plate, .anc-tk-one svg { transition: none; } }
 @media (max-width: 345px) {
   .anc-tile > span:not(.anc-skillpic) { left: 7px; font-size: 0.75rem; letter-spacing: -0.03em; }
   .anc-tk-skill__head { grid-template-columns: 36px minmax(0, 1fr) 76px 36px; }

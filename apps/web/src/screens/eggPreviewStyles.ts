@@ -12,6 +12,11 @@ export const eggPreviewCss = `
 .anc-egg-parts > li { display: grid; grid-template-columns: 70px minmax(0, 1fr); align-items: center; gap: 12px; }
 .anc-egg-parts h3 { margin: 0; color: var(--anc-heading); font: 800 1.06rem/1.2 var(--anc-font-heading); }
 .anc-egg-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 92px; align-items: center; min-height: 64px; padding: 8px 12px; border-radius: 16px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
+.anc-egg-row[data-gold] { box-shadow: inset 0 0 0 2.5px #F5C242, 0 0 14px rgba(255, 171, 46, 0.45); }
+.anc-egg-gold { display: grid; justify-items: center; gap: 8px; padding: 0 40px; text-align: center; }
+.anc-egg-gold h3, .anc-egg-gold p { margin: 0; }
+.anc-egg-gold h3 { color: var(--anc-heading); font: 800 1.12rem/1.2 var(--anc-font-heading); }
+.anc-egg-gold h3 b { margin-left: 6px; font-variant-numeric: tabular-nums; }
 .anc-egg-get { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 12px; }
 .anc-egg-get .anc-bead { grid-row: 1 / 3; }
 .anc-egg-get b { font: 800 1.25rem/1.1 var(--anc-font-body); font-variant-numeric: tabular-nums; }
@@ -25,6 +30,8 @@ export const eggPreviewCss = `
 .anc-egg-other { --anc-bead: 26; grid-column: 3; display: grid; justify-items: center; gap: 5px; }
 .anc-egg-other__pictures { position: relative; display: flex; }
 .anc-egg-other__pictures::after { content: ""; position: absolute; right: -9px; top: -10px; width: 18px; height: 18px; background: linear-gradient(#FFC23A, #E26A0C); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+/* What takes the place of a rare skill here is no mutation. */
+.anc-egg-row[data-plain] .anc-egg-other__pictures::after { content: none; }
 .anc-egg-other__pictures > * + * { margin-left: -8px; }
 .anc-egg-other b { font: 800 0.94rem/1 var(--anc-font-body); }
 .anc-egg-mutation { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 600; }
@@ -36,6 +43,8 @@ export const eggPreviewCss = `
 @media (max-width: ${PHONE_MAX_WIDTH}) {
   .anc-eggpreview { --anc-bead: 38; gap: 9px; padding: 14px 14px 16px; }
   .anc-egg-who { --anc-face: 36; padding: 0 62px 0 10px; font-size: 0.94rem; }
+  .anc-egg-gold { gap: 6px; padding: 0; }
+  .anc-egg-gold h3 { font-size: 1rem; }
   .anc-egg-parts { gap: 5px; }
   .anc-egg-parts > li { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .anc-egg-parts h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

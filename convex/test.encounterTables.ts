@@ -47,5 +47,5 @@ export const TEST_ENCOUNTER_TABLES: EncounterTable[] = [
     groupSizes: three,
     creatures: [{ classId: "placeholder-blue", style: "guardian", weight: 1 }],
   }),
-  table(TEST_TABLE_IDS.oneExHunter, { sharpness: 1, exGenes: 5, groupSizes: one, creatures: redHunter }),
+  table(TEST_TABLE_IDS.oneExHunter, { sharpness: 1, exGenes: 4, groupSizes: one, creatures: redHunter }),
 ];

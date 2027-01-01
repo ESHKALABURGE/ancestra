@@ -233,7 +233,7 @@ test("a whole fight, from the step that starts it to a win: the map is told once
         classId: "placeholder-red",
         className: "Placeholder Red",
         // A part whose skill the player knows, from a creature of their own, also says which picture it is.
-        parts: BODY_PARTS.map((part) => ({ part, classId: "placeholder-red", rare: false, ...(["crown", "tail"].includes(part) && { artAssetKey: `placeholder-red-${part}-1` }) })),
+        parts: BODY_PARTS.map((part) => ({ part, classId: "placeholder-red", rare: false, ...(["mantle", "tail"].includes(part) && { artAssetKey: `placeholder-red-${part}-1` }) })),
       },
     ],
   });
@@ -434,11 +434,11 @@ test("the wild creatures a player sees before the fight are the ones they fight,
 });
 
 test("reaching the level for rare creatures, or losing it, never changes the creatures that already stand there", async () => {
-  const RARE = "placeholder-blue-eyes-3";
+  const RARE = "placeholder-blue-mantle-5";
   const table = TEST_ENCOUNTER_TABLES.find((one) => one.id === TEST_TABLE_IDS.fromAStep)!;
   const { level } = UNLOCKS["rare-creatures"];
   let dice = 1;
-  while (!makeWildGroup(table, TEST_CLASSES, STARTING_WILD_GROUP_SETTINGS, seededRandom(dice)).some(({ genes }) => genes.eyes.skillId === RARE)) dice += 1;
+  while (!makeWildGroup(table, TEST_CLASSES, STARTING_WILD_GROUP_SETTINGS, seededRandom(dice)).some(({ genes }) => genes.mantle.skillId === RARE)) dice += 1;
   for (const [atFirst, later, rare] of [
     [level - 1, level, false],
     [level, level - 1, true],
@@ -462,7 +462,7 @@ test("reaching the level for rare creatures, or losing it, never changes the cre
     await fight.person.mutation(api.battles.start, {});
     const [{ wild }] = await fight.battles();
     expect(seen).toMatchObject({ wild: looksOf(wild) });
-    expect(wild.some(({ genes }) => genes.eyes.skillId === RARE)).toBe(rare);
+    expect(wild.some(({ genes }) => genes.mantle.skillId === RARE)).toBe(rare);
   }
 });
 
@@ -482,12 +482,12 @@ test("a step into a fight settles whether rare creatures were open to the player
 });
 
 test("a fight from before the seed said it reads the level when its battle starts, and never again", async () => {
-  const RARE = "placeholder-blue-eyes-3";
+  const RARE = "placeholder-blue-mantle-5";
   const table = TEST_ENCOUNTER_TABLES.find((one) => one.id === TEST_TABLE_IDS.fromAStep)!;
   const groupOf = (seed: number, rareSkillChance = STARTING_WILD_GROUP_SETTINGS.rareSkillChance) =>
     makeWildGroup(table, TEST_CLASSES, { ...STARTING_WILD_GROUP_SETTINGS, rareSkillChance }, seededRandom(seed));
   let seed = 1;
-  while (!groupOf(seed).some((creature) => creature.genes.eyes.skillId === RARE)) seed += 1;
+  while (!groupOf(seed).some((creature) => creature.genes.mantle.skillId === RARE)) seed += 1;
 
   const { level } = UNLOCKS["rare-creatures"];
   const wildOf = async (fight: Awaited<ReturnType<typeof inAFight>>) =>
@@ -794,7 +794,7 @@ test("the battle screen is told what a player may see: skills, EX versions, cost
   await fight.person.mutation(api.battles.start, {});
   const view = await fight.view();
 
-  // The player's own creatures: all five skills, the EX version where the gene is EX.
+  // The player's own creatures: all four skills, the EX version where the gene is EX.
   const [first, second] = view.creatures;
   const plainStrength = 25;
   expect(first.skills.map((skill) => skill.part)).toEqual([...BODY_PARTS]);
@@ -836,7 +836,7 @@ test("the battle screen is told what a player may see: skills, EX versions, cost
   for (const move of moves.slice(0, -1)) expect(move.description).toBe(`Made-up words of ${move.name}.`);
   const targetsOf = (part: string) => moves.find((move) => move.part === part)!.targets;
   expect(targetsOf("arms")).toEqual(["wild-1"]);
-  expect(targetsOf("eyes")).toEqual(fight.creatureIds);
+  expect(targetsOf("mantle")).toEqual(fight.creatureIds);
   // The made-up blue crown hits every enemy and the tail is used on itself: neither takes a chosen target.
   expect(targetsOf("crown")).toBeNull();
   expect(targetsOf("tail")).toBeNull();
@@ -850,7 +850,7 @@ test("the battle screen is told what a player may see: skills, EX versions, cost
     turnsLeft: expect.any(Number),
   });
 
-  // A wild creature lists its five parts. Its EX skill shows as EX once it has been seen used. Its mana is
+  // A wild creature lists its four parts. Its EX skill shows as EX once it has been seen used. Its mana is
   // there for everyone to see, and what a skill costs only once the skill can be read.
   await play(fight, attack, 4);
   const wild = (await fight.view()).creatures.find((creature) => creature.side === "wild")!;
@@ -875,7 +875,7 @@ test("nothing that would let a player predict the wild side is ever sent", async
     sent.push(answer, await fight.view());
     result = answer.result;
 
-    // After every move: a wild creature lists its five parts, shows only the skills that have been seen used
+    // After every move: a wild creature lists its four parts, shows only the skills that have been seen used
     // (battle.md 5.1; this player had discovered nothing before the fight), and none of its numbers.
     const now = await fight.view();
     const used = new Set(now.events.flatMap((event) => (event.type === "skillUsed" ? [event.skillId] : [])));

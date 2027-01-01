@@ -209,7 +209,7 @@ async function energyBook(t: Game) {
 const HELD = { energy: 30, earned: ONE_TASK, spent: 20 };
 const UNTOUCHED = { energy: 50, earned: ONE_TASK, spent: 0 };
 /** The winner of a match with 20 wagered: their own 20 back and the loser's 20, written down as earned. */
-const PAID = { energy: 70, earned: ONE_TASK + 40, spent: 20 };
+const PAID = { energy: 70, earned: ONE_TASK, spent: 20 };
 
 /** Creature ids are different in every game, so they are swapped for the creature's side and place in its team. */
 const byPlace = (fighterIds: string[], size: number, text: string) =>
@@ -374,7 +374,7 @@ test.each([
 
   // Both wagers go to the winner. With nothing wagered, no energy moves and nothing is written down.
   const book = await energyBook(t);
-  expect(book[winner]).toEqual({ energy: 50 + wager, earned: ONE_TASK + 2 * wager, spent: wager });
+  expect(book[winner]).toEqual({ energy: 50 + wager, earned: ONE_TASK, spent: wager });
   expect(book[loser]).toEqual({ energy: 50 - wager, earned: ONE_TASK, spent: wager });
   // The challenge is ended either way, so both can challenge again.
   expect(await allChallenges(t)).toEqual([]);
@@ -927,7 +927,7 @@ test("a drafted creature the game can no longer read forfeits the same way, and 
       ],
     },
   });
-  const back = { energy: 50, earned: ONE_TASK + 20, spent: 20 };
+  const back = { energy: 50, earned: ONE_TASK, spent: 20 };
   expect(await energyBook(w)).toEqual({ tala: back, luis: back, mira: UNTOUCHED });
   expect(await allChallenges(w)).toEqual([]);
   expect(await view(neither.luis.person)).toMatchObject({ status: "over", result: { winnerId: null, youWon: null } });
@@ -953,11 +953,11 @@ test("winnings from a match that ends after the winner's daily reset land in the
 
   const luisNow = (await players(t)).find((player) => player._id === game.luis.id)!;
   const days = await t.run((ctx) => ctx.db.query("playerDays").collect());
-  // Yesterday's energy is gone, as at any reset. The 40 is today's, written down as earned today.
-  expect(luisNow).toMatchObject({ energy: 40, day: "2026-12-28" });
+  // The 30 left over from yesterday and the 40 both end at the next reset.
+  expect(luisNow).toMatchObject({ energy: 70, energyEndsToday: 70, day: "2026-12-28" });
   expect(days.filter((day) => day.playerId === game.luis.id).map(({ day, energyEarned, energySpent }) => ({ day, energyEarned, energySpent }))).toEqual([
     { day: "2026-12-27", energyEarned: ONE_TASK, energySpent: 20 },
-    { day: "2026-12-28", energyEarned: 40, energySpent: 0 },
+    { day: "2026-12-28", energyEarned: 0, energySpent: 0 },
   ]);
 });
 

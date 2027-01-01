@@ -1,5 +1,6 @@
 // Plays what synth.ts makes, on the game's own bus: the sound button, the volume and the first touch count here too.
 import { ancestraAudio } from "./audioEngine";
+import { isPageHidden } from "./pageSight";
 import { SYNTH_RATE, type Clip } from "./synth";
 import type { AudioBus } from "./types";
 
@@ -67,7 +68,7 @@ function deskFor(ctx: BaseAudioContext, out: AudioNode): Desk {
 /** Plays one sound. `key` names it, so that it is made only once. Silent while muted, before the first touch, and in the background. */
 export function playSound(key: string, make: () => Clip, { at = 0, gain = 1, side = 0, pitch = 1 }: PlayAs = {}, bus: AudioBus = ancestraAudio): StopSound {
   try {
-    if (!bus.canPlaySfx() || (typeof document !== "undefined" && document.hidden)) return nothing;
+    if (!bus.canPlaySfx() || isPageHidden()) return nothing;
     const ctx = bus.ensureContext();
     const out = bus.getMasterNode();
     // Asked for before the first touch, it must not wait and be heard with that touch.

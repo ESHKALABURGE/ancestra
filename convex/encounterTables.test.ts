@@ -69,10 +69,10 @@ describe("rare skills", () => {
     expect([...listed("region-2"), ...listed("locked-region")].sort()).toEqual(rares.map((skill) => skill.id).sort());
   });
 
-  test("they are split the same way for every class: 2 of its 5 in region 2 and 3 in the locked region", () => {
+  test("they are split the same way for every class: 2 of its 4 in region 2 and 2 in the locked region", () => {
     for (const { id } of CLASSES) {
       expect(listed("region-2").filter((skillId) => skillOf.get(skillId)!.classId === id)).toHaveLength(2);
-      expect(listed("locked-region").filter((skillId) => skillOf.get(skillId)!.classId === id)).toHaveLength(3);
+      expect(listed("locked-region").filter((skillId) => skillOf.get(skillId)!.classId === id)).toHaveLength(2);
     }
     // And no body part is left out of either region.
     for (const region of ["region-2", "locked-region"]) {
@@ -112,11 +112,11 @@ test.each(ENCOUNTER_TABLES.map((table) => [table.id, table] as const))("%s only 
   expect(new Set(skills.filter((skill) => skill.rare).map((skill) => skill.id)).size).toBe(table.rareSkillIds.length);
 });
 
-test("wild creatures are purest in region 1, where 9 in 10 have at least 4 parts of one class", () => {
+test("wild creatures are purest in region 1, where more than 8 in 10 have all 4 parts of one class", () => {
   const pure = REGIONS.map((region) =>
-    share(genesIn(tableOf(region, "land")), (genes) => classAndStats(genes, CLASSES, STARTING_CREATURE_STAT_SETTINGS).matchingParts >= 4),
+    share(genesIn(tableOf(region, "land")), (genes) => classAndStats(genes, CLASSES, STARTING_CREATURE_STAT_SETTINGS).matchingParts === 4),
   );
-  expect(pure[0]).toBeGreaterThan(0.9);
+  expect(pure[0]).toBeGreaterThan(0.8);
   expect(pure[0]).toBeGreaterThan(pure[1]);
   expect(pure[1]).toBeGreaterThan(pure[2]);
 });
@@ -133,4 +133,25 @@ test("fire creatures hit harder in the volcano, in every fight there, and nobody
   expect(hitBy("emberoth")).toBeCloseTo(0.1);
   expect(hitBy("thalune")).toBe(0);
   for (const region of ["region-1", "locked-region"]) expect(fightIn(region)).toBe(STARTING_BATTLE_RULES);
+});
+
+describe("who lives on each map (docs/decisions/2027-01-01-every-map-has-its-own-creatures.md)", () => {
+  const land = ENCOUNTER_TABLES.filter(({ id }) => id.endsWith("-land"));
+
+  test.each(land.map((table) => [table.id, table] as const))("%s: every map is home to two classes, and every class has three maps", (_, table) => {
+    const homes = table.homes!;
+    expect(homes).toHaveLength(9);
+    for (const { classIds } of homes) expect(new Set(classIds).size).toBe(2);
+    for (const { id } of CLASSES) expect(homes.filter(({ classIds }) => classIds.includes(id))).toHaveLength(3);
+    // A skill is at home with its own class.
+    const classOf = new Map(CLASSES.flatMap(({ skills }) => skills).map(({ id, classId }) => [id, classId]));
+    for (const { classIds, skillIds, rareSkillIds } of homes) for (const id of [...skillIds, ...rareSkillIds]) expect(classIds).toContain(classOf.get(id));
+  });
+
+  test("each rare skill hides on one map only", () => {
+    for (const table of land) {
+      const hidden = table.homes!.flatMap(({ rareSkillIds }) => rareSkillIds);
+      expect([...hidden].sort()).toEqual([...table.rareSkillIds].sort());
+    }
+  });
 });

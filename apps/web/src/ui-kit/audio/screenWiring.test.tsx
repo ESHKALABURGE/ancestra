@@ -502,6 +502,7 @@ const SAMPLE_ME: NonNullable<FunctionReturnType<typeof api.players.me>> = {
   displayName: "Jasper",
   day: "2026-12-28",
   energy: 120,
+  energyEndsToday: 0,
   resetsAt: Date.parse("2026-12-28T19:00:00Z"),
   totalLevel: 14,
 };
@@ -586,6 +587,9 @@ function makeBattleGoing(overrides: Partial<Battle> = {}): Battle {
       ],
     },
     upcomingTurns: ["p1", "w1"],
+    upcomingRounds: [1, 1],
+    round: 1,
+    suddenDeath: { startsAfterRound: 10, share: 0 },
     tieBreakOrder: ["p1", "w1"],
     eventsFrom: 0,
     events: [],

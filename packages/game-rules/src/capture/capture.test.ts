@@ -18,7 +18,6 @@ describe("from difficulty to a chance (capture.md 2)", () => {
     expect(captureChance(attempt("easy"), settings)).toBe(0.35);
     expect(captureChance(attempt("normal"), settings)).toBe(0.25);
     expect(captureChance(attempt("hard"), settings)).toBe(0.17);
-    expect(captureChance(attempt("veryHard"), settings)).toBe(0.1);
   });
 
   test("the base chances are settings", () => {
@@ -34,7 +33,7 @@ describe("from difficulty to a chance (capture.md 2)", () => {
 
   test("the modifier cannot lift a chance above the ceiling, or push it below zero", () => {
     expect(captureChance(attempt("easy", 0, 0.8), settings)).toBe(settings.ceiling);
-    expect(captureChance(attempt("veryHard", 0, -0.8), settings)).toBe(0);
+    expect(captureChance(attempt("hard", 0, -0.8), settings)).toBe(0);
   });
 });
 
@@ -95,7 +94,7 @@ describe("the roll (capture.md 1, 2 and 5)", () => {
   });
 
   test("a chance of zero never succeeds", () => {
-    expect(rollCapture(attempt("veryHard", 0, -1), settings, () => 0)).toBe(false);
+    expect(rollCapture(attempt("hard", 0, -1), settings, () => 0)).toBe(false);
   });
 
   test("over many rolls a capture succeeds about as often as its chance", () => {
@@ -140,7 +139,7 @@ describe("what the player is shown (capture.md 4)", () => {
   });
 
   test("the word updates as boosts are added", () => {
-    expect([0, 1, 2, 3].map((boosts) => hintFor(attempt("veryHard", boosts), settings))).toEqual([
+    expect([0, 1, 2, 3].map((boosts) => hintFor(attempt("hard", boosts, -0.07), settings))).toEqual([
       "Slim",
       "Fair",
       "Good",

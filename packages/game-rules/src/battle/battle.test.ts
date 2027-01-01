@@ -20,7 +20,7 @@ import type { Stats } from "./damage";
 // A hit moves up or down a little at random (damage.test.ts). Here it does not, so a test can say exactly what it does.
 const rules: BattleRules = { ...STARTING_BATTLE_RULES, settings: { ...STARTING_BATTLE_RULES.settings, damageSpread: 0 } };
 const STRIKE = "placeholder-red-arms-1"; // Strike, strength 30, one enemy. It costs 2 mana.
-const HEAL = "placeholder-red-eyes-1"; // Heal, one ally
+const HEAL = "placeholder-red-crown-3"; // Heal, one ally
 const SHIELD = "placeholder-red-mantle-1"; // Shield, itself
 const SWEEP = "placeholder-blue-arms-2"; // Sweep, strength 15, all enemies
 const FLURRY = "placeholder-red-arms-4"; // Flurry, 3 hits of strength 18, one enemy
@@ -191,7 +191,7 @@ describe("it uses the turn order", () => {
 describe("a chosen move and target", () => {
   const threeVsTwo = () =>
     start(
-      red("me", "left", { speed: 60 }),
+      redWith("me", "left", [HEAL], { speed: 60 }),
       red("friend", "left", { speed: 12 }),
       red("foe1", "right", { speed: 11 }),
       red("foe2", "right", { speed: 10 }),
@@ -341,7 +341,7 @@ describe("damage", () => {
   });
 
   test("an effect that does nothing says so and why, and the turn still passes", () => {
-    const battle = duel();
+    const battle = duel({}, {}, [HEAL]);
     const { battle: after, events } = play(battle, { skillId: HEAL, targetId: "me" });
     expect(events).toEqual([
       { type: "skillUsed", byId: "me", skillId: HEAL, ex: false, targetId: "me" },

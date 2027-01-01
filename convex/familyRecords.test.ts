@@ -83,7 +83,7 @@ test("levels, maps and quests: nobody holds what everybody starts with, and a ti
 
 test("creatures caught and hatched count also after they were released, and a starter never does", async () => {
   const { t, ids, says } = await family();
-  const genes = Object.fromEntries(["crown", "eyes", "arms", "mantle", "tail"].map((part) => [part, { skillId: "x", ex: false, exPoints: 0 }])) as never;
+  const genes = Object.fromEntries(["crown", "arms", "mantle", "tail"].map((part) => [part, { skillId: "x", ex: false, exPoints: 0 }])) as never;
   const make = (who: number, origin: "starter" | "captured" | "bred", releasedAt?: number) =>
     t.run((ctx) => ctx.db.insert("creatures", { ownerId: ids[who], genes, origin, parentIds: [], breedCount: 0, createdAt: 1, releasedAt }));
   await make(0, "starter");

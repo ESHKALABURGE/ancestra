@@ -1,5 +1,5 @@
 // @vitest-environment edge-runtime
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -125,4 +125,46 @@ test("the last creature that can never lock cannot be fed", async () => {
   expect((await row(food[0]!)).releasedAt).toBeUndefined();
   await person.mutation(api.breeding.start, { ...pair, fed: [{ id: food[1]!, part: "crown" }] });
   expect(await eggs()).toHaveLength(1);
+});
+
+describe("gold parts (breeding-ex.md 1.7)", () => {
+  /** Two parents that together have a rare skill on three parts: the most a pair of two-rare creatures leaves to choose from, and one more. */
+  async function rich() {
+    const k = await kitchen();
+    const gene = (skillId: string) => ({ skillId, ex: false, exPoints: 0 });
+    await k.t.run(async (ctx) => {
+      await ctx.db.patch(k.pair.firstId, { genes: { ...all("red"), arms: gene("placeholder-red-arms-4") } });
+      await ctx.db.patch(k.pair.secondId, { genes: { ...all("blue"), mantle: gene("placeholder-blue-mantle-5"), tail: gene("placeholder-green-tail-3") } });
+    });
+    return k;
+  }
+
+  test("with rare skills on three parts the player has to choose two, and the third cannot hatch rare", async () => {
+    const { person, pair, eggs } = await rich();
+    const before = (await person.query(api.breeding.preview, pair))!;
+    expect(before.gold).toEqual({ parts: [], choices: ["arms", "mantle", "tail"], most: 2, ultras: [] });
+    await expect(person.mutation(api.breeding.start, pair)).rejects.toThrow("Choose the gold parts");
+    await expect(person.mutation(api.breeding.start, { ...pair, gold: ["arms"] })).rejects.toThrow("Choose the gold parts");
+    await expect(person.mutation(api.breeding.start, { ...pair, gold: ["arms", "crown"] })).rejects.toThrow("Choose the gold parts");
+    expect(await eggs()).toEqual([]);
+
+    const gold = ["arms", "tail"] as const;
+    const preview = (await person.query(api.breeding.preview, { ...pair, gold: [...gold] }))!;
+    expect(preview.gold.parts).toEqual(gold);
+    const percentOf = (skillId: string) => preview.parts.flatMap(({ parents }) => parents).find((one) => one.skillId === skillId)!.percent;
+    expect(percentOf("placeholder-red-arms-4")).toBeGreaterThan(40);
+    expect(percentOf("placeholder-blue-mantle-5")).toBe(0);
+    for (const { parents, other } of preview.parts) expect(parents.reduce((sum, { percent }) => sum + percent, other?.percent ?? 0)).toBe(100);
+
+    await person.mutation(api.breeding.start, { ...pair, gold: [...gold] });
+    expect((await eggs())[0]!.genes.mantle).not.toBe("placeholder-blue-mantle-5");
+  });
+
+  test("with two or fewer there is nothing to choose, and they are gold by themselves", async () => {
+    const { t, person, pair, eggs } = await rich();
+    await t.run((ctx) => ctx.db.patch(pair.firstId, { genes: all("red") }));
+    expect((await person.query(api.breeding.preview, pair))!.gold).toEqual({ parts: ["mantle", "tail"], choices: [], most: 2, ultras: [] });
+    await person.mutation(api.breeding.start, pair);
+    expect(await eggs()).toHaveLength(1);
+  });
 });

@@ -88,7 +88,7 @@ export type SkillsOn = Readonly<Record<BodyPart, string>>;
  * Where a part is from, as far as the genes tell:
  * - "first" or "second": only that parent has this skill,
  * - "both": both have it, so nobody can tell,
- * - "new": neither has it, so a mutation brought it,
+ * - "new": neither has it, so a mutation or what was fed brought it, or it took the place of a rare skill (breeding-ex.md 1.7),
  * - "unknown": a parent cannot be read.
  *
  * It says who has the same skill, and that is always true. In rare cases a mutation of the other parent's gene gives

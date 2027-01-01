@@ -57,6 +57,8 @@ export interface TurnOrder {
   combatants: readonly Combatant[];
   /** Drawn once at the start, fixed for the whole battle, and shown to both sides (1.3, step 3). */
   tieBreakOrder: readonly string[];
+  /** How many cycles are over. The battle calls a cycle a round, and ends it after the turn that closed it (1.2). */
+  cyclesFinished: number;
 }
 
 export interface TurnTaken {
@@ -91,6 +93,7 @@ export function startTurnOrder(entrants: readonly BattleEntrant[], random: Rando
       entrants.map((entrant) => entrant.id),
       random,
     ),
+    cyclesFinished: 0,
   };
 }
 
@@ -106,7 +109,8 @@ export function takeNextTurn(order: TurnOrder, settings: TurnOrderSettings): Tur
   }
   // A finished cycle is always closed already by the last turn or defeat. Closing it again here
   // only matters for a battle put together by hand, where every creature could otherwise be held.
-  const combatants = withFinishedCycleClosed(order.combatants);
+  const closed = withFinishedCycleClosed(order);
+  const combatants = closed.combatants.map((combatant) => ({ ...combatant }));
   // Without this check a creature at Speed zero could never fill its bar, and the guardrail
   // would then hold every other creature for good (1.4).
   for (const combatant of combatants) {
@@ -133,7 +137,7 @@ export function takeNextTurn(order: TurnOrder, settings: TurnOrderSettings): Tur
           : combatant,
       );
       // If that was the last living creature still to act, the cycle ends here and a new one starts.
-      return { order: { ...order, combatants: withFinishedCycleClosed(afterTurn) }, actorId: actor.id, ticks };
+      return { order: withFinishedCycleClosed({ ...closed, combatants: afterTurn }), actorId: actor.id, ticks };
     }
     // One tick: every living creature's bar goes up by its current Speed (1.1, step 2).
     for (const combatant of combatants) {
@@ -144,13 +148,24 @@ export function takeNextTurn(order: TurnOrder, settings: TurnOrderSettings): Tur
   }
 }
 
+/** A turn still to come: whose it is, and the round it is in. The first round is 1. */
+export interface UpcomingTurn {
+  id: string;
+  round: number;
+}
+
 /** The next `count` turns if nothing else changes, for the turn-order display (1.5). */
 export function upcomingTurns(order: TurnOrder, settings: TurnOrderSettings, count: number): string[] {
-  const upcoming: string[] = [];
+  return upcomingTurnsInRounds(order, settings, count).map((turn) => turn.id);
+}
+
+/** The same turns, each with the round it is in, so a screen can show where the next round starts. */
+export function upcomingTurnsInRounds(order: TurnOrder, settings: TurnOrderSettings, count: number): UpcomingTurn[] {
+  const upcoming: UpcomingTurn[] = [];
   let current = order;
   while (upcoming.length < count && current.combatants.some((combatant) => !combatant.defeated)) {
     const turn = takeNextTurn(current, settings);
-    upcoming.push(turn.actorId);
+    upcoming.push({ id: turn.actorId, round: withFinishedCycleClosed(current).cyclesFinished + 1 });
     current = turn.order;
   }
   return upcoming;
@@ -163,12 +178,10 @@ export function upcomingTurns(order: TurnOrder, settings: TurnOrderSettings, cou
  */
 export function defeat(order: TurnOrder, id: string): TurnOrder {
   find(order, id);
-  return {
+  return withFinishedCycleClosed({
     ...order,
-    combatants: withFinishedCycleClosed(
-      order.combatants.map((combatant) => (combatant.id === id ? { ...combatant, defeated: true } : combatant)),
-    ),
-  };
+    combatants: order.combatants.map((combatant) => (combatant.id === id ? { ...combatant, defeated: true } : combatant)),
+  });
 }
 
 /**
@@ -198,12 +211,17 @@ function turnAllowed(combatant: Combatant): boolean {
 
 /**
  * Ends the cycle if every living creature has had a turn in it, by setting every count for
- * the cycle back to zero (1.2). Otherwise nothing changes. Always returns fresh copies.
+ * the cycle back to zero and counting one more finished cycle (1.2). Otherwise nothing changes.
  */
-function withFinishedCycleClosed(combatants: readonly Combatant[]): Combatant[] {
-  const living = combatants.filter((combatant) => !combatant.defeated);
+function withFinishedCycleClosed(order: TurnOrder): TurnOrder {
+  const living = order.combatants.filter((combatant) => !combatant.defeated);
   const finished = living.length > 0 && living.every((combatant) => combatant.turnsThisCycle >= 1);
-  return combatants.map((combatant) => (finished ? { ...combatant, turnsThisCycle: 0 } : { ...combatant }));
+  if (!finished) return order;
+  return {
+    ...order,
+    combatants: order.combatants.map((combatant) => ({ ...combatant, turnsThisCycle: 0 })),
+    cyclesFinished: order.cyclesFinished + 1,
+  };
 }
 
 /** Who goes first when several bars are full at once (1.3). A bar held at full has no lead. */

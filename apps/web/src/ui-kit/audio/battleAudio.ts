@@ -5,6 +5,7 @@
 
 import { useEffect } from "react";
 import { ancestraAudio, setActiveScene } from "./audioEngine";
+import { isPageHidden } from "./pageSight";
 import type { AmbientSceneId, AudioStateSnapshot } from "./types";
 
 export type BattleOutcomeResult = "victory" | "defeat" | "escaped";
@@ -282,7 +283,8 @@ function createAmbientBedHandle(
 }
 
 function isContextInactive(ctx: AudioContext): boolean {
-  return ctx.state === "suspended" || ctx.state === "closed";
+  // An iPhone also has "interrupted".
+  return ctx.state !== "running";
 }
 
 function scheduleBedTimeout(bed: AmbientBedHandle, delayMs: number, callback: () => void): void {
@@ -926,6 +928,11 @@ function startBedForScene(scene: PlayableAmbientSceneId): void {
 function handleAudioStateChange(state: AudioStateSnapshot): void {
   if (syncingSceneSnapshot) return;
 
+  // In the background nothing fades, for the clock of the sound stands still. It starts anew when the page is back.
+  if (isPageHidden()) {
+    stopAllBeds(0);
+    return;
+  }
   if (state.muted || !state.ambientEnabled) {
     stopAllBeds(MUTE_FADE_SECONDS);
     return;

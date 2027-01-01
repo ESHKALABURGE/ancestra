@@ -11,7 +11,7 @@ import { PLACEHOLDER_SKILLS } from "./placeholder-classes";
 export const PLACEHOLDER_STATS: Stats = { health: 100, attack: 10, defense: 10, speed: 20, luck: 0 };
 
 /**
- * A creature whose five skills are skill number 1 on each body part of one placeholder class.
+ * A creature whose four skills are skill number 1 on each body part of one placeholder class.
  * Pass `stats` to change any of the made-up stats.
  */
 export function placeholderCreature(

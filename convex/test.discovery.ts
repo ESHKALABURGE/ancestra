@@ -46,12 +46,12 @@ const VEIL_SKILLS: CreatureSkill[] = [
     effects: [{ effect: "shield", strength: 13.25, turns: 2 }],
     exEffects: [{ effect: "shield", strength: 14.75, turns: 2 }],
   }),
-  veilSkill("eyes", "wisp-gaze", "Wisp Gaze", {
+  veilSkill("crown", "wisp-gaze", "Wisp Gaze", {
     target: "oneAlly",
     effects: [{ effect: "heal", strength: 21.25 }],
     exEffects: [{ effect: "heal", strength: 22.75 }],
   }),
-  veilSkill("eyes", "murk-stare", "Murk Stare", {
+  veilSkill("crown", "murk-stare", "Murk Stare", {
     target: "oneEnemy",
     effects: [{ effect: "empowerExpose", kind: "expose", strength: 23.25, turns: 2 }],
     exEffects: [{ effect: "empowerExpose", kind: "expose", strength: 24.75, turns: 2 }],
@@ -127,7 +127,7 @@ const table = (id: string, change: Partial<EncounterTable>): EncounterTable => (
 
 export const DISCOVERY_TEST_TABLES: EncounterTable[] = [
   table(DISCOVERY_TABLE_IDS.plain, {}),
-  table(DISCOVERY_TABLE_IDS.allEx, { exGenes: 5 }),
+  table(DISCOVERY_TABLE_IDS.allEx, { exGenes: 4 }),
   table(DISCOVERY_TABLE_IDS.someEx, { exGenes: 2 }),
   table(DISCOVERY_TABLE_IDS.one, { groupSizes: [{ size: 1, weight: 1 }] }),
 ];

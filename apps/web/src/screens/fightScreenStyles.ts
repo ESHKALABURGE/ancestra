@@ -10,6 +10,8 @@ export const fightScreenCss = `
 .anc-frame:has(.anc-b-shell) { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 .anc-frame .anc-frame__main:has(> .anc-b-shell) { display: grid; min-height: 0; max-width: none; padding: 0; overflow: hidden; }
 .anc-b-shell { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; min-height: 0; overflow: hidden; background: var(--anc-stars) center top / 100% 30% no-repeat, var(--anc-sky), var(--anc-b-painting) center bottom / cover; }
+/* In a fight the painting comes closer, so that everybody stands on its ground. */
+@media (min-width: ${breakpoints.tablet}px) { .anc-b-shell--going { background-size: 100% 30%, auto, max(125%, 215vh) auto; } }
 .anc-b-shell::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(13, 8, 6, 0.35), transparent 22%, transparent 58%, rgba(13, 8, 6, 0.75)); pointer-events: none; }
 .anc-b-shell > p[role="status"] { position: absolute; z-index: 40; left: 50%; top: 84px; width: fit-content; max-width: calc(100% - 32px); margin: 0; padding: 10px 24px; transform: translateX(-50%); border-radius: 18px; background: var(--anc-grain), var(--anc-paper); box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 0 0 5px var(--anc-rim), 0 10px 20px rgba(0, 0, 0, 0.5); font-weight: 700; }
 .anc-b-shell > p[role="status"]:empty { display: none; }
@@ -31,11 +33,31 @@ export const fightScreenCss = `
 /* ---------- who comes next ---------- */
 .anc-b-order { --anc-face: 52; position: absolute; z-index: 24; left: 50%; top: 14px; transform: translateX(-50%); }
 .anc-b-order ol { display: flex; gap: 12px; margin: 0; padding: 4px; list-style: none; }
+.anc-b-order { display: flex; align-items: center; gap: 8px; }
+.anc-b-order__round { flex: none; display: grid; place-items: center; grid-auto-flow: column; gap: 5px; height: 44px; padding: 0 16px; border-radius: 99px; color: #2B1706; background: linear-gradient(#FFDC7A, #E59A25); box-shadow: 0 0 0 2px var(--anc-rim-dark), 0 4px 6px rgba(0, 0, 0, 0.5); font: 800 1.1rem/1 var(--anc-font-heading); white-space: nowrap; }
+.anc-b-order__round span { white-space: pre; }
+[data-sudden] .anc-b-order__round { color: #FFF3E4; background: linear-gradient(#FF7A5C, #B3241A); }
+/* where the next round starts: a line with its number, in front of its first turn */
+.anc-b-order li[data-round] { position: relative; margin-left: 34px; }
+.anc-b-order li[data-round]::before { content: attr(data-round); position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); display: grid; place-items: center; min-width: 26px; height: 36px; border: solid var(--anc-color-gold-bright); border-width: 0 2px; color: #FFE9B0; font: 800 0.95rem/1 var(--anc-font-heading); text-shadow: 0 1px 3px #000, 0 0 4px #000; }
+.anc-b-sudden { position: absolute; z-index: 23; left: 50%; top: 78px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; margin: 0; padding: 2px 15px; border-radius: 99px; color: #F6E7C1; background: rgba(27, 16, 11, 0.86); box-shadow: 0 0 0 2px #7A4F24; font: 700 0.95rem/1.4 var(--anc-font-body); white-space: nowrap; pointer-events: none; }
+.anc-b-sudden > span { display: flex; gap: 4px; }
+/* while a move of the other side is announced, its sign has this place */
+.anc-b-shell:has(.anc-b-call) .anc-b-sudden { visibility: hidden; }
+.anc-b-sudden i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #B98B4B; }
+.anc-b-sudden i[data-on] { background: #FF8A4C; box-shadow: none; }
+.anc-b-sudden[data-now] { color: #FFF3E4; background: #8D1A10; box-shadow: 0 0 0 2px #FFB09A; }
+.anc-b-arena::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.6s; background: radial-gradient(75% 80%, transparent, rgba(161, 15, 6, 0.6)); }
+[data-sudden] .anc-b-arena::after { opacity: 1; }
+.anc-b-roundsign { position: absolute; z-index: 40; left: 0; right: 0; top: 30%; margin: 0; text-align: center; color: var(--anc-color-gold-bright); font: 800 3.4rem/1.1 var(--anc-font-heading); text-shadow: 0 3px 0 #4A2205, 0 0 24px #000, 0 0 8px #000; pointer-events: none; animation: anc-b-roundsign 1.25s ease-out forwards; }
+@keyframes anc-b-roundsign { 0% { opacity: 0; transform: scale(0.88); } 16%, 68% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .anc-b-roundsign { animation-name: anc-b-roundsign-still; } .anc-b-arena::after { transition: none; } }
+@keyframes anc-b-roundsign-still { 0%, 100% { opacity: 0; } 20%, 75% { opacity: 1; } }
 .anc-b-order .anc-face { box-shadow: inset 0 0 0 2px #5E3F22, 0 0 0 2px #4F8F45, 0 0 0 4px var(--anc-rim-dark), 0 4px 6px rgba(0, 0, 0, 0.5); }
 .anc-b-order li[data-side="wild"] .anc-face { box-shadow: inset 0 0 0 2px #5E3F22, 0 0 0 2px #C2452F, 0 0 0 4px var(--anc-rim-dark), 0 4px 6px rgba(0, 0, 0, 0.5); }
 .anc-b-order li[data-now] .anc-face { box-shadow: inset 0 0 0 2px #5E3F22, 0 0 0 4px var(--anc-color-gold-bright), 0 0 16px 4px #FFAB2E; }
 /* The next few are enough to plan with. */
-.anc-b-order li:nth-child(n + 9) { display: none; }
+.anc-b-order li:nth-child(n + 8) { display: none; }
 .anc-b-modifier { position: absolute; z-index: 23; left: 20px; top: 16px; max-width: 300px; }
 .anc-b-shell--met .anc-b-modifier { left: 50%; transform: translateX(-50%); }
 
@@ -43,36 +65,36 @@ export const fightScreenCss = `
 .anc-b-arena { position: relative; min-height: 0; container-type: size; }
 /* What a move paints may go past the stage: down behind the cards, and to the sides while the stage shakes. */
 .anc-b-arena__vfx { --anc-paint-side: 24px; --anc-paint-below: 36vh; }
-.anc-b-figure { --fighter: min(16.5cqw, 46cqh, 280px); --scale: calc(var(--anc-class-scale, 1) * var(--anc-boss-scale, 1)); position: absolute; z-index: 2; bottom: min(var(--up), var(--most)); width: var(--fighter); height: var(--fighter); }
-/* As high as a creature may stand, so that its bars stay under the turn order. --over is the room for both; in the middle its effects need some too. */
-.anc-b-figure { --over: 118px; --most: max(2px, calc(100cqh - var(--over) - var(--fighter) * var(--scale) * max(0.95, var(--anc-reach, 0)) - 4px)); }
-.anc-b-figure[data-slot="0"] { --over: 162px; }
+/* Each side stands on one clean diagonal: the first in front, nearest the middle, and each next one a step back and a step out. Both sides mirror each other, and so do their bars.
+   --k counts the steps, --rise is how high one is, --mid how far the first stands from the middle. All are as large as the stage allows, with the bars under the turn order; one with a tall crown (--anc-reach) is a little smaller, so that the crown stays under its bars. */
+.anc-b-arena { --rise: clamp(0px, (100cqh - 330px) * 0.25, 7.5cqh); --floor: calc(2cqh + max(0px, (100cqh - 540px) * 0.35)); --tall: 0.97; }
+.anc-b-team { --mid: 10.5cqw; --step: 13.6cqw; --reach: 2; }
+.anc-b-team[data-team-size="2"] { --mid: 13cqw; --step: 16cqw; --reach: 1; }
+.anc-b-team[data-team-size="1"] { --mid: 17cqw; --reach: 0; }
+.anc-b-figure { --k: 0; --scale: calc(min(var(--anc-class-scale, 1), 1 / max(0.5, var(--anc-reach, 1))) * var(--anc-boss-scale, 1)); --up: calc(var(--floor) + var(--k) * var(--rise)); --fighter: min(19cqw, 320px, (100cqh - var(--floor) - 180px) / var(--tall), (100cqh - var(--floor) - var(--reach) * var(--rise) - 162px) / var(--tall)); position: absolute; z-index: calc(4 - var(--k)); bottom: var(--up); width: var(--fighter); height: var(--fighter); }
+.anc-b-team > [data-slot="1"] { --k: 1; }
+.anc-b-team > [data-slot="2"] { --k: 2; }
+.anc-b-figure { --in: calc(50cqw - var(--mid) - var(--k) * var(--step) - var(--fighter) / 2); }
 .anc-b-figure--player { left: var(--in); }
 .anc-b-figure--wild { right: var(--in); }
-.anc-b-team > .anc-b-figure { --in: 23cqw; --up: 9cqh; }
-.anc-b-team > [data-slot="1"] { --in: 8cqw; --up: 17cqh; z-index: 1; }
-.anc-b-team > [data-slot="0"]:not(:last-child) { --in: 27cqw; }
-.anc-b-team[data-team-size="3"] > [data-slot="0"] { --in: 31cqw; }
-.anc-b-team[data-team-size="3"] > [data-slot="1"] { --in: 16.5cqw; }
-.anc-b-team[data-team-size="3"] > [data-slot="2"] { --in: 1.5cqw; }
-/* how big each class is next to the others, from its story */
-.anc-b-figure--gravorn { --anc-class-scale: 1.24; }
-.anc-b-figure--briaroth { --anc-class-scale: 1.18; }
-.anc-b-figure--emberoth { --anc-class-scale: 1.15; }
-.anc-b-figure--noctharn { --anc-class-scale: 0.98; }
-.anc-b-figure--thalune { --anc-class-scale: 0.92; }
-.anc-b-figure--zephyrn { --anc-class-scale: 0.85; }
-.anc-b-figure--wanderyn { --anc-class-scale: 0.82; }
+/* how big each class is next to the others, from its story, and by how tall its body is painted: nobody is tiny */
+.anc-b-figure--gravorn { --anc-class-scale: 1.04; }
+.anc-b-figure--briaroth { --anc-class-scale: 1.15; }
+.anc-b-figure--emberoth { --anc-class-scale: 1.08; }
+.anc-b-figure--noctharn { --anc-class-scale: 1.05; }
+.anc-b-figure--thalune { --anc-class-scale: 1.08; }
+.anc-b-figure--zephyrn { --anc-class-scale: 1.2; }
+/* Its painting floats high over its own ground. A little lower it still floats, but over its ring. */
+.anc-b-figure--zephyrn .anc-b-figure__sprite-wrap { bottom: calc(var(--fighter) * -0.09); }
+.anc-b-figure--wanderyn { --anc-class-scale: 1.2; }
 /* The boss is the biggest one there, in front of its helpers, and its name is over its bars. */
-.anc-b-figure--boss { --anc-class-scale: 1; --anc-boss-scale: 1.35; z-index: 3; }
-/* On a low screen it is a little smaller, so that its name stays under the turn order. */
-.anc-b-figure--boss[data-slot="0"] { --over: 186px; --fighter: min(16.5cqw, 46cqh, 280px, calc((100cqh - var(--over) - var(--up) - 8px) / 1.35)); }
-.anc-b-team[data-team-size="3"] > .anc-b-figure--boss ~ [data-slot="1"] { --in: 14cqw; }
+.anc-b-figure--boss { --anc-class-scale: 1; --anc-boss-scale: 1.25; --fighter: min(19cqw, 320px, (100cqh - var(--floor) - 200px) / var(--tall) / 1.25); }
+.anc-b-team:has(.anc-b-figure--boss) { --mid: 11.5cqw; --step: 13.8cqw; --plate: min(11.8cqw, 176px); }
 .anc-b-figure__hit { position: absolute; inset: 0; display: grid; justify-items: center; align-items: end; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 .anc-b-figure__hit:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 2px; border-radius: 28px; }
 .anc-b-figure__sprite-wrap { position: absolute; z-index: 2; left: 50%; bottom: 0; display: flex; align-items: flex-end; justify-content: center; width: calc(var(--fighter) * var(--scale)); height: calc(var(--fighter) * var(--scale)); margin-left: calc(var(--fighter) * var(--scale) / -2); transform-origin: center bottom; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.5)); }
 .anc-b-figure__sprite { display: block; flex: none; transform-origin: center bottom; transform: scale(var(--fit, 1)); }
-.anc-b-figure__ring { position: absolute; z-index: 1; left: -2%; bottom: calc(var(--fighter) * -0.05); width: 104%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(10, 6, 4, 0.5), transparent); }
+.anc-b-figure__ring { position: absolute; z-index: 1; left: -2%; bottom: calc(var(--fighter) * -0.035); width: 104%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(10, 6, 4, 0.5), transparent); }
 .anc-b-figure--acting .anc-b-figure__ring { box-shadow: 0 0 0 3px var(--anc-color-gold-bright), 0 0 14px 3px rgba(255, 171, 46, 0.8), inset 0 0 14px rgba(255, 171, 46, 0.6); }
 .anc-b-figure--targetable .anc-b-figure__ring { box-shadow: 0 0 0 3px #FF8F7A, 0 0 14px 4px rgba(225, 60, 40, 0.85), inset 0 0 14px rgba(225, 60, 40, 0.7); animation: anc-b-aim 700ms ease-in-out infinite alternate; }
 .anc-b-figure--targetable.anc-b-figure--player .anc-b-figure__ring { box-shadow: 0 0 0 3px #A6E48B, 0 0 14px 4px rgba(80, 170, 60, 0.85), inset 0 0 14px rgba(80, 170, 60, 0.7); }
@@ -82,9 +104,12 @@ export const fightScreenCss = `
 @keyframes anc-b-aim { from { transform: scale(0.94); } to { transform: scale(1.05); } }
 @media (hover: hover) { .anc-b-figure:hover { z-index: 3; } .anc-b-figure__hit:hover .anc-b-figure__sprite-wrap { filter: drop-shadow(0 0 10px rgba(255, 225, 125, 0.95)); } }
 
-/* The bars stand on the head, or on a crown that is taller than the picture (--anc-reach). */
-.anc-b-plate { position: absolute; z-index: 12; left: 50%; bottom: calc(var(--fighter) * var(--scale) * max(0.95, var(--anc-reach, 0)) + 4px); display: grid; justify-items: center; gap: 5px; width: 86%; transform: translateX(-50%); pointer-events: none; }
+/* The bars stand over the head, for everyone at the same height above the feet, so they make one line on each side. */
+.anc-b-plate { position: absolute; z-index: 12; left: 50%; bottom: calc(var(--fighter) * var(--tall) * var(--anc-boss-scale, 1) + 4px); display: grid; justify-items: center; gap: 5px; width: var(--plate, min(12.8cqw, 190px)); transform: translateX(-50%); pointer-events: none; }
 /* A long name goes past the bar on both sides and does not make it longer. */
+/* The awakened boss is the same boss with a light of its own. */
+[data-awakened] .anc-b-figure--boss .anc-sprite, [data-awakened] .anc-b-figure--boss .anc-b-figure__hit > * { filter: drop-shadow(0 0 3px #FFD35A) drop-shadow(0 0 16px rgba(255, 140, 30, 0.85)); }
+.anc-b-end__echo { color: var(--anc-heading); font-weight: 800; }
 .anc-b-figure--boss .anc-b-plate { grid-template-columns: minmax(0, 1fr); }
 .anc-b-plate__boss { display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--anc-color-gold-bright); font: 800 1rem/1.2 var(--anc-font-heading); white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 9px #000; }
 .anc-b-plate__boss > svg { flex: none; filter: drop-shadow(0 2px 0 var(--anc-color-ink)); }
@@ -119,11 +144,18 @@ export const fightScreenCss = `
 .anc-b-say--picked { position: absolute; bottom: 100%; margin-bottom: 14px; padding: 8px 26px; border-radius: 99px; background: rgba(28, 16, 9, 0.86); box-shadow: 0 0 0 2px var(--anc-rim-gold); }
 .anc-b-say--picked, .anc-b-say--picked p { display: flex; align-items: baseline; gap: 12px; }
 .anc-b-say--picked p > span { display: none; }
-/* Resting stands above the last card. */
-.anc-b-rest.anc-button { position: absolute; z-index: 1; grid-column-end: -1; right: 0; bottom: calc(100% + 32px); display: inline-flex; align-items: center; gap: 9px; height: 48px; min-height: 0; padding: 0 20px 0 24px; font-size: 1.12rem; white-space: nowrap; }
+/* Only on a phone. */
+.anc-b-whose { display: none; }
+/* What every creature can do, next to its four cards. */
+.anc-b-acts { display: grid; align-content: center; gap: 18px; width: min(100%, 176px); min-height: 48px; }
+.anc-b-act.anc-button { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 56px; min-height: 0; padding: 0 8px; font-size: 1.12rem; white-space: nowrap; }
+.anc-b-act--on.anc-button { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 0 0 3px var(--anc-color-sunlight), 0 0 22px 4px #FFAB2E; }
+.anc-b-act .anc-facts { font-size: 1.12em; }
+.anc-b-hand[data-picked] .anc-b-act:not(.anc-b-act--on) { filter: brightness(0.7); }
 .anc-b-rest__gives { display: inline-flex; align-items: center; gap: 9px; font: 800 1.12em/1 var(--anc-font-body); font-variant-numeric: tabular-nums; }
 .anc-b-rest__gives::before { content: ""; width: 27px; height: 31px; background: var(--anc-crystal) center / contain no-repeat; }
-.anc-b-hand { position: relative; --gap: min(32px, 2.4cqw); --card: min(192px, 23.5vh, calc((100cqw - 5 * var(--gap)) / 6 - 0.1px)); display: grid; grid-template-columns: repeat(auto-fit, var(--card)); justify-content: center; gap: var(--gap); width: 100%; }
+.anc-b-hand { position: relative; --gap: min(32px, 2.4cqw); --card: min(192px, 23.5vh, calc((100cqw - 5 * var(--gap)) / 6 - 0.1px)); display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, var(--card)) minmax(0, 1fr); align-items: center; gap: var(--gap); width: 100%; }
+.anc-b-hand > .anc-slot:first-child { grid-column-start: 2; }
 .anc-b-hand .anc-slot { width: var(--card); height: calc(var(--card) * 1.365); }
 .anc-b-hand .anc-slot:disabled { cursor: default; }
 /* The words stand over the middle of their card, as far as the row reaches: --anc-at counts the cards from the middle. */
@@ -168,7 +200,7 @@ export const fightScreenCss = `
 .anc-b-look .anc-b-mana { width: 100%; margin-top: 0; border-radius: 8px; }
 .anc-b-look__effects { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 16px 0 0; padding: 0; list-style: none; font-weight: 700; }
 .anc-b-look__effects li { display: flex; align-items: center; gap: 8px; }
-.anc-b-look__cards { display: grid; grid-template-columns: repeat(5, 186px); justify-content: space-between; margin: 34px 0 0; padding: 0; list-style: none; }
+.anc-b-look__cards { display: grid; grid-template-columns: repeat(4, 186px); justify-content: space-evenly; margin: 34px 0 0; padding: 0; list-style: none; }
 .anc-b-look__cards .anc-slot { width: 186px; height: 254px; }
 .anc-b-look__cards .anc-tip { bottom: auto; top: calc(100% - 60px); width: 260px; margin-left: -130px; }
 
@@ -221,7 +253,7 @@ export const fightScreenCss = `
 .anc-cap__one[data-state="caught"] { --anc-quiet: var(--anc-quiet-raised); background: var(--anc-caught); box-shadow: inset 0 0 0 2.5px #D99A2B, 0 0 22px rgba(255, 180, 50, 0.5); }
 .anc-cap__mark { display: inline-block; margin-top: 4px; padding: 2px 12px; border-radius: 99px; background: #5A4632; color: #F6E3BC; font-size: 0.94rem; }
 .anc-cap__one[data-state="caught"] .anc-cap__mark { background: linear-gradient(#5F9F45, #336B22); color: var(--anc-color-white); }
-.anc-cap-skills { --anc-gem-size: 6px; display: grid; grid-template-columns: repeat(5, 32px); gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
+.anc-cap-skills { --anc-gem-size: 6px; display: grid; grid-template-columns: repeat(4, 32px); gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
 .anc-cap-skills li { position: relative; height: 32px; }
 .anc-cap-skills button { position: absolute; inset: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .anc-cap-skills button::after { content: ""; position: absolute; inset: -6px -2.5px; }
@@ -247,17 +279,13 @@ export const fightScreenCss = `
 .anc-cap__hint { font-size: 0.94rem; line-height: 1; }
 .anc-cap__price { display: flex; align-items: center; gap: 4px; font: 800 0.94rem/1 var(--anc-font-body); }
 
-@media (max-width: 1340px) { .anc-b-order { --anc-face: 44; left: 20px; transform: none; } .anc-b-figure { --over: 162px; } .anc-b-modifier { top: 84px; } }
+@media (max-width: 1340px) { .anc-b-order { --anc-face: 44; left: 20px; transform: none; } .anc-b-modifier { top: 84px; } }
+@media (max-width: 900px) { .anc-b-order li:nth-child(n + 7) { display: none; } }
 /* Beside the button that brings the menu back. */
 @media (min-width: ${breakpoints.laptop}px) and (max-width: 1340px) { [data-sidebar-collapsed="true"] .anc-b-order { left: 148px; } }
 /* A low window: the same sheet with less air, so the end of a fight is seen whole. */
 @media (min-width: ${breakpoints.tablet}px) and (max-height: 799.98px) {
   .anc-b-end { padding: 14px; }
-  .anc-b-figure, .anc-b-figure[data-slot="0"] { --over: 118px; }
-  .anc-b-figure--boss[data-slot="0"] { --over: 142px; }
-  /* A tall crown leaves no room above the bars either: the effects stand beside them, on the side of the middle. */
-  .anc-b-figure[data-tall] .anc-b-effects { bottom: 0; left: calc(100% + 8px); }
-  .anc-b-figure--wild[data-tall] .anc-b-effects { left: auto; right: calc(100% + 8px); }
   .anc-b-end__box { gap: 10px; padding: 14px 28px 18px; }
   .anc-b-end h2 { font-size: 1.75rem; }
   .anc-b-awards li, .anc-b-awards li[data-ex] { width: 50px; }
@@ -270,7 +298,8 @@ export const fightScreenCss = `
 }
 /* Without room for six cards large enough to read, there are small ones: the picture, the number and the name. */
 @media (min-width: ${breakpoints.tablet}px) and (max-width: 1339.98px), (min-width: ${breakpoints.tablet}px) and (max-height: 759.98px) {
-  .anc-b-hand { --gap: 20px; --card: min(132px, calc((100cqw - 5 * var(--gap)) / 6)); grid-template-columns: repeat(6, minmax(0, 132px)); gap: 20px; }
+  .anc-b-hand { --gap: 20px; --card: min(132px, calc((100cqw - 5 * var(--gap)) / 6)); gap: 20px; }
+  .anc-b-act.anc-button { height: 48px; font-size: 1rem; }
   .anc-b-hand .anc-slot { width: auto; height: auto; }
   .anc-b-hand .anc-slot__card { display: none; }
   .anc-b-hand .anc-slot__mini { display: block; }
@@ -298,13 +327,23 @@ export const fightScreenCss = `
   .anc-b-shell { background-position: center top, 0 0, 72% 100%; }
   /* The painting ends where the moves begin, so everybody stands on the ground. */
   .anc-b-shell--going { background: #24160D; }
-  .anc-b-shell--going .anc-b-arena { background: linear-gradient(rgba(13, 8, 6, 0.25), transparent 20%), var(--anc-stars) center top / 100% 30% no-repeat, var(--anc-sky), var(--anc-b-painting) center 100% / cover; }
+  .anc-b-shell--going .anc-b-arena { background: linear-gradient(rgba(13, 8, 6, 0.25), transparent 20%), var(--anc-sky), var(--anc-b-painting) center 100% / auto 192%; }
   .anc-b-shell--going { grid-template-rows: calc(56px + env(safe-area-inset-top, 0px)) minmax(0, 1fr) auto; }
   .anc-b-shell--going::after { content: ""; grid-row: 1; grid-column: 1; background: var(--anc-wood), linear-gradient(#5A3B26, #38230F); box-shadow: 0 2px 0 var(--anc-color-sunlight-deep), 0 4px 8px rgba(0, 0, 0, 0.5); }
   .anc-b-shell > p[role="status"] { top: calc(66px + env(safe-area-inset-top, 0px)); width: calc(100% - 32px); text-align: center; }
   .anc-b-order { --anc-face: 34; left: 8px; top: calc(5px + env(safe-area-inset-top, 0px)); right: 162px; overflow: hidden; }
   .anc-b-order ol { gap: 7px; padding: 5px; }
-  .anc-b-order li:nth-child(n + 6) { display: none; }
+  .anc-b-order { gap: 4px; }
+  .anc-b-order__round { height: 34px; padding: 0 10px; font-size: 1rem; }
+  .anc-b-order__round span { display: none; }
+  .anc-b-order__round::before { content: "R"; margin-right: -4px; }
+  .anc-b-order li[data-round] { margin-left: 24px; }
+  .anc-b-order li[data-round]::before { right: calc(100% + 6px); min-width: 20px; height: 26px; font-size: 0.85rem; }
+  .anc-b-sudden { padding: 3px 11px; font-size: 0.85rem; }
+  .anc-b-sudden[data-far] { display: none; }
+  .anc-b-sudden i { width: 7px; height: 7px; }
+  .anc-b-roundsign { font-size: 2.4rem; }
+  .anc-b-order li:nth-child(n + 5) { display: none; }
   .anc-b-order .anc-face, .anc-b-order li[data-side="wild"] .anc-face { box-shadow: inset 0 0 0 1px #5E3F22, 0 0 0 2px #4F8F45; }
   .anc-b-order li[data-side="wild"] .anc-face { box-shadow: inset 0 0 0 1px #5E3F22, 0 0 0 2px #C2452F; }
   .anc-b-order li[data-now] .anc-face { box-shadow: inset 0 0 0 1px #5E3F22, 0 0 0 3px var(--anc-color-gold-bright), 0 0 8px #FFAB2E; }
@@ -330,10 +369,11 @@ export const fightScreenCss = `
   .anc-b-met .anc-b-run__away { display: inline; }
   .anc-b-met__cost { font-size: 0.94rem; }
 
-  /* The painting comes closer here than on a laptop, so that its ground begins behind the ones at the back: nobody stands in the air. */
-  .anc-b-arena { grid-row: 2; background: var(--anc-b-painting) center bottom / auto 170% no-repeat; }
-  .anc-b-figure, .anc-b-figure[data-slot="0"] { --most: 100cqh; }
-  .anc-b-figure { --fighter: min(30cqw, 29cqh); --scale: calc(var(--anc-even, 1) * var(--anc-boss-scale, 1)); --rise: calc(var(--fighter) * var(--scale) * (var(--anc-reach, 0) - 1) + 3px); }
+  /* Two rows that face each other: theirs behind, yours in front, next to your cards. The painting comes so close that its ground begins behind them: nobody stands in the air. */
+  .anc-b-arena { --row: 51cqh; --side: min(33.333cqw, 150px); --bars: 8px; grid-row: 2; }
+  .anc-b-arena:has(.anc-b-figure--boss) { --bars: 30px; }
+  /* A third of the width each. On a low phone they are smaller, so that heads stay under the bars. */
+  .anc-b-figure { --fighter: min(33cqw, 100cqh - var(--row) - 24px - var(--bars), 150px); --scale: calc(var(--anc-even, 1) * var(--anc-boss-scale, 1)); }
   /* In this little room every class is as tall as the others, by how tall its body is painted. */
   .anc-b-figure--gravorn { --anc-even: 0.96; }
   .anc-b-figure--briaroth { --anc-even: 1.15; }
@@ -342,67 +382,73 @@ export const fightScreenCss = `
   .anc-b-figure--thalune { --anc-even: 1.12; }
   .anc-b-figure--zephyrn { --anc-even: 1.25; }
   .anc-b-figure--wanderyn { --anc-even: 1.3; }
-  .anc-b-team > .anc-b-figure, .anc-b-team > [data-slot="0"]:not(:last-child) { --in: 5cqw; --up: 34cqh; }
-  .anc-b-team > [data-slot="0"]:not(:last-child) { --up: 55cqh; }
-  .anc-b-team > [data-slot="1"] { --in: 9cqw; --up: 12cqh; }
-  /* There is no room above the first one, and the clock of a match is above the second: with a tall crown they stand that much lower. */
-  .anc-b-team[data-team-size="3"] > [data-slot="0"] { --in: 2.5cqw; --up: calc(63.5cqh - 13px - max(-13px, var(--rise))); }
-  .anc-b-team[data-team-size="3"] > [data-slot="1"] { --in: 18cqw; --up: calc(33cqh - 13px - max(-13px, var(--rise))); z-index: 2; }
-  .anc-b-team[data-team-size="3"] > [data-slot="2"] { --in: 2.5cqw; --up: 2.5cqh; z-index: 3; }
-  /* The boss stands in front, in the corner, and its two helpers side by side behind it. */
-  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss[data-slot="0"] { --fighter: min(30cqw, 29cqh); --anc-boss-scale: 1.35; --in: 3cqw; --up: 2.5cqh; z-index: 4; }
-  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss ~ .anc-b-figure { --edge: max(-1cqw, (88px - var(--fighter)) / 2 + 5px); --up: calc(60cqh - 13px - max(-13px, var(--rise))); }
-  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss ~ [data-slot="1"] { --in: var(--edge); z-index: 2; }
-  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss ~ [data-slot="2"] { --in: calc(var(--edge) + max(25.5cqw, 95px)); z-index: 3; }
-  .anc-b-plate { bottom: calc(var(--fighter) * var(--scale) + max(-13px, var(--rise))); gap: 3px; width: 88px; }
+  /* --at is how many places a creature stands from the middle of its row. */
+  .anc-b-team > .anc-b-figure.anc-b-figure { --at: 0; --up: 38px; left: calc(50cqw + var(--at) * var(--side) - var(--fighter) / 2); right: auto; z-index: 3; }
+  .anc-b-team--wild > .anc-b-figure.anc-b-figure { --up: var(--row); z-index: 2; }
+  .anc-b-team[data-team-size="2"] > .anc-b-figure[data-slot="0"] { --at: -0.5; }
+  .anc-b-team[data-team-size="2"] > .anc-b-figure[data-slot="1"] { --at: 0.5; }
+  .anc-b-team[data-team-size="3"] > .anc-b-figure[data-slot="0"] { --at: -1; }
+  .anc-b-team[data-team-size="3"] > .anc-b-figure[data-slot="2"] { --at: 1; }
+  /* The boss stands in the middle, between its two helpers, with its name over its bars. */
+  .anc-b-team[data-team-size="3"] > .anc-b-figure--boss[data-slot="0"] { --at: 0; --anc-boss-scale: 1.2; --fighter: min(33cqw, (100cqh - var(--row) - 24px - var(--bars)) / 1.2, 150px); }
+  .anc-b-team[data-team-size="3"] > .anc-b-figure--boss ~ .anc-b-figure[data-slot="1"] { --at: -1; }
+  .anc-b-figure__ring { left: 6%; width: 88%; }
+  /* All bars of a side are in one line: theirs along the top of the painting, yours along the bottom. */
+  .anc-b-figure .anc-b-plate { bottom: -32px; gap: 3px; width: calc(var(--side) - 16px); }
+  .anc-b-figure--wild .anc-b-plate { bottom: auto; top: calc(var(--fighter) + var(--row) - 100cqh + var(--bars)); }
   .anc-b-hp { height: 16px; padding: 1.5px; box-shadow: 0 0 0 1.5px var(--anc-rim-dark); }
   .anc-b-hp > b { font-size: 0.8rem; }
   .anc-b-mana { gap: 1px; width: calc(100% - 10px); height: 8px; margin-top: -4px; padding: 1.5px 2px; box-shadow: 0 0 0 1.5px var(--anc-rim-dark); }
   .anc-b-mana > b { font-size: 1.06rem; }
-  /* Its name ends where its bars end, so a long one never runs off the page. */
-  .anc-b-plate__boss { justify-self: end; width: max-content; gap: 5px; font-size: 0.94rem; }
-  /* next to the bar, on the side of the middle: there is no room above the first one */
-  .anc-b-effects { bottom: 0; left: calc(100% + 7px); gap: 5px; }
-  .anc-b-figure--wild .anc-b-effects { left: auto; right: calc(100% + 7px); flex-direction: row-reverse; }
-  /* Beside the bar of the one in front stands the middle one, so its effects are down at its own feet. */
-  .anc-b-team[data-team-size="3"] > [data-slot="2"] .anc-b-effects { bottom: auto; top: calc(100% + var(--fighter) * var(--scale) + max(-13px, var(--rise)) - 28px); left: 4px; }
-  .anc-b-team--wild[data-team-size="3"] > [data-slot="2"] .anc-b-effects { left: auto; right: 4px; }
-  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss ~ [data-slot="1"] .anc-b-effects { bottom: auto; top: calc(100% + var(--fighter) * var(--scale) + max(-13px, var(--rise)) - 28px); right: 4px; }
+  .anc-b-plate__boss { position: absolute; left: 50%; bottom: calc(100% + 3px); width: max-content; max-width: calc(100cqw - 16px); gap: 5px; transform: translateX(-50%); font-size: 0.94rem; }
+  /* Effects stand on the creature's side of its bars, in a second line when there are many. */
+  .anc-b-effects, .anc-b-figure--wild .anc-b-effects { left: 50%; right: auto; bottom: calc(100% + 5px); flex-flow: row wrap-reverse; gap: 5px; width: 112px; transform: translateX(-50%); }
+  .anc-b-figure--wild .anc-b-effects { top: calc(100% + 6px); bottom: auto; flex-wrap: wrap; }
   .anc-b-effect { width: 24px; height: 24px; }
   .anc-b-effect svg { width: 15px; height: 15px; }
   .anc-b-effect > i { right: -4px; bottom: -4px; min-width: 14px; font-size: 0.75rem; line-height: 14px; }
 
   .anc-b-deck { grid-row: 3; justify-items: stretch; gap: 12px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--anc-wood), linear-gradient(#4A2F1D, #24160D); box-shadow: 0 -2px 0 var(--anc-color-sunlight-deep), 0 -5px 10px rgba(0, 0, 0, 0.45); }
-  /* As tall as the longest words any skill has (the name, what to do next, and three lines), so the cards do not jump when one is picked. */
-  .anc-b-deck .anc-b-say { position: static; display: grid; align-content: center; width: auto; height: auto; min-height: 104px; margin: 0; padding: 0 2px; overflow: visible; clip-path: none; border-radius: 0; background: none; box-shadow: none; font-size: 0.94rem; }
+  /* One thin line: whose turn it is, and the two small buttons. All other height is for the cards. */
+  .anc-b-shell { --card-tall: clamp(84px, 20dvh - 28px, 160px); }
+  .anc-b-whose { display: block; align-self: center; width: calc(100% - 202px); height: 36px; overflow: hidden; color: var(--anc-color-gold-bright); font: 800 1rem/36px var(--anc-font-heading); text-overflow: ellipsis; white-space: nowrap; }
+  .anc-b-deck--waiting .anc-b-whose { width: 100%; }
+  .anc-b-deck--waiting .anc-b-say { width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  /* What a picked skill does comes up between the two teams, and only then. It takes no press. */
+  .anc-b-deck .anc-b-say--picked { z-index: 30; left: 12px; right: 12px; bottom: calc(100% + (100dvh - 152px - 2 * var(--card-tall)) * 0.51 - 84px); display: block; margin: 0; padding: 7px 14px 9px; border-radius: 16px; background: rgba(28, 16, 9, 0.92); box-shadow: 0 0 0 2px #D9A13F, 0 6px 14px rgba(0, 0, 0, 0.5); font-size: 0.94rem; text-align: center; pointer-events: none; }
   .anc-b-say h2 { font-size: 1.06rem; }
-  /* The name and what to do next beside Rest, the words under all three. */
-  .anc-b-deck .anc-b-say--picked { grid-template-rows: 22px 22px auto; align-content: start; gap: 0; }
-  .anc-b-say--picked h2, .anc-b-say--picked strong { margin-right: 156px; line-height: 22px; }
-  .anc-b-say--picked h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .anc-b-say--picked p { display: contents; }
-  .anc-b-say--picked p > span { display: block; grid-row: 3; padding-top: 3px; line-height: 1.25; }
+  .anc-b-say--picked p { display: block; line-height: 1.28; }
+  .anc-b-say--picked p > span { display: inline; }
   /* The skill told in its own words is with the creature, a press away. Here are the numbers. */
   .anc-b-say--picked .anc-b-say__own { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .anc-b-say--picked strong { color: var(--anc-color-gold-bright); }
-  .anc-b-hand { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; }
-  /* Beside the words. While a skill is read it moves up next to its name, so there is always a way to rest instead. */
-  .anc-b-rest.anc-button { bottom: calc(100% + 12px + 30px); height: 44px; padding: 0 14px 0 18px; font-size: 1rem; }
-  .anc-b-hand[data-picked] .anc-b-rest { bottom: calc(100% + 12px + 60px); }
-  .anc-b-rest__gives::before { width: 24px; height: 28px; }
+  /* Four cards, two by two. The two small buttons are up beside whose turn it is. */
+  .anc-b-hand { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .anc-b-hand > .anc-slot:first-child { grid-column-start: auto; }
+  .anc-b-acts { position: absolute; right: 2px; bottom: calc(100% + 16px); grid-template-columns: repeat(2, 94px); gap: 8px; width: auto; min-height: 0; }
+  .anc-b-act.anc-button { position: relative; gap: 4px; height: 34px; padding: 0 4px; font-size: 0.82rem; }
+  .anc-b-act.anc-button::after { content: ""; position: absolute; inset: -5px -4px; }
+  .anc-b-rest__gives { gap: 4px; }
+  .anc-b-rest__gives::before { width: 18px; height: 21px; }
   .anc-b-hand .anc-slot { width: auto; height: auto; touch-action: manipulation; }
   .anc-b-hand .anc-slot--read { transform: none; }
-  .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 50px; aspect-ratio: auto; }
-  .anc-b-hand .anc-mini { --anc-mini-name: 22px; }
-  /* The longest names just fit, also on the narrowest phones. */
-  .anc-b-hand .anc-mini__name { margin: 0 -4px; font-size: min(0.75rem, 10.9cqw); white-space: nowrap; }
+  /* The painting is the whole card. The name and the numbers stand on it, each on one line. */
+  .anc-b-hand .anc-mini { padding: 0; overflow: visible; }
+  .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: var(--card-tall); aspect-ratio: auto; border-radius: 14px; }
+  .anc-b-hand .anc-mini::before { content: ""; position: absolute; z-index: 2; inset: auto 0 0; height: 66px; border-radius: 0 0 14px 14px; background: linear-gradient(transparent, rgba(24, 9, 6, 0.82) 48%, rgba(24, 9, 6, 0.94)); pointer-events: none; }
+  .anc-b-hand .anc-mini__name { position: absolute; z-index: 4; left: 10px; right: 8px; bottom: 25px; display: block; height: auto; font-size: min(0.94rem, 8.4cqw); line-height: 1.2; text-align: left; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+  .anc-b-hand .anc-mini .anc-facts.anc-facts { position: absolute; z-index: 4; left: 9px; bottom: 5px; justify-content: start; gap: 0.6em; height: 19px; margin: 0; font-size: 0.9rem; text-shadow: 0 1px 2px #000; }
+  .anc-b-hand .anc-mini .anc-facts.anc-facts > .anc-fact { display: inline-flex; }
+  .anc-b-hand .anc-mini .anc-facts.anc-facts:has(> :nth-child(3)) { gap: 0.4em; font-size: min(0.9rem, 7.4cqw); }
+  .anc-b-hand .anc-mini--ex .anc-mini__art { border-radius: 14px; }
+  /* Up beside the crystal, clear of the numbers. */
+  .anc-b-hand .anc-mini__ex { right: 30px; top: 0; bottom: auto; border-radius: 0 0 9px 9px; }
 
-  /* On the ground between the two teams: higher up are effects, signs and messages. */
-  .anc-b-clock, .anc-b-missed { grid-area: 2 / 1 / 3 / 2; top: auto; bottom: 10px; }
-  .anc-b-clock { width: 58px; height: 58px; border-width: 5px; }
-  .anc-b-clock b { font-size: 1.25rem; }
-  .anc-b-missed { bottom: 74px; padding: 1px 10px; font-size: 0.8rem; }
-  .anc-b-deck--waiting .anc-b-say { position: static; height: auto; }
+  /* On the ground between the two rows: nothing covers a bar there. */
+  .anc-b-clock, .anc-b-missed, .anc-b-sudden, .anc-b-shell--going > .anc-b-modifier, .anc-b-shell--going > p[role="status"] { grid-area: 2 / 1 / 3 / 2; top: 49.5%; }
+  .anc-b-clock { left: 8px; width: 50px; height: 50px; transform: none; border-width: 4px; }
+  .anc-b-clock b { font-size: 1.12rem; }
+  .anc-b-missed { top: calc(49.5% + 30px); padding: 1px 10px; font-size: 0.8rem; }
   .anc-b-shell--going .anc-b-run .anc-ask { position: fixed; left: 12px; right: 12px; top: calc(66px + env(safe-area-inset-top, 0px)); width: auto; }
   .anc-b-met__choices:has(.anc-ask) { grid-template-columns: minmax(0, 1fr); }
 
@@ -436,16 +482,16 @@ export const fightScreenCss = `
   .anc-cap__one { grid-template-columns: 76px minmax(0, 1fr); gap: 8px 12px; padding: 10px 12px; }
   .anc-cap__one > .anc-fig { --anc-fig: 76; }
   .anc-cap__one h3 { font-size: 1rem; }
-  .anc-cap-skills { grid-template-columns: repeat(5, 30px); margin-top: 5px; }
+  .anc-cap-skills { grid-template-columns: repeat(4, 30px); margin-top: 5px; }
   .anc-cap-skills li { height: 30px; }
   .anc-cap__choices { gap: 9px; min-height: 68px; }
   .anc-cap__choice > .anc-button { height: 68px; border-radius: 16px; }
   .anc-cap__hint { font-size: 0.94rem; }
 }
-@media (max-width: 385px) { .anc-b-order li:nth-child(n + 5) { display: none; } }
-@media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 620px) {
-  .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 34px; }
-  .anc-b-deck { gap: 8px; }
+@media (max-width: 385px) { .anc-b-order li:nth-child(n + 4) { display: none; } }
+@media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 700px) {
+  /* Here the rows stand closer, so that everybody can be bigger. */
+  .anc-b-arena { --row: 45cqh; }
 }
 @media (prefers-reduced-motion: reduce) { .anc-b-upright > i { animation: none; } .anc-b-figure--targetable .anc-b-figure__ring { animation: none; } .anc-b-hp > i, .anc-b-mana { transition: none; } .anc-b-mana > b { animation-name: anc-b-gain-still; } }
 ${fightMomentsCss}`;

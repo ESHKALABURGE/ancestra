@@ -7,10 +7,10 @@ import { RoadBar } from "./RoadBar";
 import { placeholderPainting } from "./SkillPicture";
 import { skillName } from "./skillNames";
 import { SkillPane, TasksScreen, TasksView, type TasksViewProps } from "./TasksScreen";
-import { branchesOf, finishedSince, logPicks, pickKey, picksAfterPress, readyGoals, skillView, weekWords, xpOf, type Logged, type QuestItem, type TaskItem, type TaskListView } from "./tasksView";
+import { afterTap, branchesOf, finishedSince, logPicks, pickKey, picksAfterPress, readyGoals, skillView, weekWords, xpOf, type Logged, type QuestItem, type TaskItem, type TaskListView } from "./tasksView";
 import { tasksScreenCss } from "./tasksScreenStyles";
 
-vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn(() => vi.fn()) }));
+vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn(() => Object.assign(vi.fn(), { withOptimisticUpdate: () => vi.fn() })) }));
 
 type Road = { total: number; unlocks: { id: string; name: string; level: number; reached: boolean }[] };
 const ROAD: Road = {
@@ -95,6 +95,7 @@ const viewProps = (more: Partial<TasksViewProps> = {}): TasksViewProps => ({
   message: null,
   onOpen: vi.fn(),
   onPress: vi.fn(),
+  onTap: vi.fn(),
   onLog: vi.fn(),
   ...more,
 });
@@ -243,10 +244,94 @@ describe("one skill", () => {
 
   test("SkillPane goes back to all skills", () => {
     const onBack = vi.fn();
-    const tree = SkillPane({ view: skillView(LIST, SKILL), picks: [], logged: [], sending: false, onPress: vi.fn(), onLog: vi.fn(), onBack });
+    const tree = SkillPane({ view: skillView(LIST, SKILL), picks: [], logged: [], sending: false, onPress: vi.fn(), onTap: vi.fn(), onLog: vi.fn(), onBack });
     const back = all(tree).find((one) => (one.props as { "aria-label"?: string })["aria-label"] === "All skills");
     (back!.props as unknown as { onClick: () => void }).onClick();
     expect(onBack).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a task that is counted through the day", () => {
+  const water = (full: number, more: Partial<TaskItem> = {}) =>
+    task("water", { activity: "Water", throughTheDay: { times: 8, one: "glass", many: "glasses" }, full, ...more });
+  const logged = { done: true, whyNot: "You already ticked this.", entry: { id: "entry" as never, xp: 20, energy: 40 } };
+  const show = (item: TaskItem) => viewProps({ list: { ...LIST, tasks: [item] } });
+  const html = (item: TaskItem) => renderToStaticMarkup(<TasksView {...show(item)} />);
+  const named = (tree: ReactNode, name: string) =>
+    all(tree).find((one) => (one.props as { "aria-label"?: string })["aria-label"] === name)?.props as unknown as { onClick: () => void; disabled?: boolean } | undefined;
+
+  test("shows eight glasses, says how many are full in words, and is never picked for Log", () => {
+    const out = html(water(5));
+    expect(out.match(/class="anc-tk-one"/g)).toHaveLength(8);
+    expect(out.match(/fill="url\(#anc-glass-water\)"/g)).toHaveLength(5);
+    expect(text(out)).toContain("5 of 8 glasses");
+    expect(out).toContain('role="group" aria-label="Label of water"');
+  });
+
+  test("comes before everything else of the day", () => {
+    const out = text(renderToStaticMarkup(<TasksView {...viewProps({ list: { ...LIST, tasks: [...LIST.tasks, water(2)] } })} />));
+    expect(out.indexOf("Through the day Label of water")).toBeGreaterThan(0);
+    expect(out.indexOf("Label of water")).toBeLessThan(out.indexOf("Label of run-1"));
+  });
+
+  test("stands on the overview too, the same row with the same taps, above the skills", () => {
+    const props = { ...viewProps({ list: { ...LIST, tasks: [...LIST.tasks, water(5)] } }), open: null };
+    const out = renderToStaticMarkup(<TasksView {...props} />);
+    const plate = (markup: string) => /<div class="anc-plate anc-plate--count"[\s\S]*?<\/div>/.exec(markup)?.[0];
+    expect(plate(out)).toBeDefined();
+    expect(plate(out)).toBe(plate(renderToStaticMarkup(<TasksView {...props} open="running" />)));
+    expect(text(out).indexOf("5 of 8 glasses")).toBeLessThan(text(out).indexOf("Nothing yet"));
+    named(TasksView(props), "Add a glass")!.onClick();
+    named(TasksView(props), "Take the last glass back")!.onClick();
+    expect(vi.mocked(props.onTap).mock.calls).toEqual([[props.list.tasks.at(-1), true], [props.list.tasks.at(-1), false]]);
+    expect(props.onOpen).not.toHaveBeenCalled();
+  });
+
+  test("the overview has no row for a player whose level has not opened it, and none of the other tasks", () => {
+    const overview = (tasks: TaskItem[]) => renderToStaticMarkup(<TasksView {...viewProps({ list: { ...LIST, tasks } })} open={null} />);
+    expect(overview([task("run-1"), water(0, { locked: true, opensAtLevel: 9 })])).not.toContain(`class="anc-plate`);
+    expect(overview(LIST.tasks)).not.toContain(`class="anc-plate`);
+  });
+
+  test("after the last glass the overview says what was logged, offers a photo and names the goal it finished", () => {
+    const item = water(8, logged);
+    const goal = task("week", { activity: "Weekly goal", rhythm: "weekly", days: 3, daysDone: 3, done: true, xp: 125 });
+    const props = viewProps({ list: { ...LIST, tasks: [item, goal] }, open: null, logged: [{ item, entryId: "entry" as never }], finished: [goal], afterLog: ({ entryId }) => <em>{`Photo for ${entryId}`}</em> });
+    expect(say(TasksView(props))).toContain("Logged Label of water Photo for entry Goal done: Label of week +125 XP");
+    expect(say(TasksView({ ...props, logged: [], finished: [] }))).not.toContain("Logged");
+  });
+
+  test("one button fills the next glass and one takes the last back, and each is there only when it can do something", () => {
+    const props = show(water(5));
+    named(TasksView(props), "Add a glass")!.onClick();
+    named(TasksView(props), "Take the last glass back")!.onClick();
+    expect(props.onTap).toHaveBeenNthCalledWith(1, props.list.tasks[0], true);
+    expect(props.onTap).toHaveBeenNthCalledWith(2, props.list.tasks[0], false);
+    expect(props.onPress).not.toHaveBeenCalled();
+    expect(named(TasksView(show(water(0))), "Take the last glass back")).toBeUndefined();
+    expect(named(TasksView(show(water(8, logged))), "Add a glass")).toBeUndefined();
+  });
+
+  test("once it is logged it is done, and the last glass can still be pressed", () => {
+    expect(text(html(water(8, logged)))).toContain("8 of 8 glasses , done");
+    expect(named(TasksView(show(water(8, logged))), "Take the last glass back")!.disabled).toBeUndefined();
+  });
+
+  test("one that cannot count today cannot be filled, and says why", () => {
+    const shut = water(0, { whyNot: "Only the biggest one counts." });
+    expect(named(TasksView(show(shut)), "Add a glass")!.disabled).toBe(true);
+    expect(html(shut)).toContain('title="Only the biggest one counts."');
+  });
+
+  test("a tap shows at once, one glass at a time, and never says that it is logged", () => {
+    const list = { ...LIST, tasks: [water(6), task("run-1")] };
+    const seven = afterTap(list, { taskId: "water", place: 7, full: true });
+    expect(seven.tasks[0]!.full).toBe(7);
+    expect(seven.tasks[1]).toBe(list.tasks[1]);
+    const eight = afterTap(seven, { taskId: "water", place: 8, full: true });
+    expect(eight.tasks[0]).toMatchObject({ full: 8, done: false });
+    expect(afterTap(eight, { taskId: "water", place: 9, full: true }).tasks[0]!.full).toBe(8);
+    expect(afterTap(seven, { taskId: "water", place: 7, full: false }).tasks[0]!.full).toBe(6);
   });
 });
 
@@ -387,7 +472,7 @@ describe("the way to the skill map", () => {
   const view = (more: Partial<TasksViewProps>) => {
     serverSays({ road: ROAD });
     return renderToStaticMarkup(
-      <TasksView list={LIST} open={null} picks={[]} logged={[]} sending={false} message={null} onOpen={vi.fn()} onPress={vi.fn()} onLog={vi.fn()} onMap={vi.fn()} {...more} />,
+      <TasksView list={LIST} open={null} picks={[]} logged={[]} sending={false} message={null} onOpen={vi.fn()} onPress={vi.fn()} onTap={vi.fn()} onLog={vi.fn()} onMap={vi.fn()} {...more} />,
     );
   };
 

@@ -1,3 +1,4 @@
+import lockedRegionPracticeBoss from "../content/encounters/locked-region-practice-boss.json";
 import region2PracticeBoss from "../content/encounters/region-2-practice-boss.json";
 
 // The bosses that can be read: only those of the practice world, which is no secret (docs/design/battle.md section
@@ -17,6 +18,6 @@ import region2PracticeBoss from "../content/encounters/region-2-practice-boss.js
 //
 // The made-up boss in packages/game-rules/src/placeholders/ must never be shown to a player, so it is never
 // listed here. Tests swap this list for made-up bosses instead (see convex/test.bossEncounters.ts).
-const BOSS_FILES: unknown[] = [region2PracticeBoss];
+const BOSS_FILES: unknown[] = [region2PracticeBoss, lockedRegionPracticeBoss];
 
 export const BOSS_ENCOUNTERS: readonly unknown[] = BOSS_FILES;

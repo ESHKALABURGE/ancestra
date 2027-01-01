@@ -77,12 +77,12 @@ const litLabels = (html: string) => nodes(html).filter((one) => /^[^"]*anc-kin-n
 const sixBack: Record<string, Made> = {
   first: { name: "Captain Biscuit", origin: "starter" },
   ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`wild${n}`, n === 3 ? { name: "Pebble", released: true } : {}])),
-  g1: { parents: ["first", "wild1"], name: "Ember", parts: { crown: "first", eyes: "wild1" } },
+  g1: { parents: ["first", "wild1"], name: "Ember", parts: { crown: "first", mantle: "wild1" } },
   g2: { parents: ["g1", "wild2"], released: true, name: "Cinder", parts: { crown: "first", tail: "wild2" } },
-  g3: { parents: ["wild3", "g2"], parts: { crown: "first", eyes: "wild3" } },
+  g3: { parents: ["wild3", "g2"], parts: { crown: "first", mantle: "wild3" } },
   g4: { parents: ["g3", "wild4"], name: "Pebble", parts: { crown: "first" } },
   g5: { parents: ["g4", "wild5"], name: "Waffles", parts: { crown: "first" } },
-  g6: { parents: ["g5", "wild6"], name: "Princess Pancake", parts: { crown: "first", eyes: "wild6", arms: "g5", mantle: "wild6" } },
+  g6: { parents: ["g5", "wild6"], name: "Princess Pancake", parts: { crown: "first", arms: "g5", mantle: "wild6" } },
 };
 
 describe("who a creature comes from", () => {
@@ -159,12 +159,12 @@ describe("which parts came down", () => {
 
   test("a parent shows the parts that only it shares with the child", () => {
     expect(sharedWith(member("g6"), member("g5"))).toEqual(["crown", "arms"]);
-    expect(sharedWith(member("g6"), member("wild6"))).toEqual(["eyes", "mantle"]);
+    expect(sharedWith(member("g6"), member("wild6"))).toEqual(["mantle"]);
     expect(newParts(member("g6"))).toEqual(["tail"]);
   });
 
   test("what both parents have says nothing, and neither does a creature with one parent twice", () => {
-    const same = viewOf("c", { a: {}, b: { parts: { crown: "a", eyes: "a" } }, c: { parents: ["a", "b"], parts: { crown: "a", eyes: "b", tail: "b" } } });
+    const same = viewOf("c", { a: {}, b: { parts: { crown: "a", mantle: "a" } }, c: { parents: ["a", "b"], parts: { crown: "a", mantle: "b", tail: "b" } } });
     expect(sharedWith(member("c", same), member("a", same))).not.toContain("crown");
     expect(sharedWith(member("c", same), member("b", same))).not.toContain("crown");
     expect(newParts(member("c", same))).not.toContain("crown");
@@ -174,7 +174,7 @@ describe("which parts came down", () => {
     const line = lineTo(treeOf(view, "back"), "g6", "first");
     expect(keptAlong(view, line, "back")).toEqual(["crown"]);
     expect(reading(draw(view))).toContain("Crown, the same all the way");
-    expect(reading(draw(view, { chosen: "wild6" }))).toContain("Same eyes and mantle");
+    expect(reading(draw(view, { chosen: "wild6" }))).toContain("Same mantle");
   });
 
   test("a mutation has its own spark, on the creature it changed", () => {

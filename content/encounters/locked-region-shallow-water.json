@@ -5,18 +5,41 @@
   "captureModifier": 0,
   "exValue": 10,
   "exGenes": 4,
-  "skillTiers": [1, 2],
+  "skillTiers": [
+    1,
+    2
+  ],
   "mixedPartChance": 0.35,
   "groupSizes": [
-    { "size": 2, "weight": 1 },
-    { "size": 3, "weight": 4 }
+    {
+      "size": 2,
+      "weight": 1
+    },
+    {
+      "size": 3,
+      "weight": 4
+    }
   ],
   "creatures": [
-    { "classId": "thalune", "style": "guardian", "weight": 1 }
+    {
+      "classId": "thalune",
+      "style": "guardian",
+      "weight": 1
+    }
   ],
   "rareSkillIds": [
     "ocean-halo",
-    "ocean-eyes",
     "ocean-hands"
+  ],
+  "homes": [
+    {"map": {"x": 0, "y": 0}, "classIds": ["thalune"], "skillIds": [], "rareSkillIds": []},
+    {"map": {"x": 1, "y": 0}, "classIds": ["thalune"], "skillIds": [], "rareSkillIds": []},
+    {"map": {"x": 2, "y": 0}, "classIds": ["thalune"], "skillIds": [], "rareSkillIds": []},
+    {"map": {"x": 0, "y": 1}, "classIds": ["thalune"], "skillIds": [], "rareSkillIds": []},
+    {"map": {"x": 1, "y": 1}, "classIds": ["thalune"], "skillIds": [], "rareSkillIds": []},
+    {"map": {"x": 2, "y": 1}, "classIds": ["thalune"], "skillIds": ["stream-darts", "dew-trail", "dew-veil", "tide-crown"], "rareSkillIds": []},
+    {"map": {"x": 0, "y": 2}, "classIds": ["thalune"], "skillIds": ["stream-fins", "river-robe", "tide-crushers", "dew-ribbons"], "rareSkillIds": ["ocean-halo"]},
+    {"map": {"x": 1, "y": 2}, "classIds": ["thalune"], "skillIds": ["stream-cloak", "river-bend", "dew-drops", "stream-tail"], "rareSkillIds": ["ocean-hands"]},
+    {"map": {"x": 2, "y": 2}, "classIds": ["thalune"], "skillIds": [], "rareSkillIds": []}
   ]
 }

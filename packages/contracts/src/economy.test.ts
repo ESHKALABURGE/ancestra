@@ -58,7 +58,7 @@ test("a try at a creature is never free, ends in 0 or 5, and costs no less for m
   expect(withTry({})).toEqual([]);
   for (const start of [0, 3, 7, -5, undefined]) expect(withTry({ start }).length, `start ${start}`).toBeGreaterThan(0);
   expect(withTry({ perRareSkill: 12 })).toHaveLength(1);
-  expect(withTry({ byNewSkills: [0, 10, 5, 10, 10, 10] })).toEqual(["energyCosts.captureTry.byNewSkills: more new skills can never cost less"]);
+  expect(withTry({ byNewSkills: [0, 10, 5, 10, 10] })).toEqual(["energyCosts.captureTry.byNewSkills: more new skills can never cost less"]);
   expect(withTry({ byNewSkills: [0, 5] })).toHaveLength(1);
   // The dearest creature there can be, with every boost, still costs less than a day (D-10).
   const day = real.energyScale.typicalActiveDayBenchmark;

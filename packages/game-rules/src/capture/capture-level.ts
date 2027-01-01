@@ -1,11 +1,11 @@
-// A wild creature's capture level: how hard it is to capture, from how many of its five parts are rare.
+// A wild creature's capture level: how hard it is to capture, from how many of its four parts are rare.
 //
 // The rule is Jason's (card #47): docs/decisions/2026-12-27-capture-difficulty-levels.md and
 // docs/design/creatures.md section 5.
 //
 // What the rule says:
-// - count how many of the creature's five parts carry a rare skill: 0 is Easy, 1 is Normal, 2 is Hard,
-//   and 3 or more is Very hard;
+// - count how many of the creature's four parts carry a rare skill: 0 is Easy, 1 is Normal and 2 is Hard. No wild
+//   creature has more (`MOST_RARE_PARTS`);
 // - nothing else changes the level: not class, purity, EX or the region;
 // - players never see the level. They see one word for their chance (docs/design/capture.md section 4).
 //
@@ -14,7 +14,7 @@
 import { BODY_PARTS, type BodyPart, type CreatureSkill } from "../../../contracts/src/index.ts";
 
 /** The capture levels, from the easiest to the hardest. Each is a key of `baseChance` in ./capture.ts. */
-export const CAPTURE_LEVELS = ["easy", "normal", "hard", "veryHard"] as const;
+export const CAPTURE_LEVELS = ["easy", "normal", "hard"] as const;
 export type CaptureLevel = (typeof CAPTURE_LEVELS)[number];
 
 export interface CaptureLevelSettings {
@@ -25,18 +25,18 @@ export interface CaptureLevelSettings {
   levelByRareParts: readonly CaptureLevel[];
 }
 
-/** Jason's rule: 0 is Easy, 1 is Normal, 2 is Hard, 3 or more is Very hard. */
+/** Jason's rule: 0 is Easy, 1 is Normal, 2 or more is Hard. */
 export const STARTING_CAPTURE_LEVEL_SETTINGS: CaptureLevelSettings = {
-  levelByRareParts: ["easy", "normal", "hard", "veryHard"],
+  levelByRareParts: ["easy", "normal", "hard"],
 };
 
-/** What this rule reads from a creature: the skill on each of its five parts. EX is not read. */
+/** What this rule reads from a creature: the skill on each of its four parts. EX is not read. */
 export type PartSkills = Readonly<Record<BodyPart, { skillId: string }>>;
 /** What this rule reads from a skill. The shared skill shape fits it, and so do the placeholder skills. */
 export type RareMark = Pick<CreatureSkill, "id" | "rare">;
 
 /**
- * How many of a creature's five parts carry a rare skill, from 0 to 5.
+ * How many of a creature's four parts carry a rare skill, from 0 to 4.
  * `skills` is every skill in the game. A part whose skill is not among them cannot be counted, so it throws.
  */
 export function rarePartCount(genes: PartSkills, skills: readonly RareMark[]): number {
@@ -59,7 +59,7 @@ export function captureLevelFor(rareParts: number, settings: CaptureLevelSetting
   return settings.levelByRareParts[Math.min(rareParts, settings.levelByRareParts.length - 1)];
 }
 
-/** A wild creature's capture level, from its five parts. For the server only. */
+/** A wild creature's capture level, from its four parts. For the server only. */
 export function captureLevel(genes: PartSkills, skills: readonly RareMark[], settings: CaptureLevelSettings): CaptureLevel {
   return captureLevelFor(rarePartCount(genes, skills), settings);
 }

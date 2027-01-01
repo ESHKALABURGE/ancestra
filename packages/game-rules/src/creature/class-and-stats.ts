@@ -1,4 +1,4 @@
-// A creature's class, purity and stats, worked out from its five genes (card #101).
+// A creature's class, purity and stats, worked out from its four genes (card #101).
 // They are never saved, so they can never disagree with the genes (D-22).
 //
 // The rules are Jason's:
@@ -19,7 +19,7 @@ export const WANDERYN_CLASS_ID = "wanderyn";
 
 /**
  * How big a bonus is for each number of matching parts, in percent, exactly as the table in
- * creatures.md 3.2 writes it: `{ 3: 10, 4: 20, 5: 30 }` is +10%, +20% and +30%.
+ * creatures.md 3.2 writes it: `{ 3: 15, 4: 30 }` is +15% and +30%.
  */
 export type BonusSizes = Record<number, number>;
 
@@ -34,7 +34,7 @@ export type ClassBonus =
 
 export interface CreatureStatSettings {
   /**
-   * How many of the five parts must come from one class for the creature to belong to it (1.3).
+   * How many of the four parts must come from one class for the creature to belong to it (1.3).
    * It must be more than half of the parts, so two classes can never tie.
    */
   partsNeededForClass: number;
@@ -64,12 +64,12 @@ export const STARTING_CLASS_STARTS: CreatureStatSettings["classStarts"] = {
 
 /** The bonus table from creatures.md 3.2. Starting numbers, to be tuned after playing. */
 export const STARTING_CLASS_BONUSES: Record<string, ClassBonus> = {
-  emberoth: { kind: "raiseStat", stat: "attack", percent: { 3: 10, 4: 20, 5: 30 } },
-  gravorn: { kind: "raiseStat", stat: "defense", percent: { 3: 3.5, 4: 7, 5: 10.5 } },
-  thalune: { kind: "teamHealing", percent: { 3: 6, 4: 12, 5: 18 } },
-  zephyrn: { kind: "raiseStat", stat: "speed", percent: { 3: 4, 4: 8, 5: 12 } },
-  noctharn: { kind: "luckyHitChance", percent: { 3: 25, 4: 40, 5: 55 } },
-  briaroth: { kind: "raiseStat", stat: "health", percent: { 3: 10, 4: 20, 5: 30 } },
+  emberoth: { kind: "raiseStat", stat: "attack", percent: { 3: 15, 4: 30 } },
+  gravorn: { kind: "raiseStat", stat: "defense", percent: { 3: 5, 4: 10 } },
+  thalune: { kind: "teamHealing", percent: { 3: 9, 4: 18 } },
+  zephyrn: { kind: "raiseStat", stat: "speed", percent: { 3: 6, 4: 12 } },
+  noctharn: { kind: "luckyHitChance", percent: { 3: 35, 4: 55 } },
+  briaroth: { kind: "raiseStat", stat: "health", percent: { 3: 15, 4: 30 } },
 };
 
 /** Starting settings, all Jason's (creatures.md 1.3, 3.1, 3.2 and 6.1). */
@@ -85,11 +85,11 @@ export interface ClassAndPurity {
   /** The id of the creature's class, or `WANDERYN_CLASS_ID`. */
   classId: string;
   /**
-   * How many of the five parts come from the creature's class, as a whole number.
+   * How many of the four parts come from the creature's class, as a whole number.
    * A Wanderyn has no parts of its own (1.3), so for a Wanderyn this is 0.
    */
   matchingParts: number;
-  /** The share of the five parts that match, from 0 to 1. 5 of 5 is 1, which is 100% (D-22). */
+  /** The share of the four parts that match, from 0 to 1. 4 of 4 is 1, which is 100% (D-22). */
   purity: number;
 }
 
@@ -109,7 +109,7 @@ export interface StatsAndHealing {
 export interface ClassAndStats extends ClassAndPurity, StatsAndHealing {}
 
 /**
- * Works out a creature's class and purity from its five genes (creatures.md 1.3).
+ * Works out a creature's class and purity from its four genes (creatures.md 1.3).
  *
  * `classes` is every class in the game, so each gene's skill can be traced to its class.
  * A creature belongs to a class when enough of its parts come from it; otherwise it is a Wanderyn.
@@ -172,7 +172,7 @@ export function statsFor(classId: string, matchingParts: number, settings: Creat
 }
 
 /**
- * Works out everything about a creature that follows from its five genes: its class, how many
+ * Works out everything about a creature that follows from its four genes: its class, how many
  * parts match, its purity, its five stats and its healing share.
  */
 export function classAndStats(
@@ -184,7 +184,7 @@ export function classAndStats(
   return { ...found, ...statsFor(found.classId, found.matchingParts, settings) };
 }
 
-/** Every number of matching parts a creature of a class can have: 3, 4 and 5 with the starting settings. */
+/** Every number of matching parts a creature of a class can have: 3 and 4 with the starting settings. */
 function bonusSteps(settings: CreatureStatSettings): number[] {
   const steps: number[] = [];
   for (let parts = settings.partsNeededForClass; parts <= BODY_PARTS.length; parts += 1) steps.push(parts);

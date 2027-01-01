@@ -1,6 +1,7 @@
 import type { Creature } from "../packages/contracts/src/index.ts";
 import { classAndStats, STARTING_CREATURE_STAT_SETTINGS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import {
+  homeOn,
   makeWildGroup,
   STARTING_WILD_GROUP_SETTINGS,
   tableOnMap,
@@ -97,7 +98,7 @@ export async function wildGroupOf(
   const settings = open > 0 ? STARTING_WILD_GROUP_SETTINGS : { ...STARTING_WILD_GROUP_SETTINGS, rareSkillChance: 0 };
   const drawn = open > 0 ? withRareSteps(table, open, steps) : table;
   const random = fightRandom(fight.seed);
-  return { table, group: makeWildGroup(tableOnMap(drawn, fight.position), classList(), settings, random.next), random };
+  return { table, group: makeWildGroup(tableOnMap(drawn, fight.position), classList(), settings, random.next, homeOn(table, fight.position)), random };
 }
 
 /** What a wild creature is called inside its battle, by its place in the group. */

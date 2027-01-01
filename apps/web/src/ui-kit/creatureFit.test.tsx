@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { BODY_FIT, CROWN_TOP, DEFAULT_PART_FIT, PART_FIT, crownReach, fitPart, partFit, type Piece, type Point } from "./creatureFit";
 import { CreatureSprite, buildCreatureLayers, type CreatureLayer, type CreaturePartSlot, type CreatureSpritePart } from "./index";
-import { CREATURE_CLASS_IDS, CREATURE_PART_SLOTS } from "./creatureRegistry";
+import { BODY_EYES, CREATURE_CLASS_IDS, CREATURE_PART_SLOTS } from "./creatureRegistry";
 
 const K = 96 / 512;
 const CLASSES = new URL("../../../../content/classes/", import.meta.url);
@@ -30,7 +30,10 @@ const layersOf = (body: string, part: CreaturePartSlot, skillId: string, more?: 
 describe("the measurements", () => {
   test("every part picture of the game is measured, and nothing else is listed", () => {
     for (const slot of CREATURE_PART_SLOTS) {
-      expect(Object.keys(PART_FIT[slot]).sort(), slot).toEqual(SKILLS.filter(({ part }) => part === slot).map(({ id }) => id).sort());
+      // The eyes are no skill: they are the picture that each body has of its own.
+      const pictures = slot === "eyes" ? Object.values(BODY_EYES).map((eyes) => eyes!.skillId) : SKILLS.filter(({ part }) => part === slot).map(({ id }) => id);
+      expect(pictures.length, slot).toBeGreaterThan(0);
+      expect(Object.keys(PART_FIT[slot]).sort(), slot).toEqual(pictures.sort());
     }
   });
 
@@ -62,8 +65,8 @@ describe("eyes", () => {
   test("each half lands on its own eye, and the far one is narrower but as tall", () => {
     for (const id of CREATURE_CLASS_IDS.filter((id) => id !== "emberoth")) {
       const { near, far } = BODY_FIT[id].eyes;
-      const pieces = fitPart(BODY_FIT[id], "eyes", "dew-eyes");
-      const { eye } = PART_FIT.eyes["dew-eyes"];
+      const pieces = fitPart(BODY_FIT[id], "eyes", "river-stare");
+      const { eye } = PART_FIT.eyes["river-stare"];
       expectAt(half(pieces, "near"), eye, near.at, `${id}, near eye`);
       expectAt(half(pieces, "far"), [256 - eye[0], eye[1]], far!.at, `${id}, far eye`);
       expect(half(pieces, "far").width, id).toBeLessThan(half(pieces, "near").width);
@@ -73,13 +76,13 @@ describe("eyes", () => {
   });
 
   test("Emberoth is seen from the side and has the near eye only, over plain skin for when it blinks", () => {
-    expect(layersOf("emberoth", "eyes", "spark-glance").map(({ id }) => id)).toEqual(["eyesSkin0-spark-glance", "eyes-spark-glance"]);
+    expect(layersOf("emberoth", "eyes", "ember-gaze").map(({ id }) => id)).toEqual(["eyesSkin0-ember-gaze", "eyes-ember-gaze"]);
   });
 
   test("the painted eyes go under plain skin of the same body, but never before the eye part is there", () => {
-    const layers = layersOf("wanderyn", "eyes", "spark-glance");
+    const layers = layersOf("wanderyn", "eyes", "ember-gaze");
     const skins = layers.filter(({ id }) => id.startsWith("eyesSkin"));
-    const eyes = layers.find(({ id }) => id === "eyes-spark-glance")!;
+    const eyes = layers.find(({ id }) => id === "eyes-ember-gaze")!;
     expect(skins.length).toBeGreaterThan(0);
     for (const skin of skins) {
       expect(skin.src).toBe("/assets/creatures/wanderyn/body.png");
@@ -87,19 +90,19 @@ describe("eyes", () => {
       expect(skin.zIndex).toBeLessThan(eyes.zIndex);
       expect(skin.ex).toBeUndefined();
     }
-    const first = renderToStaticMarkup(<CreatureSprite classId="wanderyn" parts={[{ classId: "emberoth", skillId: "spark-glance", part: "eyes" }]} />);
+    const first = renderToStaticMarkup(<CreatureSprite classId="wanderyn" parts={[{ classId: "emberoth", skillId: "ember-gaze", part: "eyes" }]} />);
     const drawn = (id: string): string => new RegExp(`<img[^>]*data-layer="${id}"[^>]*>`).exec(first)?.[0] ?? "";
-    expect(drawn("eyesSkin0-spark-glance")).toContain("anc-creature__layer--hidden");
-    expect(drawn("eyes-spark-glance")).toContain("<img");
-    expect(drawn("eyes-spark-glance")).not.toContain("anc-creature__layer--hidden");
+    expect(drawn("eyesSkin0-ember-gaze")).toContain("anc-creature__layer--hidden");
+    expect(drawn("eyes-ember-gaze")).toContain("<img");
+    expect(drawn("eyes-ember-gaze")).not.toContain("anc-creature__layer--hidden");
   });
 });
 
 describe("crowns", () => {
   test("every crown says how high it is painted, so that what stands above a creature starts over it", () => {
     expect(Object.keys(CROWN_TOP).sort()).toEqual(Object.keys(PART_FIT.crown).sort());
-    // Two tall pairs of horns on the body with the highest head go past its picture. A band of dew does not.
-    for (const horns of ["furnace-horns", "gale-horns"]) expect(crownReach(BODY_FIT.gravorn, horns), horns).toBeCloseTo(1.11, 1);
+    // Two tall crowns on the body with the highest head go past its picture. A band of dew does not.
+    for (const tall of ["storm-crown", "breath-plume"]) expect(crownReach(BODY_FIT.gravorn, tall), tall).toBeCloseTo(1.11, 1);
     expect(crownReach(BODY_FIT.thalune, "dew-drops")).toBeLessThan(0.95);
     // Never lower than the head itself, and a crown without a line counts too.
     for (const id of CREATURE_CLASS_IDS) {
@@ -193,7 +196,7 @@ describe("the layers", () => {
   });
 
   test("an EX part gleams on every piece and sparkles once", () => {
-    for (const [slot, skillId] of [["eyes", "dew-eyes"], ["crown", "ember-circlet"], ["crown", "bramble-horns"], ["mantle", "breeze-scarf"], ["crown", "sunfire-halo"]] as const) {
+    for (const [slot, skillId] of [["eyes", "river-stare"], ["crown", "ember-circlet"], ["crown", "bramble-horns"], ["mantle", "breeze-scarf"], ["crown", "sunfire-halo"]] as const) {
       const pieces = layersOf("thalune", slot, skillId, { ex: true }).filter(({ id }) => !id.startsWith("eyesSkin"));
       expect(pieces.every(({ ex }) => ex), skillId).toBe(true);
       expect(pieces.filter(({ sparkle }) => sparkle !== false), skillId).toHaveLength(1);

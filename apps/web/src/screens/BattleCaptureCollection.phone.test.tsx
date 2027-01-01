@@ -23,7 +23,7 @@ import { teamScreenCss } from "./teamScreenStyles";
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
 const PHONE_QUERY = `@media (max-width: ${PHONE_MAX_WIDTH})`;
-const SHORT_PHONE_QUERY = `@media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 620px)`;
+const SHORT_PHONE_QUERY = `@media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 700px)`;
 const EM_DASH = "\u2014";
 
 /** Extracts the body of the first `@media` block whose header starts with `query` and `{`. */
@@ -118,8 +118,8 @@ const OCEAN_MANTLE = makeSkill("ocean-mantle", "Ocean Mantle", {
   effects: [{ effect: "shield", strength: 26, turns: 2 }],
   cost: 8,
 });
-const SPARK_GLANCE = makeSkill("spark-glance", "Spark Glance", {
-  part: "eyes",
+const EMBER_LASH = makeSkill("ember-lash", "Ember Lash", {
+  part: "tail",
   target: "oneEnemy",
   effects: [{ effect: "strike", strength: 18 }],
 });
@@ -161,15 +161,14 @@ const ACTIVE_3V3_BATTLE: Battle = {
   kind: "wild",
   creatures: [
     makeFighter("mine-a", "player", "emberoth", "Emberoth", {
-      skills: [SUNFIRE, SPARK_GLANCE, FLAME_WHIP, OCEAN_MANTLE],
+      skills: [SUNFIRE, EMBER_LASH, FLAME_WHIP, OCEAN_MANTLE],
       effects: [{ kind: "empower", size: 20, turnsLeft: 2 }],
     }),
     makeFighter("mine-b", "player", "gravorn", "Gravorn", { skills: [OCEAN_MANTLE] }),
-    makeFighter("mine-c", "player", "thalune", "Thalune", { skills: [SPARK_GLANCE] }),
+    makeFighter("mine-c", "player", "thalune", "Thalune", { skills: [EMBER_LASH] }),
     makeFighter("wild-1", "wild", "noctharn", "Noctharn", {
       skills: [
         makeHidden("wild-1", "crown"),
-        makeHidden("wild-1", "eyes"),
         FLAME_WHIP,
         makeHidden("wild-1", "mantle"),
         makeHidden("wild-1", "tail"),
@@ -187,12 +186,15 @@ const ACTIVE_3V3_BATTLE: Battle = {
     rest: { gives: 2 },
     moves: [
       asMove(SUNFIRE, null),
-      asMove(SPARK_GLANCE, ["wild-1", "wild-2", "wild-3"]),
+      asMove(EMBER_LASH, ["wild-1", "wild-2", "wild-3"]),
       asMove(FLAME_WHIP, ["wild-1", "wild-2", "wild-3"]),
       PLAIN_MOVE,
     ],
   },
   upcomingTurns: ["mine-a", "wild-1", "mine-b", "wild-2", "mine-c", "wild-3"],
+  upcomingRounds: [1, 1, 1, 1, 1, 1],
+  round: 1,
+  suddenDeath: { startsAfterRound: 10, share: 0 },
   tieBreakOrder: ["mine-a", "wild-1", "mine-b", "wild-2", "mine-c", "wild-3"],
   eventsFrom: 0,
   events: [
@@ -231,6 +233,9 @@ const WON_BATTLE: Battle = {
   status: "over",
   turn: null,
   upcomingTurns: [],
+  upcomingRounds: [],
+  round: 1,
+  suddenDeath: { startsAfterRound: 10, share: 0 },
   result: "win",
   endedBy: "played",
   runAway: null,
@@ -295,6 +300,7 @@ const SAMPLE_ME: NonNullable<Me> = {
   displayName: "Jasper",
   day: "2026-12-28",
   energy: 50,
+  energyEndsToday: 0,
   resetsAt: Date.parse("2026-12-28T16:00:00Z"),
   totalLevel: 24,
 };
@@ -339,7 +345,6 @@ const SAMPLE_COLLECTION: Collection = [
           ...({ originStory: "First kindled above the high shrine stones." } as object),
         } as NonNullable<CollectionPart["skill"]>,
       }),
-      makeCollectionPart("eyes", { skillId: "spark-glance" }),
       makeCollectionPart("arms", { skillId: "flame-whip" }),
       makeCollectionPart("mantle", { skillId: "ember-cloak" }),
       makeCollectionPart("tail", { skillId: "cinder-lash" }),
@@ -351,13 +356,13 @@ const SAMPLE_COLLECTION: Collection = [
     readable: true,
     classId: "thalune",
     className: "Thalune",
-    matchingParts: 4,
-    purity: 0.8,
+    matchingParts: 3,
+    purity: 0.75,
     stats: { health: 115, attack: 14, defense: 14, speed: 15, luck: 0.1 },
     teamHealingShare: 0.12,
     locked: null,
     teamPosition: 2,
-    parts: (["crown", "eyes", "arms", "mantle", "tail"] as const).map((slot) => makeCollectionPart(slot)),
+    parts: (["crown", "arms", "mantle", "tail"] as const).map((slot) => makeCollectionPart(slot)),
   },
   {
     id: "col-3" as CollectionCreature["id"],
@@ -371,7 +376,7 @@ const SAMPLE_COLLECTION: Collection = [
     teamHealingShare: 0,
     locked: "This creature is locked. You can use it again at total level 30.",
     teamPosition: null,
-    parts: (["crown", "eyes", "arms", "mantle", "tail"] as const).map((slot) => makeCollectionPart(slot)),
+    parts: (["crown", "arms", "mantle", "tail"] as const).map((slot) => makeCollectionPart(slot)),
   },
 ];
 
@@ -440,18 +445,20 @@ describe("What holds for the whole fight on a phone (#172)", () => {
 });
 
 describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
-  test("three against three stand on the painting without touching, and their Health can be read", () => {
-    const at = (slot: number) => {
-      const body = rule(phoneCss, `.anc-b-team[data-team-size="3"] > [data-slot="${slot}"]`);
-      return { x: Number(/--in: ([\d.]+)cqw/.exec(body)![1]), y: Number(/--up: (?:calc\()?([\d.]+)cqh/.exec(body)![1]) };
-    };
-    const places = [0, 1, 2].map(at);
-    // Each is at most 30% wide, so one side ends before the middle of the screen.
-    expect(rule(phoneCss, ".anc-b-figure")).toContain("--fighter: min(30cqw, 29cqh)");
-    for (const { x } of places) expect(x + 30).toBeLessThanOrEqual(50);
-    // They stand above each other, each with room for a whole figure.
-    expect(places[0].y - places[1].y).toBeGreaterThanOrEqual(29);
-    expect(places[1].y - places[2].y).toBeGreaterThanOrEqual(29);
+  test("three against three stand in two rows, with every Health bar of a side in one line", () => {
+    // A third of the width each, side by side, and theirs above yours.
+    expect(rule(phoneCss, ".anc-b-arena")).toContain("--side: min(33.333cqw, 150px)");
+    const body = rule(phoneCss, ".anc-b-team > .anc-b-figure.anc-b-figure");
+    expect(body).toContain("left: calc(50cqw + var(--at) * var(--side) - var(--fighter) / 2)");
+    expect(body).toContain("--up: 38px");
+    expect(rule(phoneCss, ".anc-b-team--wild > .anc-b-figure.anc-b-figure")).toContain("--up: var(--row)");
+    const at = (slot: number) => Number(/--at: (-?[\d.]+)/.exec(rule(phoneCss, `.anc-b-team[data-team-size="3"] > .anc-b-figure[data-slot="${slot}"]`))![1]);
+    expect([at(0), at(2)]).toEqual([-1, 1]); // and the second one in the middle
+    // Nobody is wider than a third, and heads stay under the bars on a low phone.
+    expect(rule(phoneCss, ".anc-b-figure")).toContain("--fighter: min(33cqw, 100cqh - var(--row) - 24px - var(--bars), 150px)");
+    // The bars do not follow the heads: theirs are along the top, yours along the bottom.
+    expect(rule(phoneCss, ".anc-b-figure .anc-b-plate")).toContain("bottom: -32px");
+    expect(rule(phoneCss, ".anc-b-figure--wild .anc-b-plate")).toContain("top: calc(var(--fighter) + var(--row) - 100cqh + var(--bars))");
     // Every class is as tall as the others, by how tall its body is painted, so that nobody is tiny.
     expect(rule(phoneCss, ".anc-b-figure")).toContain("--scale: calc(var(--anc-even, 1)");
     const painted = { gravorn: 460, briaroth: 368, emberoth: 409, noctharn: 419, thalune: 388, zephyrn: 327, wanderyn: 306 };
@@ -463,19 +470,25 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
     expect(rule(phoneCss, ".anc-b-hp > b")).toContain("font-size: 0.8rem");
   });
 
-  test("the six moves are two rows of three equal cards, with nothing to swipe or scroll", () => {
-    expect(rule(phoneCss, ".anc-b-hand")).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
+  test("the four skills are two rows of two equal cards filled by their painting, with nothing to swipe or scroll", () => {
+    expect(rule(phoneCss, ".anc-b-hand")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+    // The two buttons look small, and can be pressed a little outside their edge.
+    const tall = Number(/height: (\d+)px/.exec(rule(phoneCss, ".anc-b-act.anc-button"))![1]);
+    const [, above, aside] = /inset: -(\d+)px -(\d+)px/.exec(rule(phoneCss, ".anc-b-act.anc-button::after"))!.map(Number);
+    expect(tall + 2 * above!).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
+    // Not so far that a press on one lands on the other.
+    expect(Number(/[; ]gap: (\d+)px/.exec(rule(phoneCss, ".anc-b-acts"))![1])).toBeGreaterThanOrEqual(2 * aside!);
     expect(rule(phoneCss, ".anc-b-deck")).not.toContain("overflow");
     // On a phone a move is its picture and its name. The words are above the hand, in a place that keeps its height.
     const kitPhone = mediaBlock(creatureLookCss, PHONE_QUERY);
     expect(rule(kitPhone, ".anc-slot__card")).toContain("display: none");
     expect(rule(kitPhone, ".anc-slot__mini")).toContain("display: block");
-    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("min-height: 104px");
-    // Nothing of them is cut off, also where a name or the words take one line more.
-    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("height: auto");
-    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("overflow: visible");
-    // The smallest phones get smaller pictures instead of a scrolling page.
-    expect(rule(shortPhoneCss, ".anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none")).toContain("height: 34px");
+    // One thin line over the cards, and nothing else: the height is for the cards, and grows with the phone.
+    expect(rule(phoneCss, ".anc-b-whose")).toContain("height: 36px");
+    expect(rule(phoneCss, ".anc-b-shell")).toMatch(/--card-tall: clamp\(84px, .*dvh.*, 160px\)/);
+    expect(rule(phoneCss, ".anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none")).toContain("height: var(--card-tall)");
+    // What a picked skill does comes up over the stage, and a press goes through it.
+    expect(rule(phoneCss, ".anc-b-deck .anc-b-say--picked")).toContain("pointer-events: none");
   });
 
   test("renders pre-battle boss shrine, active 3v3 battle with layered sprites, targeting, and skill inspector inside mobile AppShell", () => {
@@ -504,7 +517,7 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
     expect(activeHtml).toContain("anc-creature-sprite");
     expect(activeHtml).toContain("anc-creature__layer");
     expect(activeHtml).toContain("anc-b-card-hand");
-    expect(activeHtml.match(/class="anc-slot anc-b-move/g)).toHaveLength(5);
+    expect(activeHtml.match(/class="anc-slot anc-b-move/g)).toHaveLength(4);
     expect(heardButtons(activeHtml).map(({ label }) => label)).toEqual(expect.arrayContaining(["Run away", "What happened"]));
     expect(renderToStaticMarkup(<BattleScreen view={ACTIVE_3V3_BATTLE} onLeave={() => {}} />)).not.toContain(EM_DASH);
 

@@ -203,7 +203,7 @@ describe("HowToPlayGuide content and SSR semantics (#526)", () => {
   test("includes all 8 agreed Round #359 beginner tips across the 3 tabs with zero em dashes", () => {
     const expectedTips = [
       "Do something real and tick it. You get XP and energy.",
-      "Walking costs energy. What is left is gone tomorrow.",
+      "Walking costs energy. It lasts until the end of the next day.",
       "Creatures hide in wild growth. Paths are safe.",
       "The blue number is what a skill costs. Rest to get mana.",
       "A ? is a skill you have not seen yet.",

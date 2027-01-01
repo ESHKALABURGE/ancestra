@@ -24,6 +24,15 @@ function isJpeg(file: ArrayBuffer): boolean {
   return first === 0xff && second === 0xd8 && third === 0xff;
 }
 
+/** No camera in a phone is older than this, and one that lost its clock often starts at 1970 or 1980. */
+const EARLIEST_TAKEN = Date.UTC(2000, 0, 1);
+/**
+ * The time a browser says a photo was taken, if it can be true: a whole number, not long ago and not ahead by more than a
+ * day, for a clock that is off. Anything else is left out and the photo is kept, so a wrong clock never stops a player.
+ */
+const likelyTaken = (at: number | undefined, now: number): { takenAt?: number } =>
+  at !== undefined && Number.isInteger(at) && at >= EARLIEST_TAKEN && at <= now + DAY ? { takenAt: at } : {};
+
 /** Which of the two photos of an entry is meant. There is no third place. A browser from before the second one names none. */
 const place = v.optional(v.union(v.literal(1), v.literal(2)));
 type Place = 1 | 2;
@@ -56,16 +65,20 @@ async function ownEntry(ctx: MutationCtx, entryId: Id<"activityLogs">): Promise<
   return log;
 }
 
-/** Puts a photo on the player's own entry. One that was in the same place before is deleted. */
+/**
+ * Puts a photo on the player's own entry. One that was in the same place before is deleted. `takenAt` can be made up, so
+ * it is only ever shown: it never counts for XP, for energy, or for whether a task is allowed.
+ */
 export const add = mutation({
-  args: { entryId: v.id("activityLogs"), photo: v.bytes(), place },
-  handler: async (ctx, { entryId, photo, place = 1 }) => {
+  args: { entryId: v.id("activityLogs"), photo: v.bytes(), place, takenAt: v.optional(v.number()) },
+  handler: async (ctx, { entryId, photo, place = 1, takenAt }) => {
     const log = await ownEntry(ctx, entryId);
     if (photo.byteLength > PHOTO_MAX_BYTES) throw new ConvexError("That photo is too big.");
     if (!isJpeg(photo)) throw new ConvexError("That file is not a photo.");
     await dropPhoto(ctx, log, place);
     const storageId = await ctx.storage.store(new Blob([photo], { type: "image/jpeg" }));
-    await ctx.db.patch(entryId, { [FIELD[place]]: { storageId, addedAt: Date.now() } });
+    const addedAt = Date.now();
+    await ctx.db.patch(entryId, { [FIELD[place]]: { storageId, addedAt, ...likelyTaken(takenAt, addedAt) } });
   },
 });
 

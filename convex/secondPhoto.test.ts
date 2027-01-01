@@ -24,7 +24,7 @@ test("an entry has room for no photo, one, the other, or both, and each is found
     await ctx.db.patch(entryId, { secondPhoto: await photo(5) });
     expect(await fits()).toBe(true);
     expect([(await oldFirst()).length, (await oldSecond()).length]).toEqual([0, 1]);
-    await ctx.db.patch(entryId, { photo: await photo(20) });
+    await ctx.db.patch(entryId, { photo: { ...(await photo(20)), takenAt: 15 } });
     expect(await fits()).toBe(true);
     // The first is too young, the second is not.
     expect([(await oldFirst()).length, (await oldSecond()).length]).toEqual([0, 1]);

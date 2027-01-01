@@ -37,7 +37,7 @@ export interface NewEffect {
   kind: EffectKind;
   /** How strong it is. What the number means for each kind is on `ActiveEffect.size`. Use 0 for Stun, Provoke and Invisible. */
   size: number;
-  /** How many of the creature's own turns it lasts. Nothing for Stun. */
+  /** How many rounds it lasts, counting this one. Nothing for Stun. */
   turns: number | null;
   /** The creature that is putting it there. */
   byId: string;
@@ -113,7 +113,7 @@ export function newEffectFrom(
         ...from,
       };
     case "invisible":
-      return { kind: "invisible", size: 0, turns: rules.settings.invisibleTurns, ...from };
+      return { kind: "invisible", size: 0, turns: rules.settings.invisibleRounds, ...from };
     case "empowerExpose":
       return { kind: effect.kind, size: effect.strength, turns: effect.turns, ...from };
     default:
@@ -190,8 +190,8 @@ export function landEffect(
     target.cannotBeStunned = true;
   }
   if (effect.kind === "invisible") {
-    // Rule 2: it must be targetable for one full turn of its own before it can be invisible again.
-    if (effectOn(target, "invisible") || target.turnsUntilItCanHide > 0) return nothing("mustBeSeenFirst");
+    // Rule 2: it must be targetable for one full round before it can be invisible again.
+    if (effectOn(target, "invisible") || target.roundsUntilItCanHide > 0) return nothing("mustBeSeenFirst");
     // Rule 1: the last targetable creature on a side cannot become invisible.
     const others = living(working, target.side).filter((ally) => ally.id !== target.id && canBeTargeted(ally));
     if (others.length === 0) return nothing("lastTargetable");
@@ -202,15 +202,13 @@ export function landEffect(
     removeEffect(working, target, "invisible", "cancelled", from, rules, events);
   }
 
-  // The turn an effect lands in does not count towards its timer.
-  const countsFromNextTurn = working.actorId === target.id;
   if (!existing) {
-    target.effects.push({ ...effect, turnsLeft: effect.turns, countsFromNextTurn });
+    target.effects.push({ ...effect, turnsLeft: effect.turns });
     events.push({ type: "effectApplied", ...from, targetId, effect: effect.kind, size: effect.size, turns: effect.turns });
   } else {
     // A stronger one takes its place, and one just as strong restarts the timer, for whichever of the two is longer.
     const stays = effect.size > existing.size || (effect.turns ?? 0) >= (existing.turns ?? 0) ? effect : existing;
-    Object.assign(existing, { ...stays, turnsLeft: stays.turns, countsFromNextTurn });
+    Object.assign(existing, { ...stays, turnsLeft: stays.turns });
     events.push({ type: "effectRefreshed", ...from, targetId, effect: stays.kind, size: stays.size, turns: stays.turns });
   }
   if (effect.kind === "speedUp" || effect.kind === "speedDown") refreshSpeed(working, target, rules);
@@ -238,9 +236,8 @@ export function removeEffect(
     skillId: from?.skillId ?? null,
   });
   if (kind === "invisible") {
-    // Removed in the middle of its own turn, that turn is not a full turn of being targetable.
-    const thisTurn = working.actorId === fighter.id ? 1 : 0;
-    fighter.turnsUntilItCanHide = rules.settings.seenTurnsBeforeHidingAgain + thisTurn;
+    // The round it was still hidden in is not a full round of being targetable.
+    fighter.roundsUntilItCanHide = rules.settings.seenRoundsBeforeHidingAgain + 1;
   }
   if (kind === "speedUp" || kind === "speedDown") refreshSpeed(working, fighter, rules);
 }
@@ -295,8 +292,8 @@ export function runBuiltIn(
 }
 
 /**
- * The end of one of a creature's own turns, real or lost: every timer on it counts down, and an
- * effect whose timer runs out leaves. An effect that landed during this turn does not count it.
+ * The end of a round for one creature: every timer on it counts down by one, and an effect whose timer runs out
+ * leaves. The round an effect landed in counts, so the number on it always goes down when a round ends.
  */
 export function countDownEffects(
   working: WorkingBattle,
@@ -304,18 +301,14 @@ export function countDownEffects(
   rules: BattleRules,
   events: BattleEvent[],
 ): void {
-  if (fighter.turnsUntilItCanHide > 0) fighter.turnsUntilItCanHide -= 1;
+  if (fighter.roundsUntilItCanHide > 0) fighter.roundsUntilItCanHide -= 1;
   for (const effect of [...fighter.effects]) {
     if (effect.turnsLeft === null) continue;
-    if (effect.countsFromNextTurn) {
-      effect.countsFromNextTurn = false;
-      continue;
-    }
     effect.turnsLeft -= 1;
     if (effect.turnsLeft > 0) continue;
     fighter.effects = fighter.effects.filter((other) => other !== effect);
     events.push({ type: "effectExpired", targetId: fighter.id, effect: effect.kind });
-    if (effect.kind === "invisible") fighter.turnsUntilItCanHide = rules.settings.seenTurnsBeforeHidingAgain;
+    if (effect.kind === "invisible") fighter.roundsUntilItCanHide = rules.settings.seenRoundsBeforeHidingAgain;
     if (effect.kind === "speedUp" || effect.kind === "speedDown") refreshSpeed(working, fighter, rules);
   }
 }

@@ -1,12 +1,12 @@
 // Undiscovered skill "?" card (#196, D-75).
 // Hides skill name and description while keeping the body-part slot clear (the physical part remains visible on the creature).
-import { PART_SLOT_META, type CreaturePartSlot } from "./creatureRegistry";
+import { PART_SLOT_META, type BodyPartSlot } from "./creatureRegistry";
 import { cx } from "./cx";
 import { PixelIcon } from "./PixelIcon";
 
 export interface MysterySkillCardProps {
-  /** Which body-part slot holds this undiscovered skill ("crown" | "eyes" | "arms" | "mantle" | "tail"). */
-  part: CreaturePartSlot;
+  /** Which body-part slot holds this undiscovered skill ("crown" | "arms" | "mantle" | "tail"). */
+  part: BodyPartSlot;
   /** Optional EX indicator if an undiscovered EX variant is marked (still hides name & effect). */
   ex?: boolean;
   /** Compact inline layout for tight battle & PvP draft lists. */

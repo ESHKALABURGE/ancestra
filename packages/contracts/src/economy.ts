@@ -73,16 +73,19 @@ export const economySchema = z
         maxTotalLevel: price,
         breeding: price,
         firstLockedRegion: price,
+        /** The awakened boss, which stands in the locked region. */
+        awakenedBoss: price,
         /** For each region with rare skills, the total level of each step in which they open there. */
         rareSkillSteps: z.record(z.string(), z.array(price).min(1)),
         /** The server always asks for the boss as well (D-32), so the file may not say anything else. */
         firstLockedRegionRequiresBossWin: z.literal(true),
       })
       .superRefine((unlocks, ctx) => {
-        const { breeding, firstLockedRegion, rareSkillSteps } = unlocks;
+        const { breeding, firstLockedRegion, awakenedBoss, rareSkillSteps } = unlocks;
         const levels: [path: (string | number)[], level: number][] = [
           [["breeding"], breeding],
           [["firstLockedRegion"], firstLockedRegion],
+          [["awakenedBoss"], awakenedBoss],
           ...Object.entries(rareSkillSteps).flatMap(([region, steps]) => steps.map((level, step): [(string | number)[], number] => [["rareSkillSteps", region, step], level])),
         ];
         for (const [path, level] of levels) {

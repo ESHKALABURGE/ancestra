@@ -37,23 +37,23 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     const filePath = resolve(process.cwd(), "apps/web/src/screens/battleScreenStyles.ts");
     const source = readFileSync(filePath, "utf8");
 
-    const flaggedFive = ["dew-trail", "pebble-knuckles", "spark-glance", "seed-husk", "breath-plume"];
+    const flaggedFive = ["dew-trail", "pebble-knuckles", "ember-lash", "seed-husk", "breath-plume"];
     for (const id of flaggedFive) {
       expect(source, `Expected flagged skill ID '${id}' to be removed from battleScreenStyles.ts`).not.toContain(id);
     }
 
-    // Verify ZERO of the 150 practice skill IDs are hardcoded anywhere in battleScreenStyles.ts.
+    // Verify ZERO of the 96 practice skill IDs are hardcoded anywhere in battleScreenStyles.ts.
     const allPracticeIds = Object.keys(SKILL_VISUAL_LOOKUP);
-    expect(allPracticeIds).toHaveLength(150);
+    expect(allPracticeIds).toHaveLength(96);
     for (const id of allPracticeIds) {
       expect(source, `Unexpected practice skill ID '${id}' hardcoded in battleScreenStyles.ts`).not.toContain(id);
     }
 
-    // Wanderyn still gets a clean 5-part multi-element default rig derived by slot + class.
+    // Wanderyn still gets a clean 4-part multi-element default rig derived by slot + class.
     const wanderynParts = resolveDefaultClassParts("wanderyn");
-    expect(wanderynParts).toHaveLength(5);
-    expect(wanderynParts.map((p) => p.part)).toEqual(["crown", "eyes", "arms", "mantle", "tail"]);
-    expect(wanderynParts.map((p) => p.classId)).toEqual(["zephyrn", "emberoth", "gravorn", "briaroth", "thalune"]);
+    expect(wanderynParts).toHaveLength(4);
+    expect(wanderynParts.map((p) => p.part)).toEqual(["crown", "arms", "mantle", "tail"]);
+    expect(wanderynParts.map((p) => p.classId)).toEqual(["zephyrn", "gravorn", "briaroth", "thalune"]);
   });
 
   test("BattleScreen and battleScreenStyles strictly honor Season 1 server skill metadata and rare art URLs", () => {
@@ -152,6 +152,9 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
         moves: [{ ...seasonSkill, targets: ["w1"] }],
       },
       upcomingTurns: ["p1", "w1"],
+      upcomingRounds: [1, 1],
+      round: 1,
+      suddenDeath: { startsAfterRound: 10, share: 0 },
       tieBreakOrder: ["p1", "w1"],
       eventsFrom: 0,
       events: [],
@@ -241,15 +244,6 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
           rarePartArtUrl: "https://cdn.ancestra.test/s1/cloud-sovereign-part.png",
         },
         {
-          part: "eyes",
-          skillId: "s1-zephyrn-eyes",
-          name: "Mist Sight",
-          description: "Sharpens focus through fog.",
-          classId: "zephyrn",
-          rarity: "common",
-          artAssetKey: "breeze-eyes",
-        },
-        {
           part: "arms",
           skillId: "s1-zephyrn-arms",
           name: "Gale Talons",
@@ -265,7 +259,7 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
           description: "Deflects incoming gusts.",
           classId: "zephyrn",
           rarity: "common",
-          artAssetKey: "gale-cloak",
+          artAssetKey: "breeze-scarf",
         },
         {
           part: "tail",
@@ -274,7 +268,7 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
           description: "Boosts team speed.",
           classId: "zephyrn",
           rarity: "common",
-          artAssetKey: "gust-tail",
+          artAssetKey: "breath-ribbon",
         },
       ],
     } as unknown as Starter;
@@ -287,10 +281,10 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
       artUrl: "https://cdn.ancestra.test/s1/cloud-sovereign-part.png",
     });
     expect(parts[1]).toMatchObject({
-      skillId: "s1-zephyrn-eyes",
+      skillId: "s1-zephyrn-arms",
       classId: "zephyrn",
-      part: "eyes",
-      artAssetKey: "breeze-eyes",
+      part: "arms",
+      artAssetKey: "gust-slicers",
     });
 
     const cards = resolveStarterSkillCards(seasonStarter);
@@ -302,17 +296,17 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
       originStory: "Woven above the highest ridge.",
     });
     expect(cards[1]).toMatchObject({
-      name: "Mist Sight",
+      name: "Gale Talons",
       rare: false,
-      rarity: "common",
-      artUrl: "/assets/skill-cards/zephyrn/breeze-eyes.png",
+      rarity: "uncommon",
+      artUrl: "/assets/skill-cards/zephyrn/gust-slicers.png",
     });
 
     const html = renderToStaticMarkup(<StarterScreen starter={seasonStarter} onContinue={() => {}} />);
     expect(html).toContain("Cloud Sovereign");
     expect(html).toContain('src="https://cdn.ancestra.test/s1/cloud-sovereign-card.png"');
     expect(html).toContain('src="https://cdn.ancestra.test/s1/cloud-sovereign-part.png"');
-    expect(html).toContain('src="/assets/skill-cards/zephyrn/breeze-eyes.png"');
+    expect(html).toContain('src="/assets/skill-cards/zephyrn/gust-slicers.png"');
     expect(html).not.toContain("\u2014");
     // The story is read after a press on the card.
     expect(renderToStaticMarkup(<SkillWords card={cards[0]} />)).toContain("Woven above the highest ridge.");
@@ -410,6 +404,9 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
         moves: [{ ...seasonPvpSkill, targets: ["b1"] }],
       },
       upcomingTurns: ["a1", "b1"],
+      upcomingRounds: [1, 1],
+      round: 1,
+      suddenDeath: { startsAfterRound: 10, share: 0 },
       tieBreakOrder: ["a1", "b1"],
       eventsFrom: 0,
       events: [],
@@ -492,6 +489,9 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
       ],
       turn: null,
       upcomingTurns: ["p1", "w1"],
+      upcomingRounds: [1, 1],
+      round: 1,
+      suddenDeath: { startsAfterRound: 10, share: 0 },
       tieBreakOrder: ["p1", "w1"],
       eventsFrom: 0,
       events: [],
@@ -588,6 +588,9 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
       ],
       turn: null,
       upcomingTurns: ["a1", "b1"],
+      upcomingRounds: [1, 1],
+      round: 1,
+      suddenDeath: { startsAfterRound: 10, share: 0 },
       tieBreakOrder: ["a1", "b1"],
       eventsFrom: 0,
       events: [],

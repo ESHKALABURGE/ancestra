@@ -103,18 +103,18 @@ describe("creatures", () => {
   const gene = { skillId: "a", ex: false, exPoints: 0 };
   const creature = {
     ownerId: "p",
-    genes: { crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene },
+    genes: { crown: gene, arms: gene, mantle: gene, tail: gene },
     origin: "bred",
     parentIds: ["x", "y"],
     breedCount: 0,
     createdAt: 0,
   };
-  test("have all five genes, and either two parents or none", () => {
+  test("have all four genes, and either two parents or none", () => {
     expect(ok(creatureSchema, creature)).toBe(true);
     expect(ok(creatureSchema, { ...creature, origin: "captured", parentIds: [] })).toBe(true);
     expect(ok(creatureSchema, { ...creature, parentIds: ["x"] })).toBe(false);
-    const { tail: _tail, ...four } = creature.genes;
-    expect(ok(creatureSchema, { ...creature, genes: four })).toBe(false);
+    const { tail: _tail, ...three } = creature.genes;
+    expect(ok(creatureSchema, { ...creature, genes: three })).toBe(false);
   });
   test("may have a name of their own, which is never blank or too long", () => {
     const named = (name: unknown) => ok(creatureSchema, { ...creature, name });
