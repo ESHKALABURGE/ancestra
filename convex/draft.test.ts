@@ -423,13 +423,12 @@ test("the other player's picked creature shows its class, and a \"?\" for each s
   expect((await view(tala.person)).yourPicks).toEqual([{ ...creature, parts: readable }]);
   expect(readable.map((part) => part.skill?.name)).toEqual([
     "Placeholder Red Crown 1",
-    "Placeholder Red Eyes 1",
     "Placeholder Red Arms 1",
     "Placeholder Red Mantle 1",
     "Placeholder Red Tail 1",
   ]);
   expect(readable[0].skill?.description).toBe("Made-up words of Placeholder Red Crown 1.");
-  // Luis owns no red creature and has seen none of these used, so he is sent the class and five "?" cards, and
+  // Luis owns no red creature and has seen none of these used, so he is sent the class and four "?" cards, and
   // no id, name or words of a skill anywhere in the answer.
   expect((await view(luis.person)).theirPicks).toEqual([{ ...creature, parts: readable.map(({ part }) => hidden(part)) }]);
   const text = await sentTo(luis.person);
@@ -440,7 +439,7 @@ test("the other player's picked creature shows its class, and a \"?\" for each s
     expect(text).not.toContain(skill!.description);
   }
 
-  // Once he has discovered one, he is sent that card and still nothing about the other four. The EX version is
+  // Once he has discovered one, he is sent that card and still nothing about the other three. The EX version is
   // discovered separately, so knowing it does not show the plain one.
   await t.run((ctx) =>
     ctx.db.patch(luis.id, { discovered: [{ skillId: "placeholder-red-arms-1", ex: false }, { skillId: "placeholder-red-tail-1", ex: true }] }),

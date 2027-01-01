@@ -554,7 +554,7 @@ export interface MatchCreatureView {
   /** What is on it right now. `turnsLeft` is null for an effect with no timer (Stun). */
   effects: { kind: EffectKind; size: number; turnsLeft: number | null }[];
   /**
-   * Its five skills, in body-part order. For the player's own creature each says the mana it costs. For
+   * Its four skills, in body-part order. For the player's own creature each says the mana it costs. For
    * the other player's creature, a skill this player has not discovered is a "?" card that says only which body part
    * it is, and not what it costs (#197).
    */
@@ -643,7 +643,7 @@ async function shownPlayer(ctx: Reader, playerId: PlayerId): Promise<MatchPlayer
  * A creature in a match as it is sent to a browser. This is the ONE place that happens, for a player's own
  * creatures and the other player's alike.
  *
- * The other player's creature is sent with five cards, as the draft already showed them (`asDraftCreature` in
+ * The other player's creature is sent with four cards, as the draft already showed them (`asDraftCreature` in
  * convex/draft.ts): the real card for a skill this player has discovered, and a "?" card for any other, which
  * does not say what the skill costs. Never sent for any creature: its genes, stats, turn bar or EX points.
  * `known` is everything the viewer has discovered, and `name` is the creature's own name, if it has one.

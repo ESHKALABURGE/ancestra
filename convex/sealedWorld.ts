@@ -33,7 +33,7 @@ export interface World {
 export const skillsById = (classes: readonly CreatureClass[]): ReadonlyMap<string, CreatureSkill> =>
   new Map(classes.flatMap(({ skills }) => skills).map((skill) => [skill.id, skill]));
 
-/** The five parts of a sealed file, by the name a failure gives. */
+/** The four parts of a sealed file, by the name a failure gives. */
 export type SealedPart = "classes" | "regions" | "encounterTables" | "bosses" | "pictures";
 
 /** Thrown for a world that fails its check. It names the part and nothing else, so it is safe to show or save. */

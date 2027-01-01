@@ -2,7 +2,7 @@
 
 **Owner:** Jason
 
-One JSON file per creature class containing its theme, stat bonus, five fixed body slots, skills, and EX versions (`D-20`–`D-26`, `D-49`). Design one class completely first as the pattern, then add remaining classes one pull request at a time.
+One JSON file per creature class containing its theme, stat bonus, four fixed body slots, skills, and EX versions (`D-20`–`D-26`, `D-49`). Design one class completely first as the pattern, then add remaining classes one pull request at a time.
 
 **The pattern is [`emberoth.json`](emberoth.json).** Copy its layout for the other five classes. `npm run validate:content` checks every file here against the shared shape in `packages/contracts/src/creatures.ts`.
 
@@ -11,7 +11,7 @@ One JSON file per creature class containing its theme, stat bonus, five fixed bo
 | Field | What it means |
 |---|---|
 | `bonus` | What the class bonus adds at each step, in percent: once at 3 matching parts, twice at 4, three times at 5 (`docs/design/creatures.md` section 3.2). The names are `attack`, `defense`, `speed`, `health`, `luck` (added to the chance of a lucky hit) and `teamHealing` (the share of its damage that Thalune heals). |
-| `part` | The body part. Each class has five skills for each of the five parts. |
+| `part` | The body part. `crown`, `arms`, `mantle` or `tail`. Each class has four skills for each part: two common, one uncommon and one rare. |
 | `tier` | 1 is common, 2 is uncommon, 3 is rare. |
 | `rare` | True when the skill is found only in particular regions (`D-28`). For now every tier 3 skill is marked. Card #136 makes the final choice. |
 | `cost` | How much mana the skill costs, from 0 to 10. The EX version costs the same. The content check asks for it on every skill. |

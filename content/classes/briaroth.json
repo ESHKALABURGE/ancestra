@@ -3,7 +3,7 @@
   "name": "Briaroth",
   "theme": "Seed. Briaroth planted a few seeds every day in the bare ground, long before anything grew. Their descendants still have that patience: they trap enemies by slowing them or costing them a turn.",
   "bonus": {
-    "health": 10
+    "health": 15
   },
   "skills": [
     {
@@ -46,27 +46,6 @@
       "exEffects": [
         { "effect": "stun" },
         { "effect": "recovery", "strength": 20, "turns": 3 }
-      ]
-    },
-    {
-      "id": "vine-crown",
-      "classId": "briaroth",
-      "part": "crown",
-      "name": "Vine Crown",
-      "tier": 2,
-      "rare": false,
-      "cost": 5,
-      "target": "oneEnemy",
-      "description": "Stuns an enemy and slows it.",
-      "exDescription": "Slows more.",
-      "originStory": "Briaroth took a nap under a young vine and woke up wearing it. It took all afternoon to get loose, and they were very proud of it.",
-      "effects": [
-        { "effect": "stun" },
-        { "effect": "speed", "direction": "down", "strength": 25, "turns": 4 }
-      ],
-      "exEffects": [
-        { "effect": "stun" },
-        { "effect": "speed", "direction": "down", "strength": 30, "turns": 4 }
       ]
     },
     {
@@ -114,107 +93,6 @@
       ]
     },
     {
-      "id": "seed-eyes",
-      "classId": "briaroth",
-      "part": "eyes",
-      "name": "Seed Eyes",
-      "tier": 1,
-      "rare": false,
-      "cost": 1,
-      "target": "self",
-      "description": "Heals you over time and makes you hit harder.",
-      "exDescription": "Makes you hit even harder.",
-      "originStory": "Briaroth watched the bare ground every day, long before there was anything to see. The sun shone on them both, and both of them grew.",
-      "effects": [
-        { "effect": "recovery", "strength": 10, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 25, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "recovery", "strength": 10, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 3 }
-      ]
-    },
-    {
-      "id": "sprout-gaze",
-      "classId": "briaroth",
-      "part": "eyes",
-      "name": "Sprout Gaze",
-      "tier": 1,
-      "rare": false,
-      "cost": 2,
-      "target": "oneAlly",
-      "description": "Heals a friend.",
-      "exDescription": "Heals more.",
-      "originStory": "The first green shoot looked ready to give up, so Briaroth wished it good morning. It grew a new leaf that same day.",
-      "effects": [
-        { "effect": "heal", "strength": 20 }
-      ],
-      "exEffects": [
-        { "effect": "heal", "strength": 25 }
-      ]
-    },
-    {
-      "id": "vine-stare",
-      "classId": "briaroth",
-      "part": "eyes",
-      "name": "Vine Stare",
-      "tier": 2,
-      "rare": false,
-      "cost": 2,
-      "target": "oneEnemy",
-      "description": "Slows an enemy.",
-      "exDescription": "Slows more.",
-      "originStory": "A weak vine climbs by leaning on a strong one. Briaroth noticed that, and told a tired friend to lean.",
-      "effects": [
-        { "effect": "speed", "direction": "down", "strength": 40, "turns": 4 }
-      ],
-      "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 45, "turns": 4 }
-      ]
-    },
-    {
-      "id": "bramble-glare",
-      "classId": "briaroth",
-      "part": "eyes",
-      "name": "Bramble Glare",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "oneEnemy",
-      "description": "Pricks an enemy with thorns and makes it take more damage.",
-      "exDescription": "The thorns are sharper.",
-      "originStory": "Something kept stealing berries from the garden. Briaroth gave it a look it never got over, and then ate the berries themself.",
-      "effects": [
-        { "effect": "damageOverTime", "strength": 30, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "damageOverTime", "strength": 35, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 3 }
-      ]
-    },
-    {
-      "id": "elderwood-gaze",
-      "classId": "briaroth",
-      "part": "eyes",
-      "name": "Elderwood Gaze",
-      "tier": 3,
-      "rare": true,
-      "cost": 5,
-      "target": "allAllies",
-      "description": "Heals your whole team and makes them hit harder.",
-      "exDescription": "Heals more.",
-      "originStory": "The oldest tree has seen every morning since Briaroth planted it. They say it still looks out for anyone who rests in its shade.",
-      "effects": [
-        { "effect": "heal", "strength": 20 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "heal", "strength": 25 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 3 }
-      ]
-    },
-    {
       "id": "seed-slingers",
       "classId": "briaroth",
       "part": "arms",
@@ -253,27 +131,6 @@
         { "effect": "strike", "strength": 30 }
       ],
       "strongerIf": { "who": "target", "has": "speedDown", "makes": "hit", "byPercent": 50 }
-    },
-    {
-      "id": "vine-snares",
-      "classId": "briaroth",
-      "part": "arms",
-      "name": "Vine Snares",
-      "tier": 2,
-      "rare": false,
-      "cost": 3,
-      "target": "oneEnemy",
-      "description": "Hits an enemy and slows it.",
-      "exDescription": "Hits harder.",
-      "originStory": "Briaroth tied young vines to poles to help them climb. A vine that has learned to hold on will hold on to anything.",
-      "effects": [
-        { "effect": "strike", "strength": 20 },
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 4 }
-      ],
-      "exEffects": [
-        { "effect": "strike", "strength": 25 },
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 4 }
-      ]
     },
     {
       "id": "bramble-grips",
@@ -382,27 +239,6 @@
       ]
     },
     {
-      "id": "bramble-coat",
-      "classId": "briaroth",
-      "part": "mantle",
-      "name": "Bramble Coat",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "allEnemies",
-      "description": "Pricks all enemies with thorns and shields you.",
-      "exDescription": "The thorns are sharper.",
-      "originStory": "Briaroth planted brambles around the garden to keep it safe. Nobody stepped on the seedlings after that, so they planted some around themself too.",
-      "effects": [
-        { "effect": "damageOverTime", "strength": 15, "turns": 3 },
-        { "effect": "shield", "strength": 15, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "damageOverTime", "strength": 20, "turns": 3 },
-        { "effect": "shield", "strength": 15, "turns": 3 }
-      ]
-    },
-    {
       "id": "elderwood-bark",
       "classId": "briaroth",
       "part": "mantle",
@@ -487,27 +323,6 @@
       ]
     },
     {
-      "id": "bramble-tail",
-      "classId": "briaroth",
-      "part": "tail",
-      "name": "Bramble Tail",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "allEnemies",
-      "description": "Pricks all enemies with thorns and heals you over time.",
-      "exDescription": "The thorns are sharper.",
-      "originStory": "Briaroth dragged cut brambles home to mend the fence, humming all the way. Nobody walked close behind them.",
-      "effects": [
-        { "effect": "damageOverTime", "strength": 15, "turns": 3 },
-        { "effect": "recovery", "strength": 15, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "damageOverTime", "strength": 20, "turns": 3 },
-        { "effect": "recovery", "strength": 15, "turns": 3 }
-      ]
-    },
-    {
       "id": "elderwood-tail",
       "classId": "briaroth",
       "part": "tail",
@@ -532,5 +347,5 @@
         { "effect": "mana", "strength": 1 }
       ]
     }
-  ]
+      ]
 }

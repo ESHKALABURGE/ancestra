@@ -31,7 +31,7 @@ import { creature, effectsOn, endRound, eventsOf, of, play, rest, rules, speedOf
 const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy
 const FLURRY = "placeholder-red-arms-4"; // Flurry 18, three hits, one enemy
 const SWEEP = "placeholder-blue-arms-2"; // Sweep 15, all enemies
-const HEAL = "placeholder-red-eyes-1"; // Heal 20, one ally
+const HEAL = "placeholder-red-crown-3"; // Heal 20, one ally
 const SHIELD = "placeholder-red-mantle-1"; // Shield 25 for 2 turns, itself
 const POISON = "placeholder-green-arms-1"; // Damage over time 8 for 3 turns, one enemy
 const SKILLS = [STRIKE, FLURRY, SWEEP, HEAL, SHIELD, POISON];

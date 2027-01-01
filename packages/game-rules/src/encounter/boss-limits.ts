@@ -89,10 +89,10 @@ export const STARTING_BOSS_LIMITS: BossLimits = {
   // From what every creature gains to half as much again.
   leastManaGain: 2,
   mostManaGain: 3,
-  // Below 35 nearly every group is too easy. 80 has room for a boss whose five skills are all its own, with two helpers
+  // Below 28 nearly every group is too easy. 64 has room for a boss whose four skills are all its own, with two helpers
   // whose skills are all EX. Points say little about how hard such a boss is: the played fights do (battle.md 3.5).
-  leastGroupStrength: 35,
-  mostGroupStrength: 80,
+  leastGroupStrength: 28,
+  mostGroupStrength: 64,
   exGenePoints: 1,
   // As much as three rare skills. That is about what one is worth in a fight when its numbers are as big as allowed.
   ownSkillPoints: 9,

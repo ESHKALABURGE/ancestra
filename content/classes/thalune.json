@@ -3,7 +3,7 @@
   "name": "Thalune",
   "theme": "Water. Thalune walked to the water every day and carried it back, and always let the others drink first. Their descendants still look after everyone: they heal their team.",
   "bonus": {
-    "teamHealing": 6
+    "teamHealing": 9
   },
   "skills": [
     {
@@ -46,27 +46,6 @@
       "exEffects": [
         { "effect": "sweep", "strength": 15 },
         { "effect": "recovery", "strength": 10, "turns": 3 }
-      ]
-    },
-    {
-      "id": "river-crest",
-      "classId": "thalune",
-      "part": "crown",
-      "name": "River Crest",
-      "tier": 2,
-      "rare": false,
-      "cost": 5,
-      "target": "allEnemies",
-      "description": "Hits all enemies and slows them.",
-      "exDescription": "Hits harder.",
-      "originStory": "Crossing the river with full jars, Thalune learned to let the water part around them. Anyone who fought it only got slower.",
-      "effects": [
-        { "effect": "sweep", "strength": 15 },
-        { "effect": "speed", "direction": "down", "strength": 10, "turns": 4 }
-      ],
-      "exEffects": [
-        { "effect": "sweep", "strength": 20 },
-        { "effect": "speed", "direction": "down", "strength": 10, "turns": 4 }
       ]
     },
     {
@@ -114,110 +93,6 @@
       ]
     },
     {
-      "id": "dew-eyes",
-      "classId": "thalune",
-      "part": "eyes",
-      "name": "Dew Eyes",
-      "tier": 1,
-      "rare": false,
-      "cost": 2,
-      "target": "oneAlly",
-      "description": "Heals a friend over time.",
-      "exDescription": "Heals more over time.",
-      "originStory": "A friend was too weak to lift a cup, so Thalune let dew fall from a leaf onto their lips. It took all morning, and it worked.",
-      "effects": [
-        { "effect": "recovery", "strength": 25, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "recovery", "strength": 30, "turns": 3 }
-      ]
-    },
-    {
-      "id": "stream-gaze",
-      "classId": "thalune",
-      "part": "eyes",
-      "name": "Stream Gaze",
-      "tier": 1,
-      "rare": false,
-      "cost": 2,
-      "target": "oneEnemy",
-      "description": "Hits an enemy and makes it take more damage.",
-      "exDescription": "The enemy takes even more damage.",
-      "originStory": "Thalune would sit beside the stream with a worried friend and say nothing at all. The friend always stood up feeling better.",
-      "effects": [
-        { "effect": "strike", "strength": 10 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 15, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "strike", "strength": 10 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 3 }
-      ]
-    },
-    {
-      "id": "river-stare",
-      "classId": "thalune",
-      "part": "eyes",
-      "name": "River Stare",
-      "tier": 2,
-      "rare": false,
-      "cost": 5,
-      "target": "oneEnemy",
-      "description": "Hits an enemy and clears bad effects from you.",
-      "exDescription": "Hits harder.",
-      "originStory": "A river does not fill a jar and then leave. Thalune went back to the same friend day after day, and each visit did more good than the last.",
-      "effects": [
-        { "effect": "strike", "strength": 35 },
-        { "effect": "cleanse" }
-      ],
-      "exEffects": [
-        { "effect": "strike", "strength": 40 },
-        { "effect": "cleanse" }
-      ]
-    },
-    {
-      "id": "tide-gaze",
-      "classId": "thalune",
-      "part": "eyes",
-      "name": "Tide Gaze",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "allAllies",
-      "description": "Heals your whole team, more if they are healing over time.",
-      "exDescription": "Heals more.",
-      "originStory": "The tide comes back to every part of the shore, and Thalune came back to every traveler. Nobody was ever left out.",
-      "effects": [
-        { "effect": "heal", "strength": 15 }
-      ],
-      "exEffects": [
-        { "effect": "heal", "strength": 20 }
-      ],
-      "strongerIf": { "who": "target", "has": "recovery", "makes": "heal", "byPercent": 50 }
-    },
-    {
-      "id": "ocean-eyes",
-      "classId": "thalune",
-      "part": "eyes",
-      "name": "Ocean Eyes",
-      "tier": 3,
-      "rare": true,
-      "cost": 5,
-      "target": "allAllies",
-      "description": "Heals your whole team, heals them over time and makes them hit harder.",
-      "exDescription": "Heals more.",
-      "originStory": "Thalune watched the sea for so many years that its depth stayed in their eyes. There is room in there for everyone's troubles.",
-      "effects": [
-        { "effect": "heal", "strength": 15 },
-        { "effect": "recovery", "strength": 10, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "heal", "strength": 20 },
-        { "effect": "recovery", "strength": 10, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 3 }
-      ]
-    },
-    {
       "id": "dew-ribbons",
       "classId": "thalune",
       "part": "arms",
@@ -256,25 +131,6 @@
         { "effect": "flurry", "strength": 30, "hits": 4 }
       ],
       "strongerIf": { "who": "self", "has": "recovery", "makes": "hit", "byPercent": 50 }
-    },
-    {
-      "id": "river-lash",
-      "classId": "thalune",
-      "part": "arms",
-      "name": "River Lash",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "oneEnemy",
-      "description": "Hits an enemy with quick blows.",
-      "exDescription": "Hits harder.",
-      "originStory": "The rope on Thalune's water jar was pulled through the river every day. It always came out clean, and it cracked like a branch.",
-      "effects": [
-        { "effect": "flurry", "strength": 25, "hits": 3 }
-      ],
-      "exEffects": [
-        { "effect": "flurry", "strength": 30, "hits": 3 }
-      ]
     },
     {
       "id": "tide-crushers",
@@ -381,27 +237,6 @@
       ]
     },
     {
-      "id": "tide-shell",
-      "classId": "thalune",
-      "part": "mantle",
-      "name": "Tide Shell",
-      "tier": 2,
-      "rare": false,
-      "cost": 2,
-      "target": "oneAlly",
-      "description": "Shields a friend and gives it mana.",
-      "exDescription": "The shield is bigger.",
-      "originStory": "Thalune liked to rest in a hollow of the rocks while the tide closed over it and opened again. Nothing could reach them there.",
-      "effects": [
-        { "effect": "shield", "strength": 10, "turns": 3 },
-        { "effect": "mana", "strength": 3 }
-      ],
-      "exEffects": [
-        { "effect": "shield", "strength": 15, "turns": 3 },
-        { "effect": "mana", "strength": 3 }
-      ]
-    },
-    {
       "id": "ocean-mantle",
       "classId": "thalune",
       "part": "mantle",
@@ -488,27 +323,6 @@
       ]
     },
     {
-      "id": "tide-tail",
-      "classId": "thalune",
-      "part": "tail",
-      "name": "Tide Tail",
-      "tier": 2,
-      "rare": false,
-      "cost": 5,
-      "target": "allEnemies",
-      "description": "Hits all enemies and heals you.",
-      "exDescription": "Hits harder.",
-      "originStory": "When a friend could not climb the last rocks, Thalune sat down with them and waited for the tide to lift them up. It always came.",
-      "effects": [
-        { "effect": "sweep", "strength": 15 },
-        { "effect": "heal", "strength": 10 }
-      ],
-      "exEffects": [
-        { "effect": "sweep", "strength": 20 },
-        { "effect": "heal", "strength": 10 }
-      ]
-    },
-    {
       "id": "ocean-swell",
       "classId": "thalune",
       "part": "tail",
@@ -531,5 +345,5 @@
         { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ]
     }
-  ]
+      ]
 }

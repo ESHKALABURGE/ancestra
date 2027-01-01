@@ -401,7 +401,7 @@ export interface DraftCreature {
   /** The id and name of its class, or of a Wanderyn. Both null for a creature the game cannot read. */
   classId: string | null;
   className: string | null;
-  /** The five parts, in body-part order: crown, eyes, arms, mantle, tail. */
+  /** The four parts, in body-part order: crown, arms, mantle, tail. */
   parts: DraftPart[];
 }
 

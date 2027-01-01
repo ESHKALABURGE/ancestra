@@ -23,19 +23,19 @@ import {
 // Every creature, skill and stat here is a placeholder. None of it is real content.
 // Speeds stay between 20 and 24, so every creature acts once per round, fastest first.
 const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy
-const HEAL = "placeholder-red-eyes-1"; // Heal 20, one ally
+const HEAL = "placeholder-red-crown-3"; // Heal 20, one ally
 const SHIELD = "placeholder-red-mantle-1"; // Shield 25 for 2 rounds, itself
 const TEAM_SHIELD = "placeholder-red-mantle-2"; // Shield 15 for 2 rounds, all allies
 const STUN = "placeholder-red-crown-1"; // Stun, one enemy
 const PROVOKE = "placeholder-red-crown-2"; // Provoke for 2 rounds, itself
-const EMPOWER = "placeholder-red-eyes-2"; // Empower 20 for 2 rounds, one ally
+const EMPOWER = "placeholder-red-crown-4"; // Empower 20 for 2 rounds, one ally
 const STRIKE_AND_EXPOSE = "placeholder-red-arms-3"; // Strike 40, then Expose 15 for 2 rounds, one enemy
 const SPEED_UP = "placeholder-red-tail-1"; // Speed up 20 for 2 rounds, itself
 const SPEED_DOWN = "placeholder-red-tail-2"; // Speed down 20 for 2 rounds, one enemy
 const SWEEP = "placeholder-blue-arms-2"; // Sweep 15, all enemies
 const RECOVERY = "placeholder-blue-mantle-1"; // Recovery 8 for 3 rounds, one ally
 const INVISIBLE = "placeholder-blue-tail-1"; // Invisible, itself
-const CLEANSE = "placeholder-green-eyes-1"; // Cleanse, one ally
+const CLEANSE = "placeholder-green-mantle-3"; // Cleanse, one ally
 const POISON = "placeholder-green-arms-1"; // Damage over time 8 for 3 rounds, one enemy
 const EVERY_SKILL = [
   STRIKE,

@@ -5,10 +5,10 @@ import { partChances } from "./chances";
 import { breedOffspring, rareOfferChance, STARTING_INHERITANCE_SETTINGS, type Fed, type Genes, type Parent } from "./inheritance";
 
 // Feeding creatures to an egg (breeding-ex.md 1.6). A skill here is only a name: its part, and which of three it is.
-const PARTS = ["crown", "eyes", "arms", "mantle", "tail"] as const;
+const PARTS = ["crown", "arms", "mantle", "tail"] as const;
 const skills = PARTS.flatMap((part) => ["a", "b", "c", "rare"].map((name) => ({ id: `${part}-${name}`, part, classId: name, tier: name === "rare" ? 3 : 1, rare: name === "rare" }))) as unknown as CreatureSkill[];
 const all = (name: string) => Object.fromEntries(PARTS.map((part) => [part, `${part}-${name}`])) as Genes;
-const parent = (name: string): Parent => ({ genes: all(name), purity: 5, breedCount: 0 });
+const parent = (name: string): Parent => ({ genes: all(name), purity: 4, breedCount: 0 });
 const [a, b] = [parent("a"), parent("b")];
 const settings = { ...STARTING_INHERITANCE_SETTINGS, mutationChancePure: 0 };
 const fedOn = (part: Fed["part"], ...names: string[]): Fed[] => names.map((name) => ({ part, skillId: `${part}-${name}` }));
@@ -24,7 +24,7 @@ describe("feeding", () => {
   });
 
   test("it helps the part it was given to and no other", () => {
-    expect(chanceOf(fedOn("crown", "a", "a"), "eyes-a", "eyes")).toBeCloseTo(0.5);
+    expect(chanceOf(fedOn("crown", "a", "a"), "arms-a", "arms")).toBeCloseTo(0.5);
   });
 
   test("what hatches follows the chances that are shown", () => {
@@ -33,7 +33,7 @@ describe("feeding", () => {
     const share = (part: keyof Genes, skillId: string) => born.filter((genes) => genes[part] === skillId).length / born.length;
     expect(share("crown", "crown-c")).toBeCloseTo(0.4, 1);
     expect(share("tail", "tail-a")).toBeCloseTo(0.6, 1);
-    expect(share("eyes", "eyes-a")).toBeCloseTo(0.5, 1);
+    expect(share("arms", "arms-a")).toBeCloseTo(0.5, 1);
   });
 
   test("an egg takes three at most", () => {
@@ -42,7 +42,7 @@ describe("feeding", () => {
 });
 
 describe("the rare skill", () => {
-  const feeding = (count: number) => ({ fed: fedOn("eyes", ...Array<string>(count).fill("a")), rarePart: "crown" as const, openRares });
+  const feeding = (count: number) => ({ fed: fedOn("arms", ...Array<string>(count).fill("a")), rarePart: "crown" as const, openRares });
 
   test("it is 2 in 100 for each fed creature, and nothing without food, a chosen part or an open one", () => {
     expect([0, 1, 2, 3].map((count) => rareOfferChance(feeding(count), settings))).toEqual([0, 0.02, 0.04, 0.06]);

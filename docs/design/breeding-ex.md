@@ -8,12 +8,12 @@ Breeding limits, nests, the hatch timer and releasing creatures are in section 3
 
 ### 1.1 The coin flip
 
-A creature has five genes, one per body slot (`D-20`, `D-23`). For each slot, the offspring takes that slot's gene from one of its two parents, chosen 50/50.
+A creature has four genes, one per body slot (`D-20`, `D-23`). For each slot, the offspring takes that slot's gene from one of its two parents, chosen 50/50.
 
-- Slots are independent: five separate flips.
+- Slots are independent: four separate flips.
 - If both parents carry the same gene in a slot, the offspring gets that gene.
 - There are no hidden genes. What you can see on the two parents is everything that can come out, apart from mutation below.
-- The offspring's class is worked out from its five genes. The rule for a split with no majority is Jason's (#25).
+- The offspring's class is worked out from its four genes: three or four of one class make it that class, and two and two make a Wanderyn. Two pure parents of different classes give each class 31 times in 100 and a Wanderyn 38 times.
 
 ### 1.2 Mutation
 
@@ -30,7 +30,7 @@ If no skill fits all four, nothing happens.
 
 **Order matters.** The flip goes first and decides the class of the slot. Mutation goes second and only changes which skill of that class it is. So when the parents carry different classes in a slot, the offspring's class for that slot is still whatever the flip chose, and mutation never changes a creature's purity.
 
-**How often.** The chance per slot depends on the two parents' average purity, where purity is how many of a creature's five genes match its class:
+**How often.** The chance per slot depends on the two parents' average purity, where purity is how many of a creature's four genes match its class:
 
 - two pure parents: the lowest chance,
 - two fully mixed parents: the highest chance,
@@ -82,7 +82,18 @@ Decision: `docs/decisions/2026-12-29-feed-creatures-to-an-egg.md`.
 - A parent, a creature in the team, a locked one, or the last one that can never lock cannot be fed. Nothing can be fed during a fight or a draft.
 - The child comes from the regions of its parents and of everybody who was fed (`D-68`), and carries no EX.
 
-### 1.7 Left out of version 1
+### 1.7 Gold parts
+
+Decision: `docs/decisions/2027-01-01-gold-parts-in-breeding.md`.
+
+- **A creature has at most two rare parts,** wild or bred. Only a **gold part** of an egg can hatch rare, and an egg has at most two of them.
+- **A part wants gold** when a parent or a fed creature has a rare skill there, or when it is the part chosen for the rare roll (1.6).
+- **With two or fewer, they are gold by themselves** and the player sees nothing new. With three or four, the player chooses two before the egg can be started. The server refuses it otherwise.
+- **On a part that is not gold,** a rare skill makes way for an ordinary one of the same class and part: half of its share goes to the uncommon skill and half to the common ones. So the class of the part, and with it the class of the creature, stays what it would have been.
+- Mutation comes after this, as always. The chances on the screen are the real ones.
+- The rare roll can only offer a skill on a gold part, so taking it never makes a third.
+
+### 1.8 Left out of version 1
 
 | Left out | Why |
 |---|---|
@@ -98,7 +109,7 @@ Decision: `docs/decisions/2026-12-29-feed-creatures-to-an-egg.md`.
 - Every creature on the winning team earns, including one that was knocked out.
 - For each of those creatures, the server picks **one gene at random** from its genes that are **not yet EX**, and adds the encounter's EX value to it.
 - A gene becomes EX when its points reach the amount needed. Points beyond that are not carried over.
-- A creature with all five genes EX earns nothing more.
+- A creature with all four genes EX earns nothing more.
 
 ### 2.2 How much a win gives
 
@@ -112,7 +123,7 @@ This is what stops farming: walking costs energy, so wins per day are limited, a
 
 ### 2.3 How long it takes
 
-The amount a gene needs is one setting. The starting target is **about 20 wins per gene at the home region's EX value**, so a full team of three (15 genes) takes roughly 100 wins there, and fewer in deeper regions. To be tuned after playing (#138).
+The amount a gene needs is one setting. The starting target is **about 20 wins per gene at the home region's EX value**, so a full team of three (12 genes) takes roughly 80 wins there, and fewer in deeper regions. To be tuned after playing (#138).
 
 ### 2.4 Wild creatures and EX
 

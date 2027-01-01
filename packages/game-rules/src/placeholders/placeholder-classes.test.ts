@@ -11,7 +11,7 @@ describe("the menu of skill effects (battle.md 7.1)", () => {
   });
 
   test("a skill's groups are read from its effects, without repeats", () => {
-    const twoGroups = PLACEHOLDER_SKILLS.find((skill) => skill.id === "placeholder-blue-eyes-2")!;
+    const twoGroups = PLACEHOLDER_SKILLS.find((skill) => skill.id === "placeholder-blue-mantle-4")!;
     expect(effectGroups(twoGroups)).toEqual(["cleanup", "survival"]);
     const oneGroup = PLACEHOLDER_SKILLS.find((skill) => skill.id === "placeholder-green-mantle-2")!;
     expect(effectGroups(oneGroup)).toEqual(["survival"]);

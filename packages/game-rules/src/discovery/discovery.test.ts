@@ -19,7 +19,7 @@ import {
 const plain = (skillId: string): Discovered => ({ skillId, ex: false });
 const exOf = (skillId: string): Discovered => ({ skillId, ex: true });
 
-/** Five genes: skill number 1 of one placeholder class on every part, EX on the parts named. */
+/** Four genes: skill number 1 of one placeholder class on every part, EX on the parts named. */
 function genes(colour: "red" | "blue" | "green", exParts: string[] = []): OwnedGenes {
   const entries = BODY_PARTS.map((part) => [part, { skillId: `placeholder-${colour}-${part}-1`, ex: exParts.includes(part) }]);
   return Object.fromEntries(entries) as OwnedGenes;
@@ -124,10 +124,10 @@ describe("what a fight's events reveal (battle.md 5.1: they see its move used)",
 
   test("a move that did nothing is still a move used", () => {
     // A heal on a creature at full Health does nothing. The battle rules still say the skill was used.
-    const battle = start(creature("a", "left", ["placeholder-red-eyes-1"], { speed: 30 }), creature("b", "right", ["placeholder-blue-arms-1"]));
-    const { events } = play(battle, "placeholder-red-eyes-1", "a");
+    const battle = start(creature("a", "left", ["placeholder-red-crown-3"], { speed: 30 }), creature("b", "right", ["placeholder-blue-arms-1"]));
+    const { events } = play(battle, "placeholder-red-crown-3", "a");
     expect(events.some((event) => event.type === "effectDidNothing" && event.reason === "fullHealth")).toBe(true);
-    expect(revealedByEvents(events)).toEqual([plain("placeholder-red-eyes-1")]);
+    expect(revealedByEvents(events)).toEqual([plain("placeholder-red-crown-3")]);
   });
 
   test("in real fights, every skill any event names has been revealed by the time the event happens", () => {
@@ -178,7 +178,7 @@ describe("what a fight's events reveal (battle.md 5.1: they see its move used)",
 });
 
 describe("what owning a creature reveals (battle.md 5.1: they own a creature that has it)", () => {
-  test("the skill on each of its five parts", () => {
+  test("the skill on each of its four parts", () => {
     expect(revealedByOwning(genes("red"))).toEqual(BODY_PARTS.map((part) => plain(`placeholder-red-${part}-1`)));
   });
 
@@ -187,7 +187,7 @@ describe("what owning a creature reveals (battle.md 5.1: they own a creature tha
     expect(revealed).toContainEqual(exOf("placeholder-blue-arms-1"));
     expect(revealed).toContainEqual(plain("placeholder-blue-arms-1"));
     expect(revealed.filter((one) => one.ex)).toEqual([exOf("placeholder-blue-arms-1")]);
-    expect(revealed).toHaveLength(6);
+    expect(revealed).toHaveLength(5);
   });
 
   test("a gene that is not EX reveals no EX version", () => {
@@ -197,7 +197,6 @@ describe("what owning a creature reveals (battle.md 5.1: they own a creature tha
   test("it reads only the skill and whether it is EX, whatever else a gene carries", () => {
     const saved: Creature["genes"] = {
       crown: { skillId: "s-crown", ex: false, exPoints: 70 },
-      eyes: { skillId: "s-eyes", ex: false, exPoints: 0 },
       arms: { skillId: "s-arms", ex: false, exPoints: 99 },
       mantle: { skillId: "s-mantle", ex: false, exPoints: 0 },
       tail: { skillId: "s-tail", ex: false, exPoints: 0 },

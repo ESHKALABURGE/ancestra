@@ -1,5 +1,6 @@
-// Inheritance and mutation: the five genes an offspring gets from its two parents.
+// Inheritance and mutation: the four genes an offspring gets from its two parents.
 // The rules are in docs/design/breeding-ex.md sections 1 and 3.2 (D-64). Section numbers below point there.
+import { MOST_RARE_PARTS } from "../creature/rare-parts";
 import { randomIndex, type Random } from "../random";
 import { BODY_PARTS, type BodyPart, type CreatureSkill } from "../../../contracts/src/index.ts";
 
@@ -33,6 +34,8 @@ export interface Feeding {
   rarePart?: BodyPart;
   /** The rare skills that are open to this player, of every class and part. */
   openRares: readonly CreatureSkill[];
+  /** The gold parts the player chose (1.7). Left out, they are the parts that need gold, when those are few enough. */
+  gold?: readonly BodyPart[];
 }
 export const NOTHING_FED: Feeding = { fed: [], openRares: [] };
 
@@ -45,12 +48,12 @@ export const STARTING_INHERITANCE_SETTINGS: InheritanceSettings = {
   rareChancePerFed: 0.02,
 };
 
-/** A creature's five genes: the id of the skill it carries on each body part. */
+/** A creature's four genes: the id of the skill it carries on each body part. */
 export type Genes = Record<BodyPart, string>;
 
 export interface Parent {
   genes: Genes;
-  /** How many of its five genes match its class, from 0 to 5 (1.2). */
+  /** How many of its four genes match its class, from 0 to 4 (1.2). */
   purity: number;
   /** How many times it has bred before this egg (3.1). */
   breedCount: number;
@@ -113,6 +116,39 @@ export function sharesOf(part: BodyPart, first: Parent, second: Parent, fed: rea
   ];
 }
 
+/** The parts of an egg that could hatch rare: where a parent or a fed creature has a rare skill, and the one chosen for the rare roll (1.7). */
+export function partsWantingGold(first: Parent, second: Parent, { fed, rarePart }: Pick<Feeding, "fed" | "rarePart">, byId: ReadonlyMap<string, Pick<CreatureSkill, "rare">>): BodyPart[] {
+  const isRare = (skillId: string) => byId.get(skillId)?.rare === true;
+  return BODY_PARTS.filter(
+    (part) => part === rarePart || isRare(first.genes[part]) || isRare(second.genes[part]) || fed.some((one) => one.part === part && isRare(one.skillId)),
+  );
+}
+
+/**
+ * The gold parts of an egg: the only ones that can hatch rare. A creature has at most `MOST_RARE_PARTS` of those, so
+ * when more parts want gold the player has to choose that many of them. Null while they still have to.
+ */
+export function goldPartsOf(wanting: readonly BodyPart[], chosen: readonly BodyPart[] = []): BodyPart[] | null {
+  if (wanting.length <= MOST_RARE_PARTS) return [...wanting];
+  const gold = wanting.filter((part) => chosen.includes(part));
+  return gold.length === MOST_RARE_PARTS ? gold : null;
+}
+
+/**
+ * What the shares of a part that is not gold become: every rare skill makes way for the ordinary skills of its class and
+ * part. Half of its share goes to the uncommon ones and half to the common ones, shared equally among them (1.7).
+ */
+export function withoutRares<T extends { skillId: string; chance: number }>(shares: readonly T[], skills: readonly CreatureSkill[]): T[] {
+  return shares.flatMap((share): T[] => {
+    const rare = skills.find(({ id }) => id === share.skillId);
+    if (!rare?.rare) return [share];
+    const ordinary = skills.filter((skill) => !skill.rare && skill.part === rare.part && skill.classId === rare.classId);
+    const levels = [ordinary.filter(({ tier }) => tier > 1), ordinary.filter(({ tier }) => tier <= 1)].filter(({ length }) => length > 0);
+    if (levels.length === 0) throw new Error(`${rare.classId} has no ordinary skill for the ${rare.part}.`);
+    return levels.flatMap((level) => level.map(({ id }) => ({ ...share, skillId: id, chance: share.chance / levels.length / level.length })));
+  });
+}
+
 /** The chance that a rare skill is offered, from 0 to 1. None without food, a chosen part, or an open rare skill for that part. */
 export const rareOfferChance = ({ fed, rarePart, openRares }: Feeding, settings: InheritanceSettings): number =>
   rarePart !== undefined && openRares.some(({ part }) => part === rarePart) ? fed.length * settings.rareChancePerFed : 0;
@@ -126,9 +162,10 @@ export function geneOn(parent: Parent, part: BodyPart, byId: ReadonlyMap<string,
 }
 
 /**
- * Works out an offspring's five genes.
+ * Works out an offspring's four genes.
  *
- * For each part the coin flip goes first and picks a parent. The mutation roll goes second
+ * For each part the coin flip goes first and picks a parent. On a part that is not gold a rare skill makes way for an
+ * ordinary one (1.7). The mutation roll goes second
  * and can only swap the gene for another skill of the same part and the same class, of the
  * same tier or lower, that is not rare. If no skill fits, nothing happens (1.2).
  *
@@ -147,15 +184,19 @@ export function breedOffspring(
   const byId = new Map(skills.map((skill) => [skill.id, skill]));
   if (feeding.fed.length > MOST_FED) throw new Error(`An egg can be fed at most ${MOST_FED} creatures.`);
 
+  const gold = goldPartsOf(partsWantingGold(first, second, feeding, byId), feeding.gold);
+  if (!gold) throw new Error(`Choose ${MOST_RARE_PARTS} gold parts for this egg.`);
+
   const genes = {} as Genes;
   const flips = {} as Offspring["flips"];
   const mutatedParts: BodyPart[] = [];
   for (const part of BODY_PARTS) {
     geneOn(first, part, byId);
     geneOn(second, part, byId);
-    const shares = sharesOf(part, first, second, feeding.fed, settings);
+    const given = sharesOf(part, first, second, feeding.fed, settings);
+    const shares = gold.includes(part) ? given : withoutRares(given, skills);
     let left = random();
-    const picked = shares.find((share) => (left -= share.chance) < 0) ?? shares[1];
+    const picked = shares.find((share) => (left -= share.chance) < 0) ?? shares[shares.length - 1];
     flips[part] = picked.from;
     let gene = byId.get(picked.skillId);
     if (gene?.part !== part) throw new Error(`The skill ${picked.skillId} does not belong on the ${part}.`);
@@ -170,7 +211,7 @@ export function breedOffspring(
     genes[part] = gene.id;
   }
   // The rare skill comes last, so food changes none of the rolls before it. It never replaces anything by itself.
-  const offerChance = rareOfferChance(feeding, settings);
+  const offerChance = feeding.rarePart !== undefined && !gold.includes(feeding.rarePart) ? 0 : rareOfferChance(feeding, settings);
   if (offerChance === 0 || random() >= offerChance) return { genes, flips, mutatedParts };
   const part = feeding.rarePart!;
   const fits = feeding.openRares.filter((skill) => skill.part === part && skill.id !== genes[part]);

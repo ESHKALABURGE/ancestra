@@ -2,7 +2,7 @@
 //
 // What the docs decide, and where:
 // - a group is one to three creatures, set per table: D-17, docs/design/battle.md section 2.5;
-// - a wild creature is a class plus five genes, one skill on each body part: D-20, D-23;
+// - a wild creature is a class plus four genes, one skill on each body part: D-20, D-23;
 // - every table has a sharpness, and each wild creature in it has a style: battle.md 2.1 and 2.3;
 // - every table has a capture modifier and an EX value: docs/design/capture.md section 2,
 //   docs/design/breeding-ex.md section 2.2;
@@ -16,6 +16,7 @@
 // seed always give the same group (battle.md 2.2).
 import { BODY_PARTS, type BodyPart, type Creature, type CreatureClass, type CreatureSkill } from "../../../contracts/src/index.ts";
 import { WILD_STYLES, type WildStyle } from "../battle/wild-picker";
+import { MOST_RARE_PARTS } from "../creature/rare-parts";
 import { randomIndex, shuffled, type Random } from "../random";
 import { mapKey, START_MAP, type MapPlace } from "../worldMap";
 
@@ -66,7 +67,7 @@ export interface EncounterTable {
   /** What a win against this table adds to one gene of each winning creature (breeding-ex.md 2.2). Not read here. */
   exValue: number;
   /**
-   * How many of each wild creature's five genes are EX, from 0 to 5 (breeding-ex.md 2.4).
+   * How many of each wild creature's four genes are EX, from 0 to 4 (breeding-ex.md 2.4).
    * Justin sets it for each table (content/encounters/README.md). Which of its genes they are is drawn at random.
    */
   exGenes: number;
@@ -126,7 +127,7 @@ export type WildGroupClass = Pick<CreatureClass, "id"> & {
 
 /** One wild creature, ready for a fight. Its class, purity and stats are worked out from its genes (D-22). */
 export interface WildCreature {
-  /** Five genes in the shared shape, one skill on each body part. */
+  /** Four genes in the shared shape, one skill on each body part. */
   genes: Creature["genes"];
   /** Its behaviour style, from its entry in the table (battle.md 2.3). */
   style: WildStyle;
@@ -153,16 +154,17 @@ export function withRareSteps(table: EncounterTable, open: number, steps: number
 export const wildGroupSize = (table: EncounterTable, random: Random): number => pickByWeight(table.groupSizes, random).size;
 
 /**
- * Makes the wild group for one fight: one to three wild creatures, each with five genes.
+ * Makes the wild group for one fight: one to three wild creatures, each with four genes.
  *
  * How a group is drawn:
  * 1. The group size is drawn from the table's sizes, by weight.
  * 2. Each creature is drawn from the table's creatures, by weight. The same entry can be drawn more than once.
- * 3. Each of its five parts comes from its own class, or, with the table's chance of a mixed part, from
+ * 3. Each of its four parts comes from its own class, or, with the table's chance of a mixed part, from
  *    another class in the table. A creature with many mixed parts can come out as another class or as a Wanderyn.
  * 4. The part's skill is one of that class's skills for that part that are not rare and of a rarity level the
  *    table allows, each equally likely.
- *    If the table allows a rare skill for that class and part, the part carries it with the chance in the settings.
+ *    If the table allows a rare skill for that class and part, the part carries it with the chance in the settings,
+ *    until the creature has as many as one may have. The parts are drawn in a random order, so none is favoured.
  * 5. As many genes as the table says are EX, on parts picked at random.
  *
  * `classes` is every class in the game. `random` is the fight's own seeded source.
@@ -185,11 +187,14 @@ export function makeWildGroup(
     const others = table.creatures.filter((other) => other.classId !== entry.classId);
 
     const genes = {} as Creature["genes"];
-    for (const part of BODY_PARTS) {
+    let rareParts = 0;
+    for (const part of shuffled(BODY_PARTS, random)) {
       const mixed = random() < mixedPartChance && others.length > 0;
       const classId = mixed ? pickByWeight(others, random).classId : entry.classId;
       const { common, rare } = skillsFor(classId, part, table, classes);
-      const useRare = rare.length > 0 && random() < settings.rareSkillChance;
+      // The chance is always rolled, so a full creature does not shift what the seed gives the next one.
+      const useRare = rare.length > 0 && random() < settings.rareSkillChance && rareParts < MOST_RARE_PARTS;
+      if (useRare) rareParts += 1;
       const choices = useRare ? rare : common;
       genes[part] = { skillId: choices[randomIndex(random, choices.length)], ex: false, exPoints: 0 };
     }

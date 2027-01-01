@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { seededRandom } from "../random";
 import { awardExForWin, STARTING_EX_SETTINGS as settings, type GeneProgress, type TeamMember } from "./ex-progress";
 
-const PARTS = ["crown", "eyes", "arms", "mantle", "tail"];
+const PARTS = ["crown", "arms", "mantle", "tail"];
 const fresh = (): GeneProgress => ({ exPoints: 0, ex: false });
 const done = (): GeneProgress => ({ exPoints: settings.pointsNeeded, ex: true });
 
@@ -30,21 +30,21 @@ describe("a win against wild creatures (breeding-ex.md 2.1)", () => {
     }
     expect(Object.keys(picks).sort()).toEqual([...PARTS].sort());
     for (const part of PARTS) {
-      expect(picks[part]).toBeGreaterThan(850);
-      expect(picks[part]).toBeLessThan(1150);
+      expect(picks[part]).toBeGreaterThan(1100);
+      expect(picks[part]).toBeLessThan(1400);
     }
   });
 
   test("only a gene that is not yet EX is picked", () => {
     for (let seed = 0; seed < 200; seed += 1) {
-      const almost = creature("a", ["crown", "eyes", "arms", "mantle"]);
+      const almost = creature("a", ["crown", "arms", "mantle"]);
       const { awards } = awardExForWin([almost], 5, settings, seededRandom(seed));
       expect(awards).toEqual([{ creatureId: "a", part: "tail", becameEx: false }]);
     }
   });
 
   test("a gene becomes EX when its points reach the amount needed", () => {
-    let team = [creature("a", ["crown", "eyes", "arms", "mantle"])];
+    let team = [creature("a", ["crown", "arms", "mantle"])];
     for (let win = 1; win <= 19; win += 1) {
       const result = awardExForWin(team, 5, settings, seededRandom(win));
       expect(result.awards[0].becameEx).toBe(false);
@@ -57,10 +57,10 @@ describe("a win against wild creatures (breeding-ex.md 2.1)", () => {
   });
 
   test("points beyond what the gene needs are not carried over to it or to another gene", () => {
-    const start = [creature("a", ["crown", "eyes", "arms"])];
+    const start = [creature("a", ["crown", "arms"])];
     const { team } = awardExForWin(start, 250, settings, seededRandom(3));
     expect(totalPoints(team[0])).toBe(totalPoints(start[0]) + settings.pointsNeeded);
-    expect(Object.values(team[0].genes).filter((gene) => gene.ex)).toHaveLength(4);
+    expect(Object.values(team[0].genes).filter((gene) => gene.ex)).toHaveLength(3);
   });
 
   test("a creature whose genes are all EX earns nothing more", () => {
@@ -70,16 +70,16 @@ describe("a win against wild creatures (breeding-ex.md 2.1)", () => {
     expect(awards.map((award) => award.creatureId)).toEqual(["b"]);
   });
 
-  test("about 20 wins per gene at the starting value: one creature is fully EX after 100 wins, not 99", () => {
+  test("about 20 wins per gene at the starting value: one creature is fully EX after 80 wins, not 79", () => {
     let team = [creature("a")];
-    for (let win = 1; win <= 99; win += 1) team = awardExForWin(team, 5, settings, seededRandom(win)).team;
+    for (let win = 1; win <= 79; win += 1) team = awardExForWin(team, 5, settings, seededRandom(win)).team;
     expect(Object.values(team[0].genes).every((gene) => gene.ex)).toBe(false);
-    team = awardExForWin(team, 5, settings, seededRandom(100)).team;
+    team = awardExForWin(team, 5, settings, seededRandom(80)).team;
     expect(Object.values(team[0].genes).every((gene) => gene.ex)).toBe(true);
   });
 
   test("a harder encounter with a higher EX value gets there in fewer wins", () => {
-    let team = [creature("a", ["crown", "eyes", "arms", "mantle"])];
+    let team = [creature("a", ["crown", "arms", "mantle"])];
     let wins = 0;
     while (!team[0].genes.tail.ex) {
       team = awardExForWin(team, 20, settings, seededRandom(wins)).team;
@@ -91,7 +91,7 @@ describe("a win against wild creatures (breeding-ex.md 2.1)", () => {
 
 describe("the amount a gene needs is one setting (breeding-ex.md 2.3)", () => {
   test("a different setting changes when a gene becomes EX", () => {
-    const start = [creature("a", ["crown", "eyes", "arms", "mantle"])];
+    const start = [creature("a", ["crown", "arms", "mantle"])];
     expect(awardExForWin(start, 5, { pointsNeeded: 5 }, seededRandom(1)).team[0].genes.tail.ex).toBe(true);
     expect(awardExForWin(start, 5, { pointsNeeded: 6 }, seededRandom(1)).team[0].genes.tail.ex).toBe(false);
   });

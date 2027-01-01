@@ -83,7 +83,7 @@ test("its own skills are on the boss alone, with words and a picture, and its he
   expect(boss.exValue).toBe(ENCOUNTER_TABLES.find((table) => table.id === "region-2-land")!.exValue);
 });
 
-/** Five genes of one real class: on each part one of its skills up to this level, chosen by the dice. */
+/** Four genes of one real class: on each part one of its skills up to this level, chosen by the dice. */
 function genesOf(classId: string, most: number, random: () => number): Creature["genes"] {
   const { skills } = CLASSES.find((creatureClass) => creatureClass.id === classId)!;
   const gene = (part: BodyPart) => {
@@ -131,9 +131,9 @@ test("a team without rare skills can beat it, and is never sure to, however well
 
 /** A team at the end of a long road: every skill is EX. Even simple play wins with it about 9 times in 10. */
 const STRONG_TEAM = [
-  ["ember-circlet", "burning-stare", "ember-claws", "furnace-shell", "comet-tail"],
-  ["ember-circlet", "spark-glance", "furnace-hammers", "sunrise-wings", "sunstreak"],
-  ["elderwood-antlers", "sprout-gaze", "bramble-grips", "elderwood-bark", "bramble-tail"],
+  ["ember-circlet", "ember-claws", "flame-cape", "comet-tail"],
+  ["ember-circlet", "furnace-hammers", "sunrise-wings", "sunstreak"],
+  ["elderwood-antlers", "bramble-grips", "elderwood-bark", "vine-tail"],
 ].map((ids) => Object.fromEntries(BODY_PARTS.map((part, place) => [part, { skillId: ids[place], ex: true, exPoints: 0 }])) as Creature["genes"]);
 
 test("beating it on its tile, with total level 60, opens the locked region, and either one alone does not", async () => {

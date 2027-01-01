@@ -56,18 +56,18 @@ test("the economy file is checked, and a problem names the price", () => {
 
 test("a class needs a common skill for every part, or no starter could be drawn from it", () => {
   const hit = [{ effect: "strike", strength: 1 }];
-  const skills = ["crown", "eyes", "arms", "mantle", "tail"].map((part) => ({
+  const skills = ["crown", "arms", "mantle", "tail"].map((part) => ({
     id: `red-${part}`, classId: "red", part, name: part, tier: 1, rare: false, cost: 2, target: "oneEnemy", effects: hit, exEffects: hit,
   }));
   const red = (all: object[]) => ({ path: "classes/red.json", text: JSON.stringify({ id: "red", name: "Red", theme: "A", bonus: {}, skills: all }) });
   expect(problems(red(skills))).toEqual([]);
-  expect(problems(red(skills.map((s) => (s.part === "eyes" ? { ...s, tier: 2 } : s))))).toEqual([
-    "classes/red.json: no common skill (tier 1) for the eyes, so a starter cannot be drawn",
+  expect(problems(red(skills.map((s) => (s.part === "mantle" ? { ...s, tier: 2 } : s))))).toEqual([
+    "classes/red.json: no common skill (tier 1) for the mantle, so a starter cannot be drawn",
   ]);
 });
 
 test("every skill says what it costs, and gives no more mana than Rest would", () => {
-  const skills = ["crown", "eyes", "arms", "mantle", "tail"].map((part) => {
+  const skills = ["crown", "arms", "mantle", "tail"].map((part) => {
     const effects = [{ effect: "mana", strength: 2 }];
     return { id: `red-${part}`, classId: "red", part, name: part, tier: 1, rare: false, cost: 0, target: "self", effects, exEffects: effects };
   });

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { BODY_PARTS, type CreatureClass } from "../../../contracts/src/index.ts";
+import { BODY_PARTS, type BodyPart, type CreatureClass } from "../../../contracts/src/index.ts";
 import { classAndPurity, STARTING_CREATURE_STAT_SETTINGS, WANDERYN_CLASS_ID } from "../creature/class-and-stats";
+import { MOST_RARE_PARTS } from "../creature/rare-parts";
 import { PLACEHOLDER_CLASSES } from "../placeholders/placeholder-classes";
 import { PLACEHOLDER_ENCOUNTER_TABLE } from "../placeholders/placeholder-encounter-table";
 import { seededRandom } from "../random";
@@ -24,7 +25,7 @@ import {
 const classes = PLACEHOLDER_CLASSES;
 const table = PLACEHOLDER_ENCOUNTER_TABLE;
 const skillById = new Map(classes.flatMap((creatureClass) => creatureClass.skills).map((skill) => [skill.id, skill]));
-const RARE_SKILL_IDS = ["placeholder-red-arms-4", "placeholder-blue-eyes-3", "placeholder-green-tail-3"];
+const RARE_SKILL_IDS = ["placeholder-red-arms-4", "placeholder-blue-mantle-5", "placeholder-green-tail-3"];
 
 /** The placeholder classes in the shared shape, so a wild creature's class can be worked out the real way. */
 const sharedClasses: CreatureClass[] = classes.map((creatureClass) => ({
@@ -68,7 +69,7 @@ describe("group size (D-17)", () => {
   });
 });
 
-describe("the five genes of a wild creature (D-20, D-23)", () => {
+describe("the four genes of a wild creature (D-20, D-23)", () => {
   test("every creature has exactly one skill on each body part, and each skill sits on its own part", () => {
     for (const creature of manyGroups(table).flat()) {
       expect(Object.keys(creature.genes).sort()).toEqual([...BODY_PARTS].sort());
@@ -90,7 +91,7 @@ describe("the five genes of a wild creature (D-20, D-23)", () => {
     }
   });
 
-  test.each([0, 2, 5])("a table with %i EX genes gives every creature exactly that many (breeding-ex.md 2.4)", (exGenes) => {
+  test.each([0, 2, 4])("a table with %i EX genes gives every creature exactly that many (breeding-ex.md 2.4)", (exGenes) => {
     const creatures = manyGroups({ ...table, exGenes }, settings, 300).flat();
     for (const creature of creatures) {
       expect(BODY_PARTS.filter((part) => creature.genes[part].ex)).toHaveLength(exGenes);
@@ -136,7 +137,8 @@ describe("which classes appear", () => {
   });
 
   test("with the starting settings the classes still appear about as often as the weights say", () => {
-    const creatures = manyGroups(table).flat();
+    // Of the creatures that belong to a class: two mixed parts of the four already make a Wanderyn.
+    const creatures = manyGroups(table).flat().filter((creature) => classOf(creature).classId !== WANDERYN_CLASS_ID);
     const of = (classId: string) =>
       share(creatures.filter((creature) => classOf(creature).classId === classId).length, creatures.length);
     expect(Math.abs(of("placeholder-red") - 3 / 6)).toBeLessThan(0.08);
@@ -164,7 +166,7 @@ describe("which classes appear", () => {
   test("a table with one class sends only pure creatures, whatever the setting", () => {
     const onlyRed = { ...table, favouredClassId: undefined, rareSkillIds: [], creatures: table.creatures.slice(0, 1) };
     for (const creature of manyGroups(onlyRed, { ...settings, mixedPartChance: 1 }, 200).flat()) {
-      expect(classOf(creature)).toEqual({ classId: "placeholder-red", matchingParts: 5, purity: 1 });
+      expect(classOf(creature)).toEqual({ classId: "placeholder-red", matchingParts: 4, purity: 1 });
     }
   });
 
@@ -206,7 +208,7 @@ describe("rare skills (D-28)", () => {
   test("a rare skill can appear from a table that allows it, and only that one", () => {
     // The placeholder table allows the blue rare skill and not the red or the green one.
     const seen = new Set(skillIdsOf(manyGroups(table)));
-    expect(seen.has("placeholder-blue-eyes-3")).toBe(true);
+    expect(seen.has("placeholder-blue-mantle-5")).toBe(true);
     expect(seen.has("placeholder-red-arms-4")).toBe(false);
     expect(seen.has("placeholder-green-tail-3")).toBe(false);
   });
@@ -226,16 +228,49 @@ describe("rare skills (D-28)", () => {
   });
 
   test("how often an allowed rare skill appears is a setting", () => {
-    const blueEyes = (using: WildGroupSettings) => {
-      const eyes = manyGroups(table, { ...using, mixedPartChance: 0 })
+    const blueMantles = (using: WildGroupSettings) => {
+      const mantles = manyGroups(table, { ...using, mixedPartChance: 0 })
         .flat()
         .filter((creature) => classOf(creature).classId === "placeholder-blue")
-        .map((creature) => creature.genes.eyes.skillId);
-      return share(eyes.filter((skillId) => skillId === "placeholder-blue-eyes-3").length, eyes.length);
+        .map((creature) => creature.genes.mantle.skillId);
+      return share(mantles.filter((skillId) => skillId === "placeholder-blue-mantle-5").length, mantles.length);
     };
-    expect(blueEyes({ ...settings, rareSkillChance: 0 })).toBe(0);
-    expect(blueEyes({ ...settings, rareSkillChance: 0.1 })).toBeCloseTo(0.1, 1);
-    expect(blueEyes({ ...settings, rareSkillChance: 1 })).toBe(1);
+    expect(blueMantles({ ...settings, rareSkillChance: 0 })).toBe(0);
+    expect(blueMantles({ ...settings, rareSkillChance: 0.1 })).toBeCloseTo(0.1, 1);
+    expect(blueMantles({ ...settings, rareSkillChance: 1 })).toBe(1);
+  });
+
+  test("no creature has more than two rare parts, and every part has one as often as any other", () => {
+    // Every class has a rare skill on every part, the table allows them all, and the chance is certain.
+    const rareOf = (classId: string, part: string) => `${classId}-${part}-made-up-rare`;
+    const withRares = classes.map((one) => ({
+      ...one,
+      skills: [...one.skills, ...BODY_PARTS.map((part) => ({ id: rareOf(one.id, part), classId: one.id, part, rare: true, tier: 3 }))],
+    }));
+    const all = { ...table, rareSkillIds: classes.flatMap(({ id }) => BODY_PARTS.map((part) => rareOf(id, part))) };
+    const isRare = (creature: WildCreature, part: BodyPart) => creature.genes[part].skillId.endsWith("-made-up-rare");
+    const groups = (rareSkillChance: number) =>
+      Array.from({ length: SEEDS }, (_, seed) => makeWildGroup(all, withRares, { ...settings, rareSkillChance }, seededRandom(seed)));
+
+    const certain = groups(1).flat();
+    for (const creature of certain) expect(BODY_PARTS.filter((part) => isRare(creature, part))).toHaveLength(MOST_RARE_PARTS);
+    for (const part of BODY_PARTS) expect(share(certain.filter((creature) => isRare(creature, part)).length, certain.length)).toBeCloseTo(0.5, 1);
+
+    // With a smaller chance some have none, some one and some two, and still none has more.
+    const counts = new Set(groups(0.5).flat().map((creature) => BODY_PARTS.filter((part) => isRare(creature, part)).length));
+    expect([...counts].sort()).toEqual([0, 1, 2]);
+
+    // A creature that is full changes nothing for the rest: without the chance, the ordinary parts are the same.
+    const none = groups(0);
+    groups(1).forEach((group, seed) => {
+      expect(none[seed]).toHaveLength(group.length);
+      group.forEach((creature, index) => {
+        for (const part of BODY_PARTS) {
+          if (!isRare(creature, part)) expect(none[seed][index].genes[part]).toEqual(creature.genes[part]);
+          expect(isRare(none[seed][index], part)).toBe(false);
+        }
+      });
+    });
   });
 
   test("with no chance of one, the same seed gives the same group with an ordinary skill of the same class and part instead", () => {
@@ -363,8 +398,8 @@ describe("a table that cannot be used is refused with a plain error", () => {
 
   test("a rare skill of a class that is not in the table", () => {
     refuses(
-      { creatures: [red()], rareSkillIds: ["placeholder-blue-eyes-3"] },
-      "allows the rare skill placeholder-blue-eyes-3, but its class placeholder-blue is not in the table.",
+      { creatures: [red()], rareSkillIds: ["placeholder-blue-mantle-5"] },
+      "allows the rare skill placeholder-blue-mantle-5, but its class placeholder-blue is not in the table.",
     );
   });
 
@@ -388,8 +423,8 @@ describe("a table that cannot be used is refused with a plain error", () => {
     refuses({ exValue: -1 }, "needs an EX value of 0 or more.");
   });
 
-  test.each([-1, 6, 2.5])("%d EX genes", (exGenes) => {
-    refuses({ exGenes }, "must say how many genes are EX as a whole number from 0 to 5.");
+  test.each([-1, 5, 2.5])("%d EX genes", (exGenes) => {
+    refuses({ exGenes }, "must say how many genes are EX as a whole number from 0 to 4.");
   });
 
   test("a table with no id or no region", () => {

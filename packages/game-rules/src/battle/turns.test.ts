@@ -24,6 +24,7 @@ import {
   noSuddenDeath,
   plentyOfMana,
   of,
+  placeholderSkill,
   play,
   rest,
   rules,
@@ -33,7 +34,7 @@ import {
 
 // Every creature, skill and stat here is a placeholder. None of it is real content.
 const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy
-const HEAL = "placeholder-red-eyes-1"; // Heal 20, one ally
+const HEAL = "placeholder-red-crown-3"; // Heal 20, one ally
 const SHIELD = "placeholder-red-mantle-1"; // Shield 25 for 2 rounds, itself
 const STUN = "placeholder-red-crown-1"; // Stun, one enemy
 const SKILLS = [STRIKE, HEAL, SHIELD, STUN];
@@ -311,12 +312,15 @@ describe("the end of a round", () => {
 
 describe("it is repeatable and safe", () => {
   const colours = ["red", "blue", "green"] as const;
+  /** A skill more for each colour, so that a battle also has healing, Cleanse and mana in it. */
+  const more = { red: HEAL, blue: "placeholder-blue-mantle-3", green: "placeholder-green-mantle-3" };
   const teams = (): BattleCreature[] =>
     ["left", "right"].flatMap((side, sideIndex) =>
-      colours.map((colour, i) => ({
-        ...placeholderCreature(`${side}-${colour}`, side, colours[(i + sideIndex) % 3], { speed: 20 + i + sideIndex, luck: 0.3 }),
-        exSkillIds: [`placeholder-${colours[(i + sideIndex) % 3]}-arms-1`],
-      })),
+      colours.map((colour, i) => {
+        const its = colours[(i + sideIndex) % 3];
+        const made = placeholderCreature(`${side}-${colour}`, side, its, { speed: 20 + i + sideIndex, luck: 0.3 });
+        return { ...made, skills: [...made.skills, placeholderSkill(more[its])], exSkillIds: [`placeholder-${its}-arms-1`] };
+      }),
     );
 
   /** A whole battle where every move is picked at random from the legal ones. Every battle on the way is frozen. */

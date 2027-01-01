@@ -64,7 +64,7 @@ describe("what the battle is given", () => {
     const forBoss = classesForBoss(classes, boss);
     expect(classAndStats(theBoss.genes, forBoss, STARTING_CREATURE_STAT_SETTINGS)).toMatchObject({
       classId: "placeholder-red",
-      matchingParts: 5,
+      matchingParts: 4,
     });
     expect(() => classAndStats(theBoss.genes, classes, STARTING_CREATURE_STAT_SETTINGS)).toThrow();
     // The real class list is left as it was.
@@ -147,11 +147,11 @@ describe("an entry that cannot be used says why, in plain words", () => {
   });
 
   test("every gene carries a skill that exists, on the part it belongs to", () => {
-    expect(problemsOf(withCreature(2, { genes: withGene(greenEscort, "eyes", { skillId: "no-such-skill" }) }))).toEqual([
-      "Creature number 3 of the boss group has a skill on the eyes that does not exist: no-such-skill.",
+    expect(problemsOf(withCreature(2, { genes: withGene(greenEscort, "mantle", { skillId: "no-such-skill" }) }))).toEqual([
+      "Creature number 3 of the boss group has a skill on the mantle that does not exist: no-such-skill.",
     ]);
-    expect(problemsOf(withCreature(2, { genes: withGene(greenEscort, "eyes", { skillId: "placeholder-green-arms-1" }) }))).toEqual([
-      "Creature number 3 of the boss group has the skill placeholder-green-arms-1 on the eyes, where it does not belong.",
+    expect(problemsOf(withCreature(2, { genes: withGene(greenEscort, "mantle", { skillId: "placeholder-green-arms-1" }) }))).toEqual([
+      "Creature number 3 of the boss group has the skill placeholder-green-arms-1 on the mantle, where it does not belong.",
     ]);
   });
 

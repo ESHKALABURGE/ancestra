@@ -3,6 +3,8 @@ import { ConvexError, v } from "convex/values";
 import { BODY_PARTS, creatureSchema, type BodyPart, type Creature, type CreatureSkill } from "../packages/contracts/src/index.ts";
 import {
   breedOffspring,
+  goldPartsOf,
+  partsWantingGold,
   mutationChance,
   MOST_FED,
   rareOfferChance,
@@ -27,6 +29,7 @@ import {
   WANDERYN_CLASS_ID,
   type ClassAndPurity,
 } from "../packages/game-rules/src/creature/class-and-stats.ts";
+import { MOST_RARE_PARTS } from "../packages/game-rules/src/creature/rare-parts.ts";
 import { isHidden } from "../packages/game-rules/src/discovery/discovery.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -65,6 +68,7 @@ const NO_SUCH_EGG = "That egg is not in your nests. You may have collected it al
 const NOT_HATCHED = "This egg has not hatched yet.";
 const HATCHED_ALREADY = "This egg has hatched already.";
 const NO_RUSH = "Eggs cannot be rushed.";
+const CHOOSE_GOLD = `Choose the ${MOST_RARE_PARTS} gold parts of this egg first. Only those can hatch rare.`;
 
 /** Each reason from the breeding rules, as a sentence for the player. */
 function sentenceFor(refusal: BreedRefusal, energy: number): string {
@@ -98,7 +102,7 @@ function asParent(row: Doc<"creatures">): Parent | null {
   const found = classOf(row.genes);
   if (!found) return null;
   const genes = Object.fromEntries(BODY_PARTS.map((part) => [part, row.genes[part].skillId])) as Genes;
-  // The rule counts purity in matching parts, from 0 to 5 (1.2), not as a share.
+  // The rule counts purity in matching parts, from 0 to 4 (1.2), not as a share.
   return { genes, purity: found.matchingParts, breedCount: row.breedCount };
 }
 
@@ -195,12 +199,14 @@ async function readPair(
   return { reason: parents ? null : UNREADABLE, parents, eggs };
 }
 
-const part = v.union(v.literal("crown"), v.literal("eyes"), v.literal("arms"), v.literal("mantle"), v.literal("tail"));
+const part = v.union(v.literal("crown"), v.literal("arms"), v.literal("mantle"), v.literal("tail"));
 /** What the browser may ask for besides the pair. Left out, nothing is fed. */
-const feedingArgs = { fed: v.optional(v.array(v.object({ id: v.id("creatures"), part }))), rarePart: v.optional(part) };
+const feedingArgs = { fed: v.optional(v.array(v.object({ id: v.id("creatures"), part }))), rarePart: v.optional(part), gold: v.optional(v.array(part)) };
 interface FeedingAsked {
   fed?: { id: Id<"creatures">; part: BodyPart }[];
   rarePart?: BodyPart;
+  /** The gold parts, when the player has to choose them (1.7). */
+  gold?: BodyPart[];
 }
 
 /** What one player wants to feed to an egg (1.6), or why they may not. */
@@ -208,7 +214,7 @@ async function readFeeding(
   ctx: QueryCtx,
   player: Doc<"players">,
   parentIds: Id<"creatures">[],
-  { fed = [], rarePart }: FeedingAsked,
+  { fed = [], rarePart, gold }: FeedingAsked,
 ): Promise<{ reason: string | null; feeding: Feeding }> {
   const no = (reason: string) => ({ reason, feeding: { fed: [], openRares: [] } });
   if (fed.length > MOST_FED) return no(`You can feed at most ${MOST_FED} creatures to one egg.`);
@@ -233,10 +239,10 @@ async function readFeeding(
     const stays = owned.some((row) => row.releasedAt === undefined && levelToUse(row) === 0 && !fed.some(({ id }) => id === row._id));
     if (!stays && fed.some(({ id }) => levelToUse(owned.find((row) => row._id === id)!) === 0)) return no("Keep at least one creature that you can always use, such as your first one.");
   }
-  return { reason: null, feeding: { fed: read, rarePart, openRares: await openRares(ctx, player, regionList()) } };
+  return { reason: null, feeding: { fed: read, rarePart, gold, openRares: await openRares(ctx, player, regionList()) } };
 }
 
-/** How long this pair's egg takes, in hours, from the rarity of the parents' ten genes (3.4). */
+/** How long this pair's egg takes, in hours, from the rarity of the parents' eight genes (3.4). */
 function hatchHoursFor([first, second]: [Parent, Parent]): number {
   const levels = [first, second].flatMap((parent) => BODY_PARTS.map((part) => skillById().get(parent.genes[part])!.tier));
   return hatchHours(levels, BREEDING_SETTINGS);
@@ -395,7 +401,7 @@ export interface PreviewPart {
   part: BodyPart;
   /** The skill of each parent, or the one they share. */
   parents: (PreviewSkill & { from: "first" | "second" | "both" | "fed"; percent: number })[];
-  /** What a mutation could bring that neither parent has. Null when there is nothing. */
+  /** What a mutation could bring that neither parent has, or what takes the place of a rare skill on a part that is not gold. Null when there is nothing. */
   other: {
     percent: number;
     /** Those of them the player has discovered. */
@@ -410,6 +416,11 @@ export interface PreviewPart {
 
 export interface EggPreview {
   parts: PreviewPart[];
+  /**
+   * The parts that can hatch rare, at most `most` of them (1.7). `choices` are the parts to choose them from, and is
+   * empty when there is nothing to choose: then every part that could hatch rare is gold by itself.
+   */
+  gold: { parts: BodyPart[]; choices: BodyPart[]; most: number };
   /** How likely it is that a mutation changes at least one part. */
   mutationPercent: number;
   /** The parts a rare skill is open for to this player, and how likely it is with what is fed now, in percent. */
@@ -443,7 +454,11 @@ export const preview = query({
     const { parents } = await readPair(ctx, player, firstId, secondId);
     if (!parents) return null;
     const { feeding } = await readFeeding(ctx, player, [firstId, secondId], asked);
-    const chances = partChances(...parents, skillList(), STARTING_INHERITANCE_SETTINGS, feeding.fed);
+    const wanting = partsWantingGold(...parents, feeding, skillById());
+    const gold = goldPartsOf(wanting, feeding.gold);
+    // While the player still chooses, the parts they have chosen so far are gold.
+    const goldNow = gold ?? wanting.filter((one) => feeding.gold?.includes(one)).slice(0, MOST_RARE_PARTS);
+    const chances = partChances(...parents, skillList(), STARTING_INHERITANCE_SETTINGS, feeding.fed, goldNow);
     const rares = feeding.openRares.length > 0 ? feeding.openRares : await openRares(ctx, player, regionList());
     const known = await knownTo(ctx, player);
     const isKnown = (skillId: string) => !isHidden({ skillId, ex: false }, known) || !isHidden({ skillId, ex: true }, known);
@@ -477,10 +492,11 @@ export const preview = query({
     const classPercents = wholePercents(classes.map(({ chance }) => chance));
     return {
       parts,
+      gold: { parts: goldNow, choices: wanting.length > MOST_RARE_PARTS ? wanting : [], most: MOST_RARE_PARTS },
       mutationPercent: Math.round(anyMutates(chances) * 100),
       rare: {
         parts: BODY_PARTS.filter((part) => rares.some((skill) => skill.part === part)),
-        percent: Math.round(rareOfferChance(feeding, STARTING_INHERITANCE_SETTINGS) * 100),
+        percent: feeding.rarePart !== undefined && !goldNow.includes(feeding.rarePart) ? 0 : Math.round(rareOfferChance(feeding, STARTING_INHERITANCE_SETTINGS) * 100),
       },
       classes: classes.map(({ classId, fewestParts, mostParts }, place) => ({ classId, className: classNameOf(classId), percent: classPercents[place]!, fewestParts, mostParts })),
     };
@@ -503,6 +519,7 @@ export const start = mutation({
     const [first, second] = parents;
     const { reason: noFeeding, feeding } = await readFeeding(ctx, player, [firstId, secondId], asked);
     if (noFeeding !== null) throw new ConvexError(noFeeding);
+    if (!goldPartsOf(partsWantingGold(first, second, feeding, skillById()), feeding.gold)) throw new ConvexError(CHOOSE_GOLD);
     const fedIds = (asked.fed ?? []).map(({ id }) => id);
     // A creature that is fed is gone, so none may be in a fight, a draft or a match.
     if (fedIds.length > 0) await mustBeFree(ctx, player);
@@ -568,9 +585,9 @@ export type Hatched =
       classId: string;
       /** The name of its class, or "Wanderyn". */
       className: string;
-      /** How many of the five parts come from its class. 0 for a Wanderyn. */
+      /** How many of the four parts come from its class. 0 for a Wanderyn. */
       matchingParts: number;
-      /** The share of the five parts that match, from 0 to 1. */
+      /** The share of the four parts that match, from 0 to 1. */
       purity: number;
     }
   /** A skill was taken out of the game while the egg waited. The creature is still made and kept safe. */

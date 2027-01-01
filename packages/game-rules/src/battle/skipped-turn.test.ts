@@ -5,7 +5,7 @@ import { creature, effectsOn, endRound, eventsOf, frozen, noSuddenDeath, plentyO
 
 // Every creature, skill and stat here is a placeholder. None of it is real content.
 const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy
-const HEAL = "placeholder-red-eyes-1"; // Heal 20, one ally: costs 2 mana
+const HEAL = "placeholder-red-crown-3"; // Heal 20, one ally: costs 2 mana
 const SHIELD = "placeholder-red-mantle-1"; // Shield 25 for 2 rounds, itself
 const STUN = "placeholder-red-crown-1"; // Stun, one enemy
 const SKILLS = [STRIKE, HEAL, SHIELD, STUN];

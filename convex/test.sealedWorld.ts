@@ -36,7 +36,7 @@ const classes = TEST_CLASSES.map((one) => ({
   skills: one.skills.map((skill) => withPicture({ ...skill, cost: costOf(skill, STARTING_BATTLE_SETTINGS), originStory: `Placeholder story of ${skill.name}.` })),
 }));
 
-/** One wild creature, always of the class "season-blue", which has a rare eyes skill. */
+/** One wild creature, always of the class "season-blue", which has a rare mantle skill. */
 export const SEALED_TABLE: EncounterTable = {
   id: "region-1-land",
   // Region 2 has rare skills, which open in steps. The fights of these tests ask for this table by its id.
@@ -47,7 +47,7 @@ export const SEALED_TABLE: EncounterTable = {
   exGenes: 0,
   groupSizes: [{ size: 1, weight: 1 }],
   creatures: [{ classId: "season-blue", style: "guardian", weight: 1 }],
-  rareSkillIds: ["placeholder-blue-eyes-3"],
+  rareSkillIds: ["placeholder-blue-mantle-5"],
 };
 
 /** The map the boss stands on here, and in the practice world. Both are in region 2. */
@@ -97,7 +97,7 @@ const secretly = <T>(content: T): T =>
 /** The world as the season's secret session would hand it to the seal tool. */
 export const MADE_UP_WORLD = secretly({ classes, regions, encounterTables: [SEALED_TABLE], bosses: [boss] });
 
-/** A skill of this world, by its made-up practice name, such as "blue-eyes-3". */
+/** A skill of this world, by its made-up practice name, such as "blue-mantle-5". */
 export const sealedSkill = (short: string): CreatureSkill =>
   MADE_UP_WORLD.classes.flatMap(({ skills }) => skills).find(({ id }) => id === `hushed-${short}`)!;
 

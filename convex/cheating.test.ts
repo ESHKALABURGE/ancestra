@@ -44,12 +44,12 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "breeding.pair": ["firstId", "secondId"],
   // Only reads the player's own creatures: the pair, and those they think of feeding. It takes nothing. It never names a skill they have not discovered, and never reads an egg
   // (convex/breeding.test.ts).
-  "breeding.preview": ["fed", "firstId", "rarePart", "secondId"],
+  "breeding.preview": ["fed", "firstId", "gold", "rarePart", "secondId"],
   // Skips the wait of the player's own egg, on purpose, only while the game is being tried out (convex/testingHelp.ts).
   "breeding.rushHatch": ["eggId"],
   // What is fed has to be the player's own, once each, out of the team, and at most three. It is gone in the same step.
   // `rarePart` only names a part: whether a rare skill comes, and which, is rolled here.
-  "breeding.start": ["fed", "firstId", "rarePart", "secondId"],
+  "breeding.start": ["fed", "firstId", "gold", "rarePart", "secondId"],
   "capture.attempt": ["boosts", "encounterId", "price", "wildId"],
   "capture.leaveRest": ["encounterId"],
   "capture.view": ["encounterId"],

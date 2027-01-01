@@ -37,7 +37,7 @@ export interface BossGroupCreature {
   /** `boss` for the one creature that can never be captured (D-18), `escort` for the others (D-19). */
   role: BossRole;
   /**
-   * Its five genes in the shared shape, one skill on each body part. `ex` alone says a gene uses the EX version
+   * Its four genes in the shared shape, one skill on each body part. `ex` alone says a gene uses the EX version
    * of its skill: a wild creature earned no EX points, so `exPoints` is always 0.
    */
   genes: Creature["genes"];

@@ -83,26 +83,26 @@ describe("what else stops a breed", () => {
 });
 
 describe("the hatch timer: one to three days (3.4)", () => {
-  const ten = (level: number) => Array.from({ length: 10 }, () => level);
+  const eight = (level: number) => Array.from({ length: 8 }, () => level);
 
-  test("all ten genes of the commonest level take 24 hours, and all of the rarest take 72", () => {
-    expect(hatchHours(ten(1), settings)).toBe(24);
-    expect(hatchHours(ten(3), settings)).toBe(72);
+  test("all eight genes of the commonest level take 24 hours, and all of the rarest take 72", () => {
+    expect(hatchHours(eight(1), settings)).toBe(24);
+    expect(hatchHours(eight(3), settings)).toBe(72);
   });
 
   test("in between it is in proportion", () => {
-    expect(hatchHours(ten(2), settings)).toBe(48);
-    expect(hatchHours([...ten(1).slice(5), ...ten(3).slice(5)], settings)).toBe(48);
-    expect(hatchHours([3, ...ten(1).slice(1)], settings)).toBeCloseTo(24 + 48 / 10);
+    expect(hatchHours(eight(2), settings)).toBe(48);
+    expect(hatchHours([...eight(1).slice(4), ...eight(3).slice(4)], settings)).toBe(48);
+    expect(hatchHours([3, ...eight(1).slice(1)], settings)).toBeCloseTo(24 + 48 / 8);
   });
 
   test("with only one level every egg takes 24 hours", () => {
-    expect(hatchHours(ten(1), { ...settings, rarestLevel: 1 })).toBe(24);
+    expect(hatchHours(eight(1), { ...settings, rarestLevel: 1 })).toBe(24);
   });
 
   test("a level the game does not have is refused", () => {
-    expect(() => hatchHours([4, ...ten(1).slice(1)], settings)).toThrow("from 1 to 3");
-    expect(() => hatchHours([0, ...ten(1).slice(1)], settings)).toThrow("from 1 to 3");
+    expect(() => hatchHours([4, ...eight(1).slice(1)], settings)).toThrow("from 1 to 3");
+    expect(() => hatchHours([0, ...eight(1).slice(1)], settings)).toThrow("from 1 to 3");
   });
 });
 
@@ -127,8 +127,8 @@ describe("one word for the mutation chance (3.2)", () => {
     const word = (first: Parent, second: Parent) =>
       mutationWord(mutationChance(first, second, STARTING_INHERITANCE_SETTINGS), settings);
 
-    expect(word(parent(5, 0), parent(5, 0))).toBe("Low");
-    expect(word(parent(5, 4), parent(5, 4))).toBe("Medium");
+    expect(word(parent(4, 0), parent(4, 0))).toBe("Low");
+    expect(word(parent(4, 4), parent(4, 4))).toBe("Medium");
     expect(word(parent(0, 0), parent(0, 0))).toBe("High");
   });
 });

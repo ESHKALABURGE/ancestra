@@ -35,7 +35,7 @@ import { mindAt, WILD_MINDS, WILD_NOTICES } from "./wild-mind";
 // Section numbers point at docs/design/battle.md.
 const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy. It costs 2 mana.
 const FLURRY = "placeholder-red-arms-4"; // Flurry, 3 hits of 18, one enemy. It costs 4 mana.
-const HEAL = "placeholder-red-eyes-1"; // Heal 20, one ally
+const HEAL = "placeholder-red-crown-3"; // Heal 20, one ally
 const SHIELD = "placeholder-red-mantle-1"; // Shield, itself
 const TEAM_SHIELD = "placeholder-red-mantle-2"; // Shield, all allies
 const ALLY_SHIELD = "placeholder-blue-mantle-2"; // Shield, one ally
@@ -350,10 +350,10 @@ describe("the picker does not change the battle it is given", () => {
   });
 });
 
-/** A team of made-up creatures, each with one to five placeholder skills, some of them EX. */
+/** A team of made-up creatures, each with one to four placeholder skills, some of them EX. */
 function randomTeam(side: string, size: number, random: Random): BattleCreature[] {
   return Array.from({ length: size }, (_, index) => {
-    const skills = shuffled(PLACEHOLDER_SKILLS, random).slice(0, 1 + randomIndex(random, 5));
+    const skills = shuffled(PLACEHOLDER_SKILLS, random).slice(0, 1 + randomIndex(random, 4));
     return creature(
       `${side}${index + 1}`,
       side,

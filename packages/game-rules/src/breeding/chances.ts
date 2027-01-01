@@ -4,33 +4,37 @@
 // The rules are in docs/design/breeding-ex.md sections 1 and 3.2.
 import { BODY_PARTS, type BodyPart, type CreatureClass, type CreatureSkill } from "../../../contracts/src/index.ts";
 import { classAndPurity, type CreatureStatSettings } from "../creature/class-and-stats";
-import { geneOn, mutationChance, mutationFits, sharesOf, type Fed, type Genes, type InheritanceSettings, type Parent } from "./inheritance";
+import { geneOn, mutationChance, mutationFits, sharesOf, withoutRares, type Fed, type Genes, type InheritanceSettings, type Parent } from "./inheritance";
 
 /** One skill a part could get. */
 export interface PartOutcome {
   skillId: string;
   /** From 0 to 1. The chances of one part add up to 1. */
   chance: number;
-  /** Which parent has it, or "fed" when only a fed creature does. Null when none does: then only a mutation brings it. */
+  /** Which parent has it, or "fed" when only a fed creature does. Null when none does: a mutation brings it, or it takes the place of a rare skill on a part that is not gold (1.7). */
   from: "first" | "second" | "both" | "fed" | null;
 }
 
 export interface PartChances {
   part: BodyPart;
-  /** The skills of the parents first, then what a mutation could bring, the likeliest first. */
+  /** The skills of the parents first, then the others, the likeliest first. */
   outcomes: PartOutcome[];
   /** The chance that a mutation changes this part, from 0 to 1. */
   mutates: number;
 }
 
-/** What each part of an egg of these two could get, and how likely that is. `skills` is every skill in the game. */
-export function partChances(first: Parent, second: Parent, skills: readonly CreatureSkill[], settings: InheritanceSettings, fed: readonly Fed[] = []): PartChances[] {
+/**
+ * What each part of an egg of these two could get, and how likely that is. `skills` is every skill in the game, and `gold`
+ * the parts that can hatch rare.
+ */
+export function partChances(first: Parent, second: Parent, skills: readonly CreatureSkill[], settings: InheritanceSettings, fed: readonly Fed[] = [], gold: readonly BodyPart[] = BODY_PARTS): PartChances[] {
   const chance = mutationChance(first, second, settings);
   const byId = new Map(skills.map((skill) => [skill.id, skill]));
   return BODY_PARTS.map((part) => {
     const pair = [geneOn(first, part, byId), geneOn(second, part, byId)] as const;
-    const shares = sharesOf(part, first, second, fed, settings);
-    const found = new Map<string, number>(shares.map(({ skillId }) => [skillId, 0]));
+    const given = sharesOf(part, first, second, fed, settings);
+    const shares = gold.includes(part) ? given : withoutRares(given, skills);
+    const found = new Map<string, number>([...given, ...shares].map(({ skillId }) => [skillId, 0]));
     const add = (id: string, more: number) => found.set(id, (found.get(id) ?? 0) + more);
     let mutates = 0;
     for (const { skillId, chance: share } of shares) {
@@ -42,21 +46,21 @@ export function partChances(first: Parent, second: Parent, skills: readonly Crea
       for (const { id } of fits) add(id, changed / fits.length);
       mutates += changed;
     }
-    const fromOf = (id: string) => (pair[0].id === pair[1].id && id === pair[0].id ? "both" : id === pair[0].id ? "first" : id === pair[1].id ? "second" : shares.some(({ skillId }) => skillId === id) ? "fed" : null);
+    const fromOf = (id: string) => (pair[0].id === pair[1].id && id === pair[0].id ? "both" : id === pair[0].id ? "first" : id === pair[1].id ? "second" : given.some(({ skillId }) => skillId === id) ? "fed" : null);
     const outcomes = [...found].map(([skillId, own]): PartOutcome => ({ skillId, chance: own, from: fromOf(skillId) }));
     const [parents, others] = [outcomes.filter(({ from }) => from), outcomes.filter(({ from }) => !from)];
     return { part, mutates, outcomes: [...parents, ...others.sort((a, b) => b.chance - a.chance)] };
   });
 }
 
-/** The chance that at least one of the five parts mutates. The parts are rolled one by one, so they do not touch each other. */
+/** The chance that at least one of the four parts mutates. The parts are rolled one by one, so they do not touch each other. */
 export const anyMutates = (parts: readonly Pick<PartChances, "mutates">[]): number => 1 - parts.reduce((none, { mutates }) => none * (1 - mutates), 1);
 
 export interface ClassOutcome {
   classId: string;
   /** From 0 to 1. The chances of all of them add up to 1. */
   chance: number;
-  /** The fewest and the most of its five parts that could come from its class. 0 for a Wanderyn. */
+  /** The fewest and the most of its four parts that could come from its class. 0 for a Wanderyn. */
   fewestParts: number;
   mostParts: number;
 }

@@ -27,8 +27,7 @@ test("each thing opens at its own total level in the economy file", () => {
     ["Rare creatures", rareSkillSteps["region-2"][0]],
     ["More rares", rareSkillSteps["region-2"][1]],
     ["Underglow", firstLockedRegion],
-    ["Deeper rares", rareSkillSteps["locked-region"][1]],
-    ["The last rares", rareSkillSteps["locked-region"][2]],
+    ["The last rares", rareSkillSteps["locked-region"][1]],
   ]);
 });
 
@@ -57,7 +56,7 @@ test("rare creatures are on the list, and lock again when the level is lost", as
     const saved = await player(t);
     return t.run((ctx) => hasUnlock(ctx, saved, "rare-creatures"));
   };
-  expect((await tala.query(api.unlocks.list, {}))!.unlocks.map((unlock) => unlock.name)).toEqual(["Breeding", "Rare creatures", "More rares", "Underglow", "Deeper rares", "The last rares"]);
+  expect((await tala.query(api.unlocks.list, {}))!.unlocks.map((unlock) => unlock.name)).toEqual(["Breeding", "Rare creatures", "More rares", "Underglow", "The last rares"]);
   expect(await has()).toBe(false);
   await setTotalLevel(t, level);
   expect(await has()).toBe(true);

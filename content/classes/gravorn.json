@@ -3,7 +3,7 @@
   "name": "Gravorn",
   "theme": "Stone. Gravorn set one stone on another every day, until there was a shelter big enough for everyone. Their descendants still stand in the way of trouble: they protect their friends by drawing attacks to themselves.",
   "bonus": {
-    "defense": 3.5
+    "defense": 5
   },
   "skills": [
     {
@@ -46,27 +46,6 @@
       "exEffects": [
         { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 3 },
         { "effect": "shield", "strength": 15, "turns": 3 }
-      ]
-    },
-    {
-      "id": "boulder-brow",
-      "classId": "gravorn",
-      "part": "crown",
-      "name": "Boulder Brow",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "oneEnemy",
-      "description": "Hits an enemy and makes enemies attack you.",
-      "exDescription": "Hits harder.",
-      "originStory": "A boulder blocked the path, so Gravorn leaned their forehead on it and pushed. By evening it had moved, and nothing has hurried past Gravorn since.",
-      "effects": [
-        { "effect": "strike", "strength": 25 },
-        { "effect": "provoke", "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "strike", "strength": 30 },
-        { "effect": "provoke", "turns": 3 }
       ]
     },
     {
@@ -113,107 +92,6 @@
         { "effect": "recovery", "strength": 30, "turns": 3 },
         { "effect": "shield", "strength": 25, "turns": 3 },
         { "effect": "mana", "strength": 2 }
-      ]
-    },
-    {
-      "id": "pebble-gaze",
-      "classId": "gravorn",
-      "part": "eyes",
-      "name": "Pebble Gaze",
-      "tier": 1,
-      "rare": false,
-      "cost": 1,
-      "target": "self",
-      "description": "Heals you over time.",
-      "exDescription": "Heals more over time.",
-      "originStory": "After work, Gravorn sat among the sun-warmed pebbles and did not move until supper. It was the best rest in the world.",
-      "effects": [
-        { "effect": "recovery", "strength": 20, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "recovery", "strength": 25, "turns": 3 }
-      ]
-    },
-    {
-      "id": "slate-stare",
-      "classId": "gravorn",
-      "part": "eyes",
-      "name": "Slate Stare",
-      "tier": 1,
-      "rare": false,
-      "cost": 1,
-      "target": "oneEnemy",
-      "description": "Makes an enemy take more damage.",
-      "exDescription": "The enemy takes even more damage.",
-      "originStory": "Slate splits along lines that most people never see. Gravorn would look at a piece all morning, then tap it, and it fell open.",
-      "effects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 30, "turns": 3 }
-      ]
-    },
-    {
-      "id": "boulder-stare",
-      "classId": "gravorn",
-      "part": "eyes",
-      "name": "Boulder Stare",
-      "tier": 2,
-      "rare": false,
-      "cost": 2,
-      "target": "self",
-      "description": "Makes enemies attack you and gives you mana.",
-      "exDescription": "The taunt lasts longer.",
-      "originStory": "The wind told Gravorn to move, and then the rain did. Gravorn stayed, and the longer they stayed, the better they felt.",
-      "effects": [
-        { "effect": "provoke", "turns": 3 },
-        { "effect": "mana", "strength": 3 }
-      ],
-      "exEffects": [
-        { "effect": "provoke", "turns": 4 },
-        { "effect": "mana", "strength": 3 }
-      ]
-    },
-    {
-      "id": "cliff-glare",
-      "classId": "gravorn",
-      "part": "eyes",
-      "name": "Cliff Glare",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "allEnemies",
-      "description": "Makes all enemies take more damage and slows them.",
-      "exDescription": "All enemies take even more damage.",
-      "originStory": "When a storm came for the shelter, Gravorn stood outside and glared at it. The storm forgot the shelter and picked a fight with Gravorn.",
-      "effects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 3 },
-        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 3 },
-        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 }
-      ]
-    },
-    {
-      "id": "mountain-gaze",
-      "classId": "gravorn",
-      "part": "eyes",
-      "name": "Mountain Gaze",
-      "tier": 3,
-      "rare": true,
-      "cost": 5,
-      "target": "allAllies",
-      "description": "Shields your whole team and makes them hit harder.",
-      "exDescription": "The shield is bigger.",
-      "originStory": "From the top of their pile of stones, Gravorn could see every friend. They sat up there each evening until the last one was home.",
-      "effects": [
-        { "effect": "shield", "strength": 20, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "shield", "strength": 25, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 3 }
       ]
     },
     {
@@ -278,26 +156,6 @@
       ]
     },
     {
-      "id": "cliff-breakers",
-      "classId": "gravorn",
-      "part": "arms",
-      "name": "Cliff Breakers",
-      "tier": 2,
-      "rare": false,
-      "cost": 7,
-      "target": "allEnemies",
-      "description": "Hits all enemies, harder if you are shielded.",
-      "exDescription": "Hits harder.",
-      "originStory": "To find good stone, Gravorn struck the foot of the cliff and waited to see what fell. It was also a fine way to shake out a dusty coat.",
-      "effects": [
-        { "effect": "sweep", "strength": 20 }
-      ],
-      "exEffects": [
-        { "effect": "sweep", "strength": 25 }
-      ],
-      "strongerIf": { "who": "self", "has": "shield", "makes": "hit", "byPercent": 50 }
-    },
-    {
       "id": "mountain-hammers",
       "classId": "gravorn",
       "part": "arms",
@@ -358,27 +216,6 @@
       "exEffects": [
         { "effect": "strike", "strength": 10 },
         { "effect": "shield", "strength": 20, "turns": 3 }
-      ]
-    },
-    {
-      "id": "boulder-shell",
-      "classId": "gravorn",
-      "part": "mantle",
-      "name": "Boulder Shell",
-      "tier": 2,
-      "rare": false,
-      "cost": 3,
-      "target": "self",
-      "description": "Shields you and clears bad effects from you.",
-      "exDescription": "The shield is bigger.",
-      "originStory": "Caught out in a hailstorm, Gravorn curled up so tightly that they looked like a boulder. They rolled all the way home without a mark.",
-      "effects": [
-        { "effect": "shield", "strength": 25, "turns": 3 },
-        { "effect": "cleanse" }
-      ],
-      "exEffects": [
-        { "effect": "shield", "strength": 30, "turns": 3 },
-        { "effect": "cleanse" }
       ]
     },
     {
@@ -483,27 +320,6 @@
       ]
     },
     {
-      "id": "cliff-sweeper",
-      "classId": "gravorn",
-      "part": "tail",
-      "name": "Cliff Sweeper",
-      "tier": 2,
-      "rare": false,
-      "cost": 5,
-      "target": "allEnemies",
-      "description": "Hits all enemies and makes enemies attack you.",
-      "exDescription": "Hits harder.",
-      "originStory": "Every evening, Gravorn swept the loose stones away from the door. It was noisy work, and everything outside knew who to be angry with.",
-      "effects": [
-        { "effect": "sweep", "strength": 15 },
-        { "effect": "provoke", "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "sweep", "strength": 20 },
-        { "effect": "provoke", "turns": 3 }
-      ]
-    },
-    {
       "id": "mountain-quake",
       "classId": "gravorn",
       "part": "tail",
@@ -526,5 +342,5 @@
         { "effect": "shield", "strength": 10, "turns": 3 }
       ]
     }
-  ]
+      ]
 }

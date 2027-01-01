@@ -74,8 +74,8 @@ const fighter = (id: string, side: string, creatureClass: CreatureClass, skills:
   id,
   side,
   classId: creatureClass.id,
-  matchingParts: 5,
-  ...statsFor(creatureClass.id, 5, STARTING_CREATURE_STAT_SETTINGS),
+  matchingParts: 4,
+  ...statsFor(creatureClass.id, 4, STARTING_CREATURE_STAT_SETTINGS),
   skills,
   exSkillIds,
 });
@@ -148,7 +148,7 @@ describe.each(CLASSES.map((creatureClass) => [creatureClass.name, creatureClass]
 });
 
 test("a creature mixed from real parts is a Wanderyn: its own starting stats, no bonus, and it fights with whatever its parts bring", () => {
-  // One part from each of five classes, so none has the three it needs.
+  // One part from each of four classes, so none has the three it needs.
   const skills = BODY_PARTS.map((part, index) => CLASSES[index].skills.find((skill) => skill.part === part)!);
   const genes = Object.fromEntries(skills.map((skill) => [skill.part, { skillId: skill.id, ex: false, exPoints: 0 }])) as Creature["genes"];
   const mixed = classAndStats(genes, CLASSES, STARTING_CREATURE_STAT_SETTINGS);

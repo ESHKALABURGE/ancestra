@@ -29,7 +29,7 @@ export interface BattleCreature {
   exSkillIds?: readonly string[];
   /** Its class. The battle rules carry it and never read it. Later damage adjustments do (#268, #269, #198). */
   classId?: string;
-  /** How many of its five parts match its class. Carried and never read, like `classId`. */
+  /** How many of its four parts match its class. Carried and never read, like `classId`. */
   matchingParts?: number;
   /**
    * The share, from 0 to 1, of the Health its hits take in a turn that goes back to its team as

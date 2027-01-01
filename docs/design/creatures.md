@@ -33,18 +33,18 @@ Each name belongs to both the ancestor and the class.
 
 A seventh traveler walked with the First Six. They helped every one of them, but did something different each day and never kept one habit. Their descendants can do a little of everything and master none of it. The six are still called the First Six, because the seventh was never counted.
 
-A creature that belongs to none of the six classes is a **Wanderyn**. Its five parts decide (`docs/decisions/2026-12-27-when-a-creature-is-a-wanderyn.md`, settles #25):
+A creature that belongs to none of the six classes is a **Wanderyn**. Its four parts decide (`docs/decisions/2026-12-27-when-a-creature-is-a-wanderyn.md`, settles #25; `docs/decisions/2027-01-01-four-parts-four-skills.md`):
 
 | Most parts from one class | What the creature is | Example |
 |---|---|---|
 | 3, 4 or 5 | That class | 3 Emberoth, 1 Thalune, 1 Gravorn is an **Emberoth** |
 | 2 or fewer | A **Wanderyn** | 2 Emberoth, 2 Thalune, 1 Gravorn is a **Wanderyn** |
 
-Two classes can never both have three of five parts, so there are no ties to break.
+Two classes can never both have three of four parts, so there are no ties to break.
 
 - **Plain, not bad.** It has plain stats: no class bonus, and nothing taken away.
 - **No specialty.** It has no class effect.
-- **No parts of its own.** Its five parts all come from the six classes, so there are no Wanderyn skills to design.
+- **No parts of its own.** Its four parts all come from the six classes, so there are no Wanderyn skills to design.
 - **It needs its own body**, because every class has one (`D-83`). The look is open for Jasper.
 
 ### 1.4 Why these classes
@@ -82,7 +82,7 @@ Each class is strong against one class and weak against one other. Together the 
 
 ### 1.6 The story behind each class and each skill (#488)
 
-Each class file in `content/classes/` holds a short story of the ancestor in `theme`, and one origin for each of its 25 skills in `originStory`. An origin is one or two short sentences about a small moment in the ancestor's life. It is flavor only: `description` says what the skill does, and the origin never has to be read to play.
+Each class file in `content/classes/` holds a short story of the ancestor in `theme`, and one origin for each of its 16 skills in `originStory`. An origin is one or two short sentences about a small moment in the ancestor's life. It is flavor only: `description` says what the skill does, and the origin never has to be read to play.
 
 **Each family of skills is a stage of the habit**, from its first day to its greatest:
 
@@ -106,37 +106,36 @@ Rules for writing one:
 
 The Wanderyn has no skills of its own, so it has no origins, only a class story: "Mixed. The seventh traveler helped all of the First Six and did something different every day, so nobody ever thought to count them. Their descendants still belong everywhere: they can do a little of everything and master none of it."
 
-## 2. The five body parts (`docs/decisions/2026-12-27-five-body-parts.md`, settles #20)
+## 2. The four body parts (`docs/decisions/2027-01-01-four-parts-four-skills.md`)
 
-Every creature has the same five body parts, whatever its class. Each part is one gene and one skill (`D-23`).
+Every creature has the same four body parts, whatever its class. Each part is one gene and one skill (`D-23`).
 
 | Part | What it covers | What its skills lean towards |
 |---|---|---|
 | **Crown** | Horns, crests, ears or anything else on top of the head | Getting in the enemy's way |
-| **Eyes** | The eyes together with the markings around them, across the upper face | Healing and boosting |
 | **Arms** | Arms, claws or fists | Attacking |
 | **Mantle** | What sits on the back and shoulders: a cloak, shell or wings | Protecting |
 | **Tail** | The tail | Speed and tricks |
 
 - **They can all be seen from the side.** That is how creatures stand in battle. An earlier idea, a Heart on the chest, was dropped because the chest is hidden from that angle.
-- **Eyes are never just the eyes.** `docs/design/art-rig.md` rules out tiny parts such as small eyes, so this part always includes bold face markings big enough to recognise on a phone.
-- **A part belongs to its class but fits everyone.** Bred creatures mix parts, so a part keeps the same look and the same skill on any class's body. Every class therefore has all five parts.
+- **The eyes are no part.** They belong to the body of the class and carry no skill, so a creature keeps its face whatever it inherits.
+- **A part belongs to its class but fits everyone.** Bred creatures mix parts, so a part keeps the same look and the same skill on any class's body. Every class therefore has all four parts.
 - **The leanings are a guide, not a limit.** They give each part its own job. A class may have a few skills that do something else, and which effects skills can use is still being agreed (#22).
 - **Not decided here:** where each part attaches and the canvas size (#26).
 
-### 2.1 How many skills each class has (`docs/decisions/2026-12-27-skills-per-class.md`, settles #45)
+### 2.1 How many skills each class has (`docs/decisions/2027-01-01-four-parts-four-skills.md`)
 
-**Each class launches with 5 skills for each body part, which is 25 skills per class.** It is the same for all six classes and all five parts. A Wanderyn has none of its own (see 1.3).
+**Each class has 4 skills for each body part: two common, one uncommon and one rare. That is 16 skills per class.** It is the same for all six classes and all four parts. A Wanderyn has none of its own (see 1.3).
 
 | | For one part | For one class | For all six classes |
 |---|---|---|---|
-| **Skills** | 5 | 25 | 150 |
-| **Part drawings**, one for each skill | 5 | 25 | 150 |
-| **EX versions**, one for each skill | 5 | 25 | 150 |
+| **Skills** | 4 | 16 | 96 |
+| **Part drawings**, one for each skill | 4 | 16 | 96 |
+| **EX versions**, one for each skill | 4 | 16 | 96 |
 
 - **EX versions need no extra drawings.** The glow is added by the app (`D-26`, `docs/design/art-rig.md`).
 - **The class bodies are extra:** one for each class and one for the Wanderyn (`D-83`).
-- **Any part can come from any class.** That is 30 choices for each part and about 24 million possible creatures, before EX.
+- **Any part can come from any class.** That is 24 choices for each part and more than 300,000 possible creatures, before EX.
 - **Not decided here:** which skills are common and which are rare (#136).
 
 ## 3. Stats and class bonuses (`docs/decisions/2026-12-27-creature-stats.md`, settles #18)
@@ -159,17 +158,17 @@ Creatures have no levels (`D-25`), so stats never grow. They come only from a cr
 
 ### 3.2 Each class has one bonus
 
-The bonus is on top of the numbers its class starts from (section 6.1). It grows by the same amount with each matching part.
+The bonus is on top of the numbers its class starts from (section 6.1). Three matching parts give half of it, and four give all of it.
 
-| Class | Bonus | 3 of 5 parts | 4 of 5 parts | 5 of 5 parts |
-|---|---|---|---|---|
-| **Emberoth** | Attack | +10% | +20% | +30% |
-| **Gravorn** | Defense | +3.5% | +7% | +10.5% |
-| **Thalune** | Heals its team when it deals damage | 6% of the damage | 12% of the damage | 18% of the damage |
-| **Zephyrn** | Speed | +4% | +8% | +12% |
-| **Noctharn** | Luck: its chance of a lucky hit | 25% | 40% | 55% |
-| **Briaroth** | Health | +10% | +20% | +30% |
-| **Wanderyn** | None | - | - | - |
+| Class | Bonus | 3 of 4 parts | 4 of 4 parts |
+|---|---|---|---|
+| **Emberoth** | Attack | +15% | +30% |
+| **Gravorn** | Defense | +5% | +10% |
+| **Thalune** | Heals its team when it deals damage | 9% of the damage | 18% of the damage |
+| **Zephyrn** | Speed | +6% | +12% |
+| **Noctharn** | Luck: its chance of a lucky hit | 35% | 55% |
+| **Briaroth** | Health | +15% | +30% |
+| **Wanderyn** | None | - | - |
 
 - **The sizes differ on purpose.** A little Defense or Speed is worth more than the same amount of Attack or Health.
 - **Thalune's healing** goes to the most hurt creature on its team, itself included: the one with the smallest share of its health left. It is part of the class, not a skill. It counts health actually taken by a hit, so damage soaked up by a shield, damage beyond what defeats the target, and damage over time do not heal. The amount is rounded to the nearest whole number, so a very small hit heals nothing.
@@ -220,7 +219,7 @@ Nothing may happen outside the creature's own turn, apart from the start of the 
 - **Each class has its own starting Health and Attack**, and every creature of that class starts from them. The numbers are part of the damage formula (#28). The class bonus from 3.2 goes on top. A Wanderyn has starting numbers too but gets no bonus, so every Wanderyn has the same stats.
 - **Parts that do not match add no stats.** They still bring their own skill.
 - **Nothing is random.** Being caught or bred never makes a creature's stats a little higher or lower.
-- **Two creatures of the same class and purity therefore have the same stats.** What makes them different is their five parts and the skills those parts bring.
+- **Two creatures of the same class and purity therefore have the same stats.** What makes them different is their four parts and the skills those parts bring.
 
 | Example | Attack |
 |---|---|
@@ -245,7 +244,7 @@ How EX is earned is in `docs/design/breeding-ex.md` section 2.
 
 ### 4.2 What a skill costs (`docs/decisions/2026-12-28-battles-run-on-mana.md`)
 
-A creature can use all five of its skills in a battle, as long as it has the mana. No skill has a waiting time.
+A creature can use all four of its skills in a battle, as long as it has the mana. No skill has a waiting time.
 
 | Skill | Costs about |
 |---|---|
@@ -274,16 +273,15 @@ Every creature has a small attack on one enemy that costs nothing, so it is neve
 
 ## 5. How hard a wild creature is to capture (`docs/decisions/2026-12-27-capture-difficulty-levels.md`, settles #47)
 
-**The more rare parts a wild creature has, the harder it is to capture.** Count how many of its five parts have a rare skill:
+**The more rare parts a wild creature has, the harder it is to capture.** Count how many of its four parts have a rare skill:
 
 | Rare parts | Capture level |
 |---|---|
 | 0 | **Easy** |
 | 1 | **Normal** |
 | 2 | **Hard** |
-| 3, 4 or 5 | **Very hard** |
 
-**Example:** a wild creature with a rare Crown and a rare Tail has 2 rare parts, so it is Hard. Its other three parts make no difference.
+**Example:** a wild creature with a rare Crown and a rare Tail has 2 rare parts, so it is Hard. No creature has more than two.
 
 - **Nothing else changes the level.** Class, purity and EX do not count, and neither does the region. A Wanderyn is counted the same way as any other creature.
 - **Boss escorts use the same rule.** A boss itself can never be captured (`D-63`).
@@ -354,7 +352,7 @@ Say this hit is not lucky and lands in the middle, for **43**. Briaroth drops fr
 
 **A new player picks one of the six classes and gets one random creature of that class.** They catch or breed every other creature (`D-30`).
 
-- **All five parts match the class they picked**, so a starter is always 5 of 5 and has the full class bonus (section 3.2).
+- **All four parts match the class they picked**, so a starter is always 4 of 4 and has the full class bonus (section 3.2).
 - **Every part has a common skill.** Each part has two common skills to draw from, and each is equally likely.
 - **A Wanderyn cannot be picked.** It never has three matching parts (section 1.3).
 - **No starter has an EX skill** (`D-25`).
@@ -362,18 +360,18 @@ Say this hit is not lucky and lands in the middle, for **43**. Briaroth drops fr
 
 ### 7.1 The parts a starter can have
 
-| Class | Crown | Eyes | Arms | Mantle | Tail |
-|---|---|---|---|---|---|
-| **Emberoth** | Spark Tuft or Ember Circlet | Spark Glance or Ember Gaze | Fiery Fists or Ember Claws | Smoke Cloak or Ash Coat | Spark Trail or Ember Lash |
-| **Thalune** | Dew Drops or Stream Fins | Dew Eyes or Stream Gaze | Dew Ribbons or Stream Darts | Dew Veil or Stream Cloak | Dew Trail or Stream Tail |
-| **Gravorn** | Pebble Ring or Slate Visor | Pebble Gaze or Slate Stare | Pebble Knuckles or Slate Blades | Pebble Coat or Slate Plates | Pebble Rattle or Slate Tail |
-| **Zephyrn** | Breath Plume or Breeze Feathers | Breath Gaze or Breeze Eyes | Breath Fins or Breeze Blades | Breath Wisps or Breeze Scarf | Breath Ribbon or Breeze Streamer |
-| **Noctharn** | Dusk Ears or Shadow Horns | Dusk Gaze or Shadow Stare | Dusk Claws or Shadow Needles | Dusk Cloak or Shadow Shroud | Dusk Tail or Shadow Trail |
-| **Briaroth** | Seed Cap or Sprout Leaves | Seed Eyes or Sprout Gaze | Seed Slingers or Sprout Fists | Seed Husk or Sprout Cloak | Seed Rattle or Sprout Tail |
+| Class | Crown | Arms | Mantle | Tail |
+|---|---|---|---|---|
+| **Emberoth** | Spark Tuft or Ember Circlet | Fiery Fists or Ember Claws | Smoke Cloak or Ash Coat | Spark Trail or Ember Lash |
+| **Thalune** | Dew Drops or Stream Fins | Dew Ribbons or Stream Darts | Dew Veil or Stream Cloak | Dew Trail or Stream Tail |
+| **Gravorn** | Pebble Ring or Slate Visor | Pebble Knuckles or Slate Blades | Pebble Coat or Slate Plates | Pebble Rattle or Slate Tail |
+| **Zephyrn** | Breath Plume or Breeze Feathers | Breath Fins or Breeze Blades | Breath Wisps or Breeze Scarf | Breath Ribbon or Breeze Streamer |
+| **Noctharn** | Dusk Ears or Shadow Horns | Dusk Claws or Shadow Needles | Dusk Cloak or Shadow Shroud | Dusk Tail or Shadow Trail |
+| **Briaroth** | Seed Cap or Sprout Leaves | Seed Slingers or Sprout Fists | Seed Husk or Sprout Cloak | Seed Rattle or Sprout Tail |
 
-That is 32 possible starters for each class, 192 in all. Skill names and what they do are in `content/classes/` (#46, #49). If the common skills change, the rule above still holds and this table follows them.
+That is 16 possible starters for each class, 96 in all. Skill names and what they do are in `content/classes/` (#46, #49). If the common skills change, the rule above still holds and this table follows them.
 
-**Example:** a player picks Emberoth and draws Spark Tuft, Ember Gaze, Fiery Fists, Ash Coat and Ember Lash. Another player who picks Emberoth may get Ember Circlet in place of Spark Tuft.
+**Example:** a player picks Emberoth and draws Spark Tuft, Fiery Fists, Ash Coat and Ember Lash. Another player who picks Emberoth may get Ember Circlet in place of Spark Tuft.
 
 ### 7.2 The classes are not equally strong alone
 
@@ -386,16 +384,16 @@ In test fights of one starter against one common wild creature, Emberoth won mos
 
 ## 8. Rarity levels (`docs/decisions/2026-12-27-rarity-levels.md`, settles #136)
 
-**Every skill has one of three levels: Common, Uncommon or Rare.** Only the 30 skills of the Rare level carry the rare mark (`D-28`).
+**Every skill has one of three levels: Common, Uncommon or Rare.** Only the 24 skills of the Rare level carry the rare mark (`D-28`).
 
 | Level | Number in the files | For one part of one class | In all | Rare mark | Can appear by mutation |
 |---|---|---|---|---|---|
-| **Common** | 1 | 2 | 60 | No | Yes |
-| **Uncommon** | 2 | 2 | 60 | No | Yes |
-| **Rare** | 3 | 1 | 30 | **Yes** | Never (`D-64`) |
+| **Common** | 1 | 2 | 48 | No | Yes |
+| **Uncommon** | 2 | 1 | 24 | No | Yes |
+| **Rare** | 3 | 1 | 24 | **Yes** | Never (`D-64`) |
 
 - **The level is also the rare mark.** A skill is rare exactly when its level is Rare, so the two can never disagree.
-- **"Ultra-rare" is not a fourth level.** Wherever a note says ultra-rare, such as the rare sightings in #36 and #67, it means these 30 skills.
+- **"Ultra-rare" is not a fourth level.** Wherever a note says ultra-rare, such as the rare sightings in #36 and #67, it means these 24 skills.
 - **A boss's escorts take their rare genes from this list** (`D-63`). The escorts never carry a rare gene that is not on it.
 - **An EX skill keeps the level of its normal version.**
 - **A skill belongs to one body part**, and its level is the level of that gene. Capture difficulty (#47) and the hatch timer (`docs/design/breeding-ex.md` section 3.4) all read it.
@@ -404,36 +402,30 @@ In test fights of one starter against one common wild creature, Emberoth won mos
 
 | Class | Part | Common | Uncommon | Rare |
 |---|---|---|---|---|
-| **Emberoth** | Crown | Spark Tuft, Ember Circlet | Flame Crest, Furnace Horns | **Sunfire Halo** |
-| **Emberoth** | Eyes | Spark Glance, Ember Gaze | Burning Stare, Furnace Glare | **Eyes of the Sun** |
-| **Emberoth** | Arms | Fiery Fists, Ember Claws | Flame Whip, Furnace Hammers | **Sunforged Blades** |
-| **Emberoth** | Mantle | Smoke Cloak, Ash Coat | Flame Cape, Furnace Shell | **Sunrise Wings** |
-| **Emberoth** | Tail | Spark Trail, Ember Lash | Comet Tail, Furnace Flail | **Sunstreak** |
-| **Thalune** | Crown | Dew Drops, Stream Fins | River Crest, Tide Crown | **Ocean Halo** |
-| **Thalune** | Eyes | Dew Eyes, Stream Gaze | River Stare, Tide Gaze | **Ocean Eyes** |
-| **Thalune** | Arms | Dew Ribbons, Stream Darts | River Lash, Tide Crushers | **Ocean Hands** |
-| **Thalune** | Mantle | Dew Veil, Stream Cloak | River Robe, Tide Shell | **Ocean Mantle** |
-| **Thalune** | Tail | Dew Trail, Stream Tail | River Bend, Tide Tail | **Ocean Swell** |
-| **Gravorn** | Crown | Pebble Ring, Slate Visor | Boulder Brow, Cliff Horns | **Mountain Crown** |
-| **Gravorn** | Eyes | Pebble Gaze, Slate Stare | Boulder Stare, Cliff Glare | **Mountain Gaze** |
-| **Gravorn** | Arms | Pebble Knuckles, Slate Blades | Boulder Fists, Cliff Breakers | **Mountain Hammers** |
-| **Gravorn** | Mantle | Pebble Coat, Slate Plates | Boulder Shell, Cliff Wall | **Mountain Back** |
-| **Gravorn** | Tail | Pebble Rattle, Slate Tail | Boulder Flail, Cliff Sweeper | **Mountain Quake** |
-| **Zephyrn** | Crown | Breath Plume, Breeze Feathers | Gust Crest, Gale Horns | **Storm Crown** |
-| **Zephyrn** | Eyes | Breath Gaze, Breeze Eyes | Gust Glare, Gale Stare | **Storm Gaze** |
-| **Zephyrn** | Arms | Breath Fins, Breeze Blades | Gust Slicers, Gale Scythes | **Storm Talons** |
-| **Zephyrn** | Mantle | Breath Wisps, Breeze Scarf | Gust Wings, Gale Cloak | **Storm Wings** |
-| **Zephyrn** | Tail | Breath Ribbon, Breeze Streamer | Gust Tail, Gale Whirl | **Storm Spiral** |
-| **Noctharn** | Crown | Dusk Ears, Shadow Horns | Midnight Plume, Venom Crest | **Eclipse Crown** |
-| **Noctharn** | Eyes | Dusk Gaze, Shadow Stare | Midnight Gaze, Venom Glare | **Eclipse Eyes** |
-| **Noctharn** | Arms | Dusk Claws, Shadow Needles | Midnight Blades, Venom Claws | **Eclipse Scythes** |
-| **Noctharn** | Mantle | Dusk Cloak, Shadow Shroud | Midnight Cape, Venom Shawl | **Eclipse Veil** |
-| **Noctharn** | Tail | Dusk Tail, Shadow Trail | Midnight Lash, Venom Barb | **Eclipse Tail** |
-| **Briaroth** | Crown | Seed Cap, Sprout Leaves | Vine Crown, Bramble Horns | **Elderwood Antlers** |
-| **Briaroth** | Eyes | Seed Eyes, Sprout Gaze | Vine Stare, Bramble Glare | **Elderwood Gaze** |
-| **Briaroth** | Arms | Seed Slingers, Sprout Fists | Vine Snares, Bramble Grips | **Elderwood Roots** |
-| **Briaroth** | Mantle | Seed Husk, Sprout Cloak | Vine Drape, Bramble Coat | **Elderwood Bark** |
-| **Briaroth** | Tail | Seed Rattle, Sprout Tail | Vine Tail, Bramble Tail | **Elderwood Tail** |
+| **Emberoth** | Crown | Spark Tuft, Ember Circlet | Flame Crest | **Sunfire Halo** |
+| **Emberoth** | Arms | Fiery Fists, Ember Claws | Furnace Hammers | **Sunforged Blades** |
+| **Emberoth** | Mantle | Smoke Cloak, Ash Coat | Flame Cape | **Sunrise Wings** |
+| **Emberoth** | Tail | Spark Trail, Ember Lash | Comet Tail | **Sunstreak** |
+| **Thalune** | Crown | Dew Drops, Stream Fins | Tide Crown | **Ocean Halo** |
+| **Thalune** | Arms | Dew Ribbons, Stream Darts | Tide Crushers | **Ocean Hands** |
+| **Thalune** | Mantle | Dew Veil, Stream Cloak | River Robe | **Ocean Mantle** |
+| **Thalune** | Tail | Dew Trail, Stream Tail | River Bend | **Ocean Swell** |
+| **Gravorn** | Crown | Pebble Ring, Slate Visor | Cliff Horns | **Mountain Crown** |
+| **Gravorn** | Arms | Pebble Knuckles, Slate Blades | Boulder Fists | **Mountain Hammers** |
+| **Gravorn** | Mantle | Pebble Coat, Slate Plates | Cliff Wall | **Mountain Back** |
+| **Gravorn** | Tail | Pebble Rattle, Slate Tail | Boulder Flail | **Mountain Quake** |
+| **Zephyrn** | Crown | Breath Plume, Breeze Feathers | Gust Crest | **Storm Crown** |
+| **Zephyrn** | Arms | Breath Fins, Breeze Blades | Gust Slicers | **Storm Talons** |
+| **Zephyrn** | Mantle | Breath Wisps, Breeze Scarf | Gust Wings | **Storm Wings** |
+| **Zephyrn** | Tail | Breath Ribbon, Breeze Streamer | Gale Whirl | **Storm Spiral** |
+| **Noctharn** | Crown | Dusk Ears, Shadow Horns | Midnight Plume | **Eclipse Crown** |
+| **Noctharn** | Arms | Dusk Claws, Shadow Needles | Midnight Blades | **Eclipse Scythes** |
+| **Noctharn** | Mantle | Dusk Cloak, Shadow Shroud | Midnight Cape | **Eclipse Veil** |
+| **Noctharn** | Tail | Dusk Tail, Shadow Trail | Venom Barb | **Eclipse Tail** |
+| **Briaroth** | Crown | Seed Cap, Sprout Leaves | Bramble Horns | **Elderwood Antlers** |
+| **Briaroth** | Arms | Seed Slingers, Sprout Fists | Bramble Grips | **Elderwood Roots** |
+| **Briaroth** | Mantle | Seed Husk, Sprout Cloak | Vine Drape | **Elderwood Bark** |
+| **Briaroth** | Tail | Seed Rattle, Sprout Tail | Vine Tail | **Elderwood Tail** |
 
 What each skill does is in `content/classes/` (#46, #49).
 

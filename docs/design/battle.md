@@ -266,7 +266,7 @@ How the points are counted, over all fifteen genes of the group:
 **The computer also has to play it.** Points alone do not say how hard a boss is, because it matters more how well the three creatures work together. So whatever writes the boss also lets the computer fight it, and keeps only a boss that passes:
 
 - **A good team wins 25 to 42 of 100 fights.** The aim is 1 in 3, about as hard as the practice boss.
-- **The good team** is a new random one for every fight: three creatures of three different classes, all five parts of each from its own class, with common and uncommon skills only and no EX.
+- **The good team** is a new random one for every fight: three creatures of three different classes, all four parts of each from its own class, with common and uncommon skills only and no EX.
 - **How it is played.** On every turn the computer tries each move, plays a few turns on, and takes the one that leaves its side best off. It has to look ahead, or it never saves up mana. The boss group plays as it does in the game, in the boss's own region. Played this way, the practice boss is beaten about 38 times in 100.
 - **At least 1,500 fights**, so that luck moves the result by only 2 or 3 in 100.
 - If a boss is outside the range, change its sharpness first and then its skills, always inside the limits above.
@@ -274,7 +274,7 @@ How the points are counted, over all fifteen genes of the group:
 
 **Proposed on 29 December 2026: what makes a boss worth fighting.** Learned from the practice boss, and not agreed yet (`docs/decisions/2026-12-29-a-boss-has-a-plan.md` and `docs/decisions/2026-12-29-a-boss-is-beaten-by-a-plan.md`).
 
-- **A boss has one plan.** A few skills of its own that belong together, up to all five, and that a player can see coming, understand after one lost fight, and spoil.
+- **A boss has one plan.** A few skills of its own that belong together, up to all four, and that a player can see coming, understand after one lost fight, and spoil.
 - **The plan happens.** In fights played by the computer, its big moment comes about once a fight or more, and not in every one.
 - **There are several answers.** No class wins less than 20 or more than 45 of 100 fights. Always aiming at the same creature first never wins more than 45. All three of the group are sometimes the first to fall.
 - **The helpers have a part in it,** so the choice of whom to stop first is a real one.

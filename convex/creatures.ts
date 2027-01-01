@@ -50,7 +50,7 @@ interface Listed {
   /** The name the player gave it. Left out until they give one. */
   name?: string;
   origin: Creature["origin"];
-  /** The five parts, in body-part order: crown, eyes, arms, mantle, tail. */
+  /** The four parts, in body-part order: crown, arms, mantle, tail. */
   parts: CollectionPart[];
   /** Why the player cannot use it now, with the total level it needs (convex/creatureLock.ts). Null when they can. */
   locked: string | null;
@@ -67,9 +67,9 @@ export interface ReadableCreature extends Listed {
   classId: string;
   /** The name of its class, or "Wanderyn". */
   className: string;
-  /** How many of the five parts come from its class. 0 for a Wanderyn. */
+  /** How many of the four parts come from its class. 0 for a Wanderyn. */
   matchingParts: number;
-  /** The share of the five parts that match, from 0 to 1. */
+  /** The share of the four parts that match, from 0 to 1. */
   purity: number;
   /** The five stats. `luck` is the chance of a lucky hit, from 0 to 1. */
   stats: Stats;

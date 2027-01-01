@@ -588,7 +588,7 @@ export interface BattleCreatureView {
   /** What is on it right now. `turnsLeft` is null for an effect with no timer (Stun). */
   effects: { kind: EffectKind; size: number; turnsLeft: number | null }[];
   /**
-   * Its five skills, in body-part order: crown, eyes, arms, mantle, tail.
+   * Its four skills, in body-part order: crown, arms, mantle, tail.
    *
    * The player's own creature: every card can be read, each with the mana it costs. A wild creature: a skill the
    * player has discovered can be read, and any other is a "?" card that says only which body part it is, and not
@@ -598,7 +598,7 @@ export interface BattleCreatureView {
 }
 
 /**
- * One wild creature before the fight: its class and how its five parts look, which is what anybody standing in front of
+ * One wild creature before the fight: its class and how its four parts look, which is what anybody standing in front of
  * it sees (5.2). Its skills, numbers and style are not here, and neither is whether a skill is EX.
  */
 export interface WildCreatureLook {
