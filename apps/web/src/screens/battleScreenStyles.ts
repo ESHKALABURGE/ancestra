@@ -250,12 +250,15 @@ export function resolveCollectionCreatureParts(
   });
 }
 
-/** Resolves the elemental root class & rarity for a cast skill's Battle VFX (server metadata wins first, #207, #522). */
+/** Resolves the elemental root class, rarity, and ultra status for a cast skill's Battle VFX (server metadata wins first, #207, #522). */
 export function resolveSkillVfxMeta(
   skillId: string,
   casterClassId: string,
   serverSkill?: ServerSkillMetadata | null,
-): { rootClassId: RootClassId; rare: boolean } {
+): { rootClassId: RootClassId; rare: boolean; ultra?: boolean } {
+  const ultra =
+    serverSkill?.classId?.trim().toLowerCase() === "ultra" ||
+    serverSkill?.rootClassId?.trim().toLowerCase() === "ultra";
   const visual = resolveSkillCardVisual(
     {
       ...(serverSkill ?? {}),
@@ -263,14 +266,12 @@ export function resolveSkillVfxMeta(
     },
     casterClassId,
   );
-  if (visual.rootClassId) {
-    return { rootClassId: visual.rootClassId, rare: visual.rare };
-  }
   const key = casterClassId.trim().toLowerCase();
-  if (isRootClassId(key)) {
-    return { rootClassId: key, rare: visual.rare };
+  const rootClassId: RootClassId = visual.rootClassId ?? (isRootClassId(key) ? key : "gravorn");
+  if (ultra) {
+    return { rootClassId, rare: true, ultra: true };
   }
-  return { rootClassId: "gravorn", rare: visual.rare };
+  return { rootClassId, rare: visual.rare };
 }
 
 /** CSS class modifier for an Ancestra creature class id (safe for unknown test classes). */

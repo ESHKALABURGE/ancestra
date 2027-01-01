@@ -303,6 +303,7 @@ export {
 export {
   AAA_COMMON_VFX,
   AAA_RARE_VFX,
+  AAA_ULTRA_VFX,
   PLAIN_ATTACK_VFX,
   aaaRecipeHome,
   resolveAaaSkillVfx,

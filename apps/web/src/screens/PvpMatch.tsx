@@ -32,6 +32,7 @@ import {
 import { noteFight } from "../errors/steps";
 import { cx } from "../ui-kit/cx";
 import { afterFighterPress, afterMovePress } from "./BattleScreen";
+import { resolveSkillVfxMeta } from "./battleScreenStyles";
 import { ConfirmButton } from "./ConfirmButton";
 import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
 import { FightScreenStyles } from "./fightScreenStyles";
@@ -141,6 +142,7 @@ export interface PvpCastBeat {
   effects?: readonly SoundEffect[];
   skillName: string;
   rare: boolean;
+  ultra?: boolean;
   ex: boolean;
   shake: "none" | "light" | "medium" | "heavy";
   impactMs: number;
@@ -171,6 +173,7 @@ export function parsePvpCastBeats(
           ? { ...(cardMatch as Partial<ServerSkillMetadata>), skillId: event.skillId, name: cardMatch.name }
           : { skillId: event.skillId };
       const visual = resolveSkillCardVisual(serverSkill, caster?.classId);
+      const vfxMeta = resolveSkillVfxMeta(event.skillId, caster?.classId ?? "emberoth", serverSkill);
       const rootClassId = visual.rootClassId ?? resolveSkillElement(event.skillId, caster?.classId, serverSkill);
       const direction: VfxDirection = caster?.side === youAre ? "to-right" : "to-left";
       const resolvedEffect =
@@ -193,7 +196,8 @@ export function parsePvpCastBeats(
             : hiddenMatch
               ? hiddenMatch.part
               : (visual.part ?? null);
-      const rare = visual.rare;
+      const rare = vfxMeta.rare;
+      const ultra = vfxMeta.ultra;
       const artKey = event.skillId === "plain-attack" ? null : (visual.artAssetKey ?? null);
       const recipe = resolveAaaSkillVfx({
         skillId: event.skillId,
@@ -201,6 +205,7 @@ export function parsePvpCastBeats(
         rootClassId,
         partSlot,
         rare,
+        ultra,
         effectType: resolvedEffect.effectType,
         effectKind: resolvedEffect.effectKind,
       });
@@ -218,6 +223,7 @@ export function parsePvpCastBeats(
         ...(cardMatch && !isHiddenCard(cardMatch) && { effects: soundEffects(cardMatch.effects) }),
         skillName,
         rare,
+        ...(ultra ? { ultra: true } : {}),
         ex: event.ex,
         shake: recipe.shake,
         impactMs: Math.round(recipe.impactMs * VFX_PLAYBACK_PACE),

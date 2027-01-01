@@ -7,13 +7,13 @@ import type { AudioClassId } from "./types";
 
 /** A skill, or the plain attack of a creature of some class. */
 export type Move = SkillSoundOf | { plain: AudioClassId };
-const keyOf = (move: Move) => ("plain" in move ? `plain:${move.plain}` : `skill:${move.seed}:${move.classId}:${move.part}:${move.effects.join("+")}:${move.rare ? "rare" : ""}:${move.ex ? "ex" : ""}`);
+export const moveKey = (move: Move): string => ("plain" in move ? `plain:${move.plain}` : `skill:${move.seed}:${move.classId}:${move.part}:${move.effects.join("+")}:${move.rare ? "rare" : ""}:${move.ultra ? "ultra" : ""}:${move.ex ? "ex" : ""}`);
 
 /** The moves of the fights lately. Each is three short sounds. */
 const KEPT = 40;
 const kept = new Map<string, SkillSound>();
 function soundOf(move: Move): SkillSound {
-  const key = keyOf(move);
+  const key = moveKey(move);
   const sound = kept.get(key) ?? ("plain" in move ? plainSound(move.plain) : skillSound(move));
   kept.delete(key);
   kept.set(key, sound);
@@ -21,7 +21,7 @@ function soundOf(move: Move): SkillSound {
   return sound;
 }
 export const prepareMove = (move: Move): void => {
-  if (!kept.has(keyOf(move))) prepareSounds(() => void soundOf(move));
+  if (!kept.has(moveKey(move))) prepareSounds(() => void soundOf(move));
 };
 
 export interface MoveTiming {
@@ -36,7 +36,7 @@ const AFTER = 0.07;
 /** Plays a move so that each hit is heard as it lands. Gives back how to stop what has not been heard yet. */
 export function playMove(move: Move, { hits, from = 0, to = 0 }: MoveTiming): StopSound {
   if (hits.length === 0) return () => {};
-  const key = keyOf(move);
+  const key = moveKey(move);
   const [first] = hits;
   const lands = first! / 1000;
   const piece = (name: keyof SkillSound) => () => soundOf(move)[name];

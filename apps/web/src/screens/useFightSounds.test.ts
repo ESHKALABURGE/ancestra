@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import * as kit from "../ui-kit";
-import { hitTimesOf, moveOfBeat, useFightSounds, type SoundingBeat } from "./useFightSounds";
+import { hitTimesOf, moveOfBeat, moveOfCard, useFightSounds, type SoundingBeat } from "./useFightSounds";
 
 // The hooks are played by hand, as in moments/useFightMoments.test.ts: a render, then the effects whose inputs changed.
 const hooks = vi.hoisted(() => ({ at: 0, slots: [] as { current?: unknown; deps?: readonly unknown[]; stop?: () => void }[], todo: [] as (() => void)[] }));
@@ -76,6 +76,49 @@ test("the plain attack sounds like the class of whoever strikes, and what a card
   expect(moveOfBeat({ ...beat, skillId: "plain-attack" }, { classId: "zephyrn" })).toEqual({ plain: "zephyrn" });
   expect(moveOfBeat({ ...beat, skillId: "plain-attack" }, { classId: "made-up" })).toEqual({ plain: "wanderyn" });
   expect(moveOfBeat({ ...beat, effects: ["burn", "mana"] }, undefined)).toMatchObject({ effects: ["burn", "mana"] });
+});
+
+test("ultra beats and ultra server cards forward ultra: true and use ultra recipe hit timing", () => {
+  const ultraBeat = { ...beat, skillId: "s1-ultra-arms", partSlot: "arms" as const, rare: true, ultra: true };
+  expect(moveOfBeat(ultraBeat, { classId: "gravorn" })).toMatchObject({
+    seed: "s1-ultra-arms",
+    part: "arms",
+    rare: true,
+    ultra: true,
+  });
+
+  const ultraCardMove = moveOfCard(
+    {
+      skillId: "s1-ultra-crown",
+      classId: "ultra",
+      part: "crown",
+      ex: true,
+      effects: [{ effect: "sweep" }, { effect: "empowerExpose", kind: "empower" }],
+    },
+    "thalune",
+  );
+  expect(ultraCardMove).toMatchObject({
+    seed: "s1-ultra-crown",
+    classId: "thalune",
+    part: "crown",
+    rare: true,
+    ultra: true,
+    ex: true,
+    effects: ["sweep", "empower"],
+  });
+
+  // Regular non-ultra cards omit ultra, and hidden cards return null.
+  const regularCardMove = moveOfCard(
+    { skillId: "s1-common-crown", classId: "emberoth", part: "crown", ex: false, effects: [{ effect: "strike" }] },
+    "emberoth",
+  );
+  expect(regularCardMove).not.toMatchObject({ ultra: true });
+  expect(moveOfCard({ hidden: true, part: "crown" }, "thalune")).toBeNull();
+
+  // Ultra arms (twin-cross-slash, hitCount 2) resolves two paced hit times from AAA_ULTRA_VFX["ultra:arms"].
+  const ultraArmHits = hitTimesOf({ ...ultraBeat, popups: { w: damage(1) } });
+  expect(ultraArmHits).toHaveLength(2);
+  expect(ultraArmHits[0]).toBe(Math.round(kit.AAA_ULTRA_VFX["ultra:arms"]!.impactMs * kit.VFX_PLAYBACK_PACE));
 });
 
 test("a creature falls once, and one that lay there when the fight was opened does not fall again", () => {

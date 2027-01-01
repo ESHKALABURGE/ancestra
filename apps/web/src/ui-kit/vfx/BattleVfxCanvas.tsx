@@ -25,6 +25,7 @@ export interface BattleVfxCanvasProps {
   direction?: "to-right" | "to-left";
   ex?: boolean;
   rare?: boolean;
+  ultra?: boolean;
   /** 0..1 freezes one exact frame for visual QA; the cast never completes while scrubbing. */
   scrubProgress?: number;
   seed?: string | number;
@@ -115,6 +116,10 @@ const SPRITE_META: Readonly<Record<VfxSpriteId, { anchor: Anchor; flat?: boolean
   "briaroth-bloom": { anchor: "ground" },
   "briaroth-roots": { anchor: "ground" },
   "briaroth-ward": { anchor: "center" },
+  "ultra-halo": { anchor: "center", flat: true },
+  "ultra-slash": { anchor: "center", slash: true },
+  "ultra-wings": { anchor: "center" },
+  "ultra-vortex": { anchor: "center", flat: true },
 };
 
 // ------------------------------------------------------------------ math, colour, rng
@@ -297,6 +302,7 @@ interface Frame {
   dur: number;
   ex: boolean;
   rare: boolean;
+  ultra: boolean;
   seed: number;
   scene: Scene;
 }
@@ -719,7 +725,7 @@ function drawImpactSprite(f: Frame, pt: Pt, at: number, scale = 1, useSecondary 
 // ------------------------------------------------------------------ phase 1, contrast, impacts, flash
 function drawAnticipation(f: Frame): void {
   const { ctx, t, dur, W, H, O, src } = f;
-  const vig = env(t, 0, dur, dur * 0.2, dur * 0.35) * (f.rare || f.ex ? 0.34 : 0.2);
+  const vig = env(t, 0, dur, dur * 0.2, dur * 0.35) * (f.ultra ? 0.42 : f.rare || f.ex ? 0.34 : 0.2);
   if (vig > 0.01) {
     const g = ctx.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.25, W / 2, H * 0.55, Math.max(W, H) * 0.75);
     g.addColorStop(0, "rgba(10,6,20,0)");
@@ -729,15 +735,17 @@ function drawAnticipation(f: Frame): void {
     ctx.fillStyle = g;
     fillAll(f);
   }
-  if (f.rare || f.ex) {
+  if (f.rare || f.ex || f.ultra) {
     const a = env(t, dur * 0.02, dur * 0.34, 60, 140);
     const rnd = makeRng(f.seed ^ Math.floor(t / 40));
+    const rayCount = f.ultra ? 42 : 30;
     ctx.globalCompositeOperation = "lighter";
-    for (let i = 0; a > 0.01 && i < 30; i += 1) {
+    for (let i = 0; a > 0.01 && i < rayCount; i += 1) {
       const an = rnd() * TAU;
       const r0 = O.s * (0.9 + rnd() * 0.6);
       const r1 = r0 + O.s * (0.8 + rnd() * 1.6);
-      strokePath(ctx, [[O.x + Math.cos(an) * r0, O.y + Math.sin(an) * r0], [O.x + Math.cos(an) * r1, O.y + Math.sin(an) * r1]], [[1 + rnd() * 2.2, i % 3 ? WHITE : f.S, 0.35 + rnd() * 0.5]], a);
+      const rayCol = f.ultra ? (i % 3 === 0 ? f.P : i % 3 === 1 ? f.S : f.C) : i % 3 ? WHITE : f.S;
+      strokePath(ctx, [[O.x + Math.cos(an) * r0, O.y + Math.sin(an) * r0], [O.x + Math.cos(an) * r1, O.y + Math.sin(an) * r1]], [[1 + rnd() * 2.2, rayCol, 0.35 + rnd() * 0.5]], a);
     }
   }
   const ca = env(t, 0, dur * 0.5, dur * 0.08, dur * 0.2);
@@ -754,6 +762,13 @@ function drawAnticipation(f: Frame): void {
     ctx.beginPath();
     ctx.arc(0, 0, rr, 0, TAU);
     ctx.stroke();
+    if (f.ultra) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = rgba(f.S, ca * 0.82);
+      ctx.beginPath();
+      ctx.arc(0, 0, rr * 1.18, 0, TAU);
+      ctx.stroke();
+    }
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = rgba(f.C, ca);
     ctx.beginPath();
@@ -844,11 +859,14 @@ function drawFlash(f: Frame): void {
   const first = f.scene.impacts[0];
   const age = first ? f.t - first.t : -1;
   if (!first || age < 0 || age > 150) return;
-  const a = (1 - age / 150) ** 2 * (!enemyMode(f.r) ? 0.08 : f.rare ? 0.20 : 0.14);
+  const a = (1 - age / 150) ** 2 * (f.ultra ? 0.24 : !enemyMode(f.r) ? 0.08 : f.rare ? 0.20 : 0.14);
   const { ctx, W, H } = f;
   ctx.globalCompositeOperation = "lighter";
   ctx.globalAlpha = 1;
-  for (const [dx, c] of [[-7, [255, 60, 110]], [7, [60, 220, 255]], [0, WHITE]] as const) {
+  const bands: readonly (readonly [number, RGB])[] = f.ultra
+    ? [[-8, [245, 194, 66]], [8, [154, 123, 255]], [0, [255, 253, 245]]]
+    : [[-7, [255, 60, 110]], [7, [60, 220, 255]], [0, WHITE]];
+  for (const [dx, c] of bands) {
     const g = ctx.createRadialGradient(first.pt.x + dx * f.U, first.pt.y, 0, first.pt.x + dx * f.U, first.pt.y, Math.max(W, H) * 0.5);
     g.addColorStop(0, rgba(c, a));
     g.addColorStop(1, rgba(c, 0));
@@ -1232,13 +1250,25 @@ function drawCyclone(f: Frame): void {
     const gy = groundY(pt) + pt.s * 0.05;
     const sway = Math.sin(time * 16 + i) * pt.s * 0.06;
     const size = pt.s * 1.65 * f.k;
-    paint(f, r.spritePrimary, pt.x + sway, gy, size, {
-      anchor: "ground",
-      alpha: vis,
-      sx: (0.72 + 0.34 * grow) * (1 + 0.08 * Math.sin(time * 22 + i)),
-      sy: Math.max(0.2, grow),
-      flip: Math.floor(t / 130 + i) % 2 === 1 && r.spritePrimary === "zephyrn-cyclone" ? false : dir < 0,
-    });
+    if (r.spritePrimary === "ultra-vortex") {
+      paint(f, r.spritePrimary, pt.x + sway, pt.y, size, {
+        anchor: "center",
+        alpha: vis,
+        rot: time * 2.6 * dir,
+        sx: 0.72 + 0.34 * grow,
+        sy: Math.max(0.2, grow),
+        gleam: seg(t, at + 120, at + 620),
+        gleamAlpha: 0.62,
+      });
+    } else {
+      paint(f, r.spritePrimary, pt.x + sway, gy, size, {
+        anchor: "ground",
+        alpha: vis,
+        sx: (0.72 + 0.34 * grow) * (1 + 0.08 * Math.sin(time * 22 + i)),
+        sy: Math.max(0.2, grow),
+        flip: Math.floor(t / 130 + i) % 2 === 1 && r.spritePrimary === "zephyrn-cyclone" ? false : dir < 0,
+      });
+    }
     // Swirling 3D helical wind ribbons climbing up the vortex
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
@@ -1701,6 +1731,7 @@ export function BattleVfxCanvas({
   direction = "to-right",
   ex = false,
   rare,
+  ultra,
   scrubProgress,
   seed,
   onComplete,
@@ -1710,6 +1741,7 @@ export function BattleVfxCanvas({
   const sceneRef = useRef<Scene | null>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+  const isUltraProp = Boolean(ultra ?? recipe.ultra);
 
   useEffect(() => {
     preloadVfxSprites(
@@ -1727,7 +1759,8 @@ export function BattleVfxCanvas({
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isRare = Boolean(rare ?? recipe.rare);
+    const isUltra = Boolean(ultra ?? recipe.ultra);
+    const isRare = Boolean(rare ?? recipe.rare) || isUltra;
     const wallDur = reduced ? REDUCED_MOTION_HOLD_MS : Math.round(recipe.durationMs * VFX_PLAYBACK_PACE);
     const dir: 1 | -1 = direction === "to-left" ? -1 : 1;
     const seedNum = hashSeed(`${recipe.id}|${seed ?? 0}|${direction}`);
@@ -1778,11 +1811,12 @@ export function BattleVfxCanvas({
         C,
         k,
         U,
-        bloom: isRare ? 0.14 : 0.10,
+        bloom: isUltra ? 0.22 : isRare ? 0.14 : 0.10,
         imp,
         dur: recipe.durationMs,
         ex,
         rare: isRare,
+        ultra: isUltra,
         seed: seedNum,
       };
       const sceneKey = `${seedNum}|${W}x${H}|${stage.O.x | 0},${stage.O.y | 0}|${stage.T.map((p) => `${p.x | 0},${p.y | 0}`).join(";")}|${ex ? 1 : 0}`;
@@ -1841,7 +1875,7 @@ export function BattleVfxCanvas({
       window.clearTimeout(finishTimer);
       if (raf) window.cancelAnimationFrame(raf);
     };
-  }, [active, recipe, origin, targets, direction, ex, rare, scrubProgress, seed]);
+  }, [active, recipe, origin, targets, direction, ex, rare, ultra, scrubProgress, seed]);
 
   if (!active) return null;
   return (
@@ -1851,6 +1885,7 @@ export function BattleVfxCanvas({
       aria-hidden="true"
       data-vfx-archetype={recipe.archetype}
       data-vfx-recipe={recipe.id}
+      data-vfx-ultra={isUltraProp ? "true" : undefined}
       style={{
         position: "absolute",
         // A screen can let the painting go past its stage, so that it does not end in a straight line there.

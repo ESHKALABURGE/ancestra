@@ -1362,6 +1362,19 @@ html, body {
   background: linear-gradient(180deg, var(--anc-color-gold-bright) 0%, var(--anc-color-ex-gleam) 100%);
   border-color: var(--anc-color-gold-border);
 }
+.anc-vfx--ultra .anc-vfx__burst {
+  background: radial-gradient(circle, rgba(245, 194, 66, 0.32), rgba(154, 123, 255, 0.16) 44%, transparent 68%);
+}
+.anc-vfx--ultra .anc-vfx__banner {
+  background: linear-gradient(135deg, #FFFDF5 0%, #F5C242 54%, #9A7BFF 100%);
+  border-color: #F5C242;
+  color: ${ink};
+  box-shadow: 0 3px 0 ${ink}, 0 0 18px rgba(245, 194, 66, 0.72), 0 0 28px rgba(154, 123, 255, 0.45);
+}
+.anc-vfx--ultra.anc-vfx--ex .anc-vfx__banner {
+  background: linear-gradient(135deg, #FFFDF5 0%, #FFE27A 45%, #F5C242 75%, #9A7BFF 100%);
+  border-color: #FFFDF5;
+}
 .anc-vfx__banner-ex {
   padding: 1px 4px;
   border: 1px solid ${ink};
