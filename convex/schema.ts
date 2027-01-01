@@ -108,6 +108,14 @@ export default defineSchema({
     .index("by_photo", ["photo.addedAt"])
     .index("by_second_photo", ["secondPhoto.addedAt"]),
 
+  // How far a player is with a task that is counted through the day, such as glasses of water (convex/tasks.ts).
+  dayCounts: defineTable({
+    playerId: v.id("players"),
+    taskId: v.string(),
+    day: v.string(),
+    count: v.number(),
+  }).index("by_player_task", ["playerId", "taskId"]),
+
   // One player's objection to another player's tick (docs/design/honesty.md). The row is always kept.
   objections: defineTable({
     logId: v.id("activityLogs"),
