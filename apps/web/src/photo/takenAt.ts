@@ -7,7 +7,7 @@ import { when } from "../screens/when";
 const DETAILS = 0x8769;
 const TAKEN = 0x9003;
 const TIME_ZONE = 0x9011;
-/** In a JPEG the camera writes all this at the start, in at most 64 KB. */
+/** In a JPEG the camera writes all this at the start, well within the first 256 KB. */
 const START = 256 * 1024;
 
 const latin = new TextDecoder("latin1");
