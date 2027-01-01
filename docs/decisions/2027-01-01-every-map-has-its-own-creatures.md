@@ -3,6 +3,7 @@ date: 2027-01-01
 owner: Justin
 status: accepted
 issues: [#605]
+replaces: 2026-12-27-encounter-tables.md (only that a region has the same creatures on all its maps)
 title: Every map is home to two classes, with skills of its own
 summary: Each map of a region is home to two classes, and the world map says which. Most creatures there are of those classes, and each map has its own common, uncommon and rare skills that turn up there much more often than elsewhere. Nothing tells a player that a map hides a rare skill.
 ---

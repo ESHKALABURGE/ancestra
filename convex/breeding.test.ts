@@ -206,7 +206,7 @@ test("every gene comes from a parent or a mutation, and matches the rule for the
   for (let past = 0; past < 4; past += 1) {
     const { eggId } = await tala.mutation(api.breeding.start, { firstId, secondId });
     const egg = (await allEggs(t)).find((row) => row._id === eggId)!;
-    const first: Parent = { genes: skillIds(firstGenes), purity: 4, breedCount: 1 + past };
+    const first: Parent = { genes: skillIds(firstGenes), purity: 3, breedCount: 1 + past };
     const second: Parent = { genes: skillIds(secondGenes), purity: 0, breedCount: past };
     const replay = breedOffspring(first, second, SKILLS, STARTING_INHERITANCE_SETTINGS, seededRandom(egg.seed));
 

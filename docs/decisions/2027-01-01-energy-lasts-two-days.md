@@ -1,7 +1,7 @@
 ---
 date: 2027-01-01
-owner: Justin
-status: accepted
+owner: Justin. It changes a group decision, and the other three have not answered yet
+status: proposed
 issues: [#605]
 replaces: D-09 (only that energy ends at the next daily reset)
 title: Energy lasts until the end of the next day
