@@ -198,7 +198,7 @@ export function GameShellView({
       onNavigate={onNavigate}
       onOpenNotifications={onOpenNotifications}
       notificationsOpen={notificationsOpen}
-      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : screen === PROGRESS ? <span className="anc-pg-title">Progress</span> : screen === "notifications" ? <span className="anc-pg-title anc-pg-title--long">Notifications</span> : undefined}
+      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : screen === PROGRESS ? <span className="anc-pg-title">Progress</span> : screen === "notifications" ? <span className="anc-pg-title">Notifications</span> : undefined}
       fullBleed={screen === "world" || screen === HOME_DESTINATION}
       place={place}
       status={{
