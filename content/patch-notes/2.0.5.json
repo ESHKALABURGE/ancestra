@@ -1,0 +1,12 @@
+{
+  "version": "2.0.5",
+  "date": "2027-01-02",
+  "title": "See when a skill does nothing",
+  "notes": [
+    {
+      "kind": "better",
+      "title": "See when a skill does nothing",
+      "text": "Pick a skill and each creature shows what would be wasted on it, and why. You see it after the move too."
+    }
+  ]
+}

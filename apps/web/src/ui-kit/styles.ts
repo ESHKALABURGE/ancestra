@@ -93,6 +93,11 @@ export const vfxChoreographyCss = `
   color: #FFFDF7;
   text-shadow: 0 2px 0 #1E172E;
 }
+.anc-float-pop--wasted {
+  background: linear-gradient(180deg, #8A8078 0%, #564D48 100%);
+  color: #F4EADB;
+  font-size: 0.82rem;
+}
 .anc-float-pop--status {
   background: linear-gradient(180deg, #FFE680 0%, #E09C28 100%);
   color: #1E172E;

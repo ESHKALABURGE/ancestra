@@ -93,6 +93,15 @@ test("while Empower is on it, the card says what is normal and why it is not, wi
   expect(moves.at(-1)).toMatchObject({ skillId: "plain-attack", cost: 0, changed: { causes: [{ kind: "empower", percent: 20 }] } });
 });
 
+test("a move says what of it would do nothing right now, and says nothing about it while all of it works", () => {
+  const moveOf = (battle: ReturnType<typeof battleOf>) =>
+    movesOf({ ...battle, actorId: "mine" }, STARTING_BATTLE_RULES, { ...battle.fighters[0], mana: 10 }, NO_LINKS, numbersIn(battle, STARTING_BATTLE_RULES, known, "player")).find(({ skillId }) => skillId === HIT_AND_BURN.id)!;
+  const full = (battle: ReturnType<typeof battleOf>) => ({ ...battle, fighters: battle.fighters.map((one) => ({ ...one, mana: 10 })) });
+  expect(moveOf(full(battleOf()))).not.toHaveProperty("wasted");
+  const burning = applyEffect(full(battleOf()), "wild-1", { kind: "burn", size: 999, turns: 2, byId: "mine", skillId: null }, STARTING_BATTLE_RULES).battle;
+  expect(moveOf(burning).wasted).toMatchObject([{ aimedAt: "wild-1", whole: false, effects: [{ onId: "wild-1", reason: "strongerAlreadyThere" }] }]);
+});
+
 test("a region that makes the class weaker is a cause too", () => {
   const rules = rulesForWildFight(STARTING_BATTLE_RULES, { classId: "emberoth", damagePercent: -10 });
   const tail = cardOn(battleOf(), "mine", "player", rules)[3] as ShownSkillCard;

@@ -41,6 +41,7 @@ import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { Over } from "./Over";
 import { Aim, ManaCost, MiniCard, SkillFacts } from "./MiniCard";
 import { conditionIn, costWords, fullWords, shortWords, skillFacts } from "./skillFacts";
+import { doesNothing, type WastedAim, type WastedSign } from "./wastedWords";
 
 type Battle = Exclude<NonNullable<FunctionReturnType<typeof api.battles.view>>, { status: "notStarted" }>;
 type BattleCreature = Battle["creatures"][number];
@@ -324,6 +325,12 @@ export interface FightAnchors {
 }
 const NOBODY: FightAnchors = { of: null, origin: null, targets: [], rows: false, ways: {} };
 
+/** Two words at most rise off a creature. That something was wasted is always one of them. */
+export function popupsToShow<P extends { tone: string }>(popups: readonly P[] = []): readonly P[] {
+  const wasted = popups.findIndex(({ tone }) => tone === "wasted");
+  return wasted > 1 ? [popups[0], popups[wasted]] : popups.slice(0, 2);
+}
+
 export interface ArenaProps {
   creatures: readonly Fighter[];
   partsById: ReadonlyMap<string, readonly CreatureSpritePart[]>;
@@ -337,6 +344,8 @@ export interface ArenaProps {
   aiming?: { name: string; targets: readonly string[] } | null;
   /** The mana that the skill being looked at would take from the creature whose turn it is. */
   spends?: number;
+  /** For each creature, what of the skill being looked at would do nothing on it. */
+  wasted?: Readonly<Record<string, WastedSign>>;
   /** The last mana each creature gained, by its id. */
   gains?: Readonly<Record<string, ManaGain>>;
   /** The last damage of a burn on each creature: its own number rises once. */
@@ -386,7 +395,7 @@ export const TurnUpright = () => (
   </p>
 );
 
-export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, gains, ticks, resting, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
+export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, wasted, gains, ticks, resting, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
   const classes = [...new Set(creatures.map((creature) => creature.classId))].sort().join(" ");
   useEffect(() => warmVfxSprites(classes.split(" "), picturesDone), [classes]);
   return (
@@ -408,7 +417,8 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
               const boss = creature.id === bossId;
               const targetable = Boolean(aiming?.targets.includes(creature.id));
               const struck = fx?.targetIds.includes(creature.id);
-              const popups = fx?.popups[creature.id];
+              const popups = popupsToShow(fx?.popups[creature.id]);
+              const waste = wasted?.[creature.id];
               let animation: CreatureAnimation = "idle";
               if (fx?.attackerId === creature.id) animation = "attack";
               else if (struck) animation = "hit";
@@ -425,7 +435,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                     aiming && !targetable && "anc-b-figure--safe",
                     creature.defeated && "anc-b-figure--defeated",
                     fx?.attackerId === creature.id && "anc-b-figure--casting",
-                    struck && (popups?.some((pop) => pop.tone === "damage") ? "anc-b-figure--hit-impact" : "anc-b-figure--buff-impact"),
+                    struck && (popups.some((pop) => pop.tone === "damage") ? "anc-b-figure--hit-impact" : "anc-b-figure--buff-impact"),
                   )}
                   style={{ "--anc-reach": reach } as CSSProperties}
                   data-tall={reach > 1 || undefined}
@@ -453,7 +463,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                     type="button"
                     className="anc-b-figure__hit"
                     disabled={disabled && targetable}
-                    aria-label={targetable && aiming ? `Target ${name} with ${aiming.name}` : `Look at ${name}`}
+                    aria-label={targetable && aiming ? `Target ${name} with ${aiming.name}${waste ? `. ${waste.what}: ${waste.why}` : ""}` : `Look at ${name}`}
                     aria-pressed={inspectedId === creature.id}
                     data-fighter-btn={creature.id}
                     data-targetable={targetable ? "true" : undefined}
@@ -467,11 +477,17 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                       </span>
                     ))}
                     {fx &&
-                      popups?.slice(0, 2).map((pop, index) => (
+                      popups.map((pop, index) => (
                         <span key={`${fx.key}-${index}`} className={cx("anc-float-pop", `anc-float-pop--${pop.tone}`)} style={{ top: `${6 - index * 26}px` }}>
                           {pop.text}
                         </span>
                       ))}
+                    {waste && (
+                      <span className="anc-b-wasted" aria-hidden="true">
+                        <b>{waste.what}</b>
+                        <span>{waste.why}</span>
+                      </span>
+                    )}
                     <FittedFigure>
                       <CreatureSprite
                         classId={creature.classId}
@@ -521,6 +537,8 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
 
 export interface MoveToShow extends SkillToShow {
   targets: string[] | null;
+  /** What of it would do nothing right now, for each aim. Left out when all of it works. */
+  wasted?: WastedAim[];
 }
 export interface HandChoice {
   skill: SkillToShow;
@@ -659,6 +677,7 @@ export function Hand({
         {skills.map(({ choice, card }, index) => {
           const { skill, move } = choice;
           const tooMuch = !move && waitingFor === undefined;
+          const useless = !over && move !== undefined && doesNothing(move);
           return (
             <button
               key={skill.skillId}
@@ -671,6 +690,7 @@ export function Hand({
                 `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}. ${tooMuch ? tooMuchWords(skill.cost) : costWords(skill.cost)}`,
                 ...card.causes.map(({ words }) => `${words}.`),
                 card.own,
+                useless && "No effect right now.",
               ]
                 .filter(Boolean)
                 .join(" ")}
@@ -679,6 +699,11 @@ export function Hand({
               onClick={() => move && onPress(move)}
             >
               <CardFaces card={card} fresh={fresh.get(skill.skillId)} />
+              {useless && (
+                <span className="anc-b-useless" aria-hidden="true">
+                  No effect
+                </span>
+              )}
             </button>
           );
         })}
@@ -783,9 +808,12 @@ export function Inspector({
   );
 }
 
-/** What the skill that is pointed at, or else the one that is picked, would take. Nothing for one the server does not allow now. */
+/** The move that is pointed at, or else the one that is picked. Nothing for one the server does not allow now. */
+export const moveLookedAt = <M extends Pick<MoveToShow, "skillId">>(moves: readonly M[] | null | undefined, picked: string | null, pointedAt: string | null): M | undefined =>
+  moves?.find(({ skillId }) => skillId === pointedAt) ?? moves?.find(({ skillId }) => skillId === picked);
+/** The mana that move would take. */
 export const manaLookedAt = (moves: readonly Pick<MoveToShow, "skillId" | "cost">[] | null | undefined, picked: string | null, pointedAt: string | null) =>
-  (moves?.find(({ skillId }) => skillId === pointedAt) ?? moves?.find(({ skillId }) => skillId === picked))?.cost ?? 0;
+  moveLookedAt(moves, picked, pointedAt)?.cost ?? 0;
 
 /* ---------- the moves being played, one after the other ---------- */
 
