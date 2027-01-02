@@ -137,6 +137,8 @@ export interface VfxAnchorPoint {
   readonly x: number;
   readonly y: number;
   readonly size?: number;
+  /** Whether it is on the other side than the caster. Left out: whoever stands on the far half of the stage is. */
+  readonly foe?: boolean;
 }
 
 /** Everything the resolver may know about a cast. Any field can be missing (hidden or sealed skills). */

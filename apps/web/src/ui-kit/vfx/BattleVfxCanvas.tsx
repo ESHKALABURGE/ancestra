@@ -23,6 +23,8 @@ export interface BattleVfxCanvasProps {
   /** Struck or blessed fighters, normalised inside the arena. */
   targets?: readonly VfxAnchorPoint[] | null;
   direction?: "to-right" | "to-left";
+  /** The two teams stand in rows, one above the other, as on a phone. */
+  rows?: boolean;
   ex?: boolean;
   rare?: boolean;
   /** 0..1 freezes one exact frame for visual QA; the cast never completes while scrubbing. */
@@ -36,6 +38,8 @@ export interface BattleVfxCanvasProps {
 export const BATTLE_VFX_CANVAS_FALLBACK = { width: 160, height: 96 } as const;
 const REDUCED_MOTION_HOLD_MS = 260;
 const HIT_STOP_MS = 65;
+/** In rows the creatures stand close together. A move on a whole team is painted smaller there, so that it stays on its own row. */
+const TEAM_SCALE_IN_ROWS = 0.72;
 /** Cinematic pacing multiplier (1.65x gives Summoners War / Epic Seven readable theatrical flow). */
 export const VFX_PLAYBACK_PACE = 1.65;
 const TAU = Math.PI * 2;
@@ -282,6 +286,7 @@ interface Frame {
   dt: number;
   r: VfxRecipe;
   dir: 1 | -1;
+  rows: boolean;
   O: Pt;
   src: Pt;
   T: Pt[];
@@ -314,13 +319,13 @@ const partPoint = (p: Pt, part: BodyPartSlot | undefined, dir: number): Pt => {
 const groundY = (p: Pt) => p.y + p.s * 0.50;
 const near = (a: Pt, b: Pt) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 6;
 
-function resolveStage(W: number, H: number, r: VfxRecipe, origin: VfxAnchorPoint | null | undefined, targets: readonly VfxAnchorPoint[] | null | undefined, dir: 1 | -1) {
+export function resolveStage(W: number, H: number, r: VfxRecipe, origin: VfxAnchorPoint | null | undefined, targets: readonly VfxAnchorPoint[] | null | undefined, dir: 1 | -1) {
   const toPt = (a: VfxAnchorPoint): Pt => ({ x: a.x * W, y: a.y * H, s: Math.max(44, (a.size ?? 0.27) * H) });
   const O = toPt(origin ?? { x: dir > 0 ? 0.27 : 0.73, y: 0.55 });
-  const measured = (targets ?? []).map(toPt);
-  const foeSide = (p: Pt) => (p.x - W / 2) * dir > 0;
-  let foes = measured.filter(foeSide);
-  let friends = measured.filter((p) => !foeSide(p));
+  // Which half somebody stands on says nothing on a phone, where the teams stand in rows. So the stage says who is a foe.
+  const isFoe = (a: VfxAnchorPoint) => a.foe ?? (a.x - 0.5) * dir > 0;
+  let foes = (targets ?? []).filter(isFoe).map(toPt);
+  let friends = (targets ?? []).filter((a) => !isFoe(a)).map(toPt);
   if (!foes.length) {
     foes = ([[0.74, 0.54], [0.66, 0.4], [0.82, 0.66]] as const).map(([x, y]) => toPt({ x: dir > 0 ? x : 1 - x, y, size: origin?.size }));
     if (r.targetMode === "single-enemy") foes = foes.slice(0, 1);
@@ -1182,9 +1187,13 @@ function drawGroundEruption(f: Frame): void {
 
 /** tidal-wave: rushing sweeping wave surge surging across the enemy side with cresting foam and spray. */
 function drawTidalWave(f: Frame): void {
-  const { t, imp, r, dir } = f;
-  const startX = lerp(f.O.x, f.T[0].x, 0.35);
-  const endX = f.T[f.T.length - 1].x + f.T[0].s * 0.55 * dir;
+  const { t, imp, r } = f;
+  const first = f.T[0];
+  const last = f.T[f.T.length - 1];
+  // Over a row it rolls from one end to the other, and does not come from the caster.
+  const dir = f.rows && Math.abs(last.x - first.x) > 1 ? Math.sign(last.x - first.x) : f.dir;
+  const startX = f.rows ? first.x - first.s * 0.55 * dir : lerp(f.O.x, first.x, 0.35);
+  const endX = last.x + first.s * 0.55 * dir;
   const baseY = groundY(f.T[0]) + f.T[0].s * 0.06;
   const u = seg(t, imp - 240, imp + 460);
   const vis = env(t, imp - 240, imp + 640, 120, 260);
@@ -1699,6 +1708,7 @@ export function BattleVfxCanvas({
   origin,
   targets,
   direction = "to-right",
+  rows = false,
   ex = false,
   rare,
   scrubProgress,
@@ -1752,7 +1762,7 @@ export function BattleVfxCanvas({
       const stage = resolveStage(W, H, recipe, origin, targets, dir);
       const src = partPoint(stage.O, recipe.originPart, dir);
       const U = Math.max(0.65, Math.min(1.6, H / 420));
-      const k = (recipe.scale ?? 1) * (isRare ? 1.12 : 1) * (ex ? 1.05 : 1);
+      const k = (recipe.scale ?? 1) * (isRare ? 1.12 : 1) * (ex ? 1.05 : 1) * (rows && stage.T.length > 1 ? TEAM_SCALE_IN_ROWS : 1);
       const P = rgb(recipe.primaryColor);
       const S = rgb(recipe.secondaryColor);
       const C = rgb(recipe.coreColor);
@@ -1768,6 +1778,7 @@ export function BattleVfxCanvas({
         below,
         r: recipe,
         dir,
+        rows,
         O: stage.O,
         src,
         T: stage.T,
@@ -1841,7 +1852,7 @@ export function BattleVfxCanvas({
       window.clearTimeout(finishTimer);
       if (raf) window.cancelAnimationFrame(raf);
     };
-  }, [active, recipe, origin, targets, direction, ex, rare, scrubProgress, seed]);
+  }, [active, recipe, origin, targets, direction, rows, ex, rare, scrubProgress, seed]);
 
   if (!active) return null;
   return (

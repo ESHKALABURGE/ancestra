@@ -71,14 +71,20 @@ export type MoveKind =
 
 const HELPS: ReadonlySet<MoveKind> = new Set(["mend", "guard", "rouse", "hide", "taunt"]);
 
+/** Where the other one stands, as seen by a creature that looks to the right: a step of length one. Left out means straight ahead. */
+export interface Way {
+  x: number;
+  y: number;
+}
+
 export type Act = {
   /** A new one is played once. */
   key: string;
   /** When it hits, in milliseconds from now. For something that is not a blow: when it begins. */
   at: number;
 } & (
-  | { name: "move"; kind: MoveKind; part: CreaturePartSlot | null }
-  | { name: "hurt"; force: number; hits: number }
+  | { name: "move"; kind: MoveKind; part: CreaturePartSlot | null; toward?: Way }
+  | { name: "hurt"; force: number; hits: number; toward?: Way }
   | { name: "blessed" | "hexed" | "flinch" | "rest" | "cheer" }
 );
 
@@ -133,6 +139,13 @@ export function within(pose: Pose, { reach }: Pick<Nature, "reach">): Pose {
     kept[bone] = { ...turn, turn: Math.max(least, Math.min(most, angle)) };
   }
   return kept;
+}
+
+/** The same pose, with its way forward and back turned to where the other one stands: up or down, when the teams stand in rows. */
+export function aimed(pose: Pose, way: Way | undefined): Pose {
+  if (!way || !pose.root) return pose;
+  const { x = 0, y = 0, lean = 0 } = pose.root;
+  return { ...pose, root: { ...pose.root, x: x * way.x, y: y + x * way.y, lean: lean * way.x } };
 }
 
 /* ---------- acting ---------- */
@@ -378,7 +391,8 @@ export function playOf(act: Act | "fall", nature: Nature, stance: Stance, masked
   })();
   const stand = standing(stance, nature);
   const see = masked ? behindMask : (pose: Pose) => pose;
-  return { delay, length: moments[moments.length - 1].at, moments: moments.map((moment, index) => ({ ...moment, pose: see(index === moments.length - 1 ? stand : within(moment.pose, nature)) })) };
+  const way = act !== "fall" && (act.name === "move" || act.name === "hurt") ? act.toward : undefined;
+  return { delay, length: moments[moments.length - 1].at, moments: moments.map((moment, index) => ({ ...moment, pose: see(index === moments.length - 1 ? stand : aimed(within(moment.pose, nature), way)) })) };
 }
 
 const round = (value: number) => Math.round(value * 1000) / 1000;

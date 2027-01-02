@@ -65,3 +65,11 @@ test("how a creature stands says how it is", () => {
   expect(stanceOf({ ...A, health: 12, effects: [{ kind: "stun" }] })).toBe("stunned");
   expect(stanceOf({ ...A, health: 0, defeated: true, effects: [{ kind: "stun" }] })).toBe("down");
 });
+
+test("where the teams stand in rows, whoever hits goes to the other one, and whoever is hit is pushed away from it", () => {
+  const played = fx("strike", ["x"], { x: 1 });
+  const ways = { a: { x: -0.6, y: -0.8 }, x: { x: -0.6, y: 0.8 } };
+  expect(actOf(A, { fx: played, creatures: CREATURES, slot: 0, ways })).toMatchObject({ name: "move", toward: ways.a });
+  expect(actOf(X, { fx: played, creatures: CREATURES, slot: 0, ways })).toMatchObject({ name: "hurt", toward: ways.x });
+  expect(actOf(A, { fx: played, creatures: CREATURES, slot: 0 })).not.toHaveProperty("toward");
+});
