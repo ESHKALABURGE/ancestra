@@ -21,6 +21,7 @@ import {
 } from "../packages/game-rules/src/battle/battle.ts";
 import { REGION_FAVOUR_PERCENT, rulesForWildFight } from "../packages/game-rules/src/battle/region-modifier.ts";
 import { runAwayOffer, type RunAwayOffer } from "../packages/game-rules/src/battle/running-away.ts";
+import { wastedBy, type WastedAim } from "../packages/game-rules/src/battle/wasted.ts";
 import { pickWildMove } from "../packages/game-rules/src/battle/wild-picker.ts";
 import {
   classAndStats,
@@ -544,8 +545,12 @@ export const restOffer = (actor: Pick<Fighter, "mana">, { settings: { mana } }: 
   gives: Math.max(0, Math.min(mana.rest, mana.full - actor.mana)),
 });
 
-/** One move of the creature whose turn it is: the card, and whom it may be aimed at. */
-export type MoveView = BattleSkillView & { targets: string[] | null };
+/**
+ * One move of the creature whose turn it is: the card, and whom it may be aimed at. `wasted` is what of it would do
+ * nothing right now, for each aim, such as a weaker slow on a creature that has a stronger one (battle.md 7.3). Left out
+ * when all of it works. It is only a warning: the move may be played all the same.
+ */
+export type MoveView = BattleSkillView & { targets: string[] | null; wasted?: WastedAim[] };
 
 /** The plain attack as a card, with what this creature does with it. */
 export const plainAttackCard = (rules: BattleRules, creatureId: string, numbers: NumbersInBattle): BattleSkillView => ({
@@ -565,7 +570,8 @@ export function movesOf(battle: Battle, rules: BattleRules, actor: Fighter, link
     const skill = own
       ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false, links, numbers(actor.id, skillId))
       : plainAttackCard(rules, actor.id, numbers);
-    return { ...skill, targets };
+    const wasted = wastedBy(battle, { skillId, targets }, rules);
+    return { ...skill, targets, ...(wasted.length > 0 && { wasted }) };
   });
 }
 

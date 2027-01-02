@@ -476,6 +476,7 @@ A skill has:
 ### 7.3 Rules the battle system applies
 
 - **The same effect does not stack.** If an effect lands on a creature that already has it, a stronger one takes its place, and one just as strong restarts the timer. **A weaker one changes nothing,** not even the timer, and the battle says so. Different effects sit side by side. (`docs/decisions/2026-12-28-a-weak-effect-does-not-restart-a-stronger-one.md`)
+- **A player sees what would be wasted.** While a skill is looked at, each creature on which a part of it would do nothing says so and why, and a skill that would do nothing at all says "No effect" on its card. After the move the same is shown on the creature. It is a warning only: the skill can be used all the same.
 - **Burn and poison are two different effects.** A creature can carry one burn and one poison at most, each with its own strength and timer. A second burn meets only the burn, and a second poison only the poison. Cleanse removes both.
 - **Damage over time with no label counts as the same effect as either.** Whichever lands first, the stronger one stays with its own name, and a weaker one changes nothing. On a creature that has both a burn and a poison, it meets the stronger of the two and leaves the other alone. So a creature never carries more than two.
 - **Durations are counted in rounds.** The round an effect lands in counts. The number on it goes down by one at the end of every round, and at 0 it is gone.

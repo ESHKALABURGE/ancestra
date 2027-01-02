@@ -2,6 +2,22 @@
 
 Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand.
 
+## 2.0.5: See when a skill does nothing
+
+2 January 2027
+
+### Better
+
+- **See when a skill does nothing.** Pick a skill and each creature shows what would be wasted on it, and why. You see it after the move too.
+
+## 2.0.4: Push-ups and pull-ups pay more
+
+2 January 2027
+
+### Balance
+
+- **Push-ups and pull-ups pay more.** Push-ups now give 25 to 100 energy a day, and a dead hang or pull-ups 25 to 150. Each step pays more.
+
 ## 2.0.3: Phone fights hit their target
 
 2 January 2027

@@ -49,7 +49,7 @@ Decision: `docs/decisions/2026-12-28-the-economy-numbers-stay.md`. A whole seaso
 | All six | 425 | 54 |
 | All six, in big weeks | 625 | 84 |
 
-These are from before water went from 40 to 100 energy: a day with the 8 glasses now brings 60 more. They are also from before every try to catch cost energy. With it, play is a little shorter: see 1.3. They are averages over 90 days, days without a tick included, with the real maps, prices and nests. The minutes are guesses until we have played: 2 for a fight, 5 for a boss try, 1 for an egg and a second for a step. Survival counts the most because it can be done every day. **Someone who does more real-life things plays longer, and there is still no daily limit.**
+These are from before water went from 40 to 100 energy: a day with the 8 glasses now brings 60 more. Push-ups and pull-ups went up on the same day, which is not in the lines with Strength either. They are also from before every try to catch cost energy. With it, play is a little shorter: see 1.3. They are averages over 90 days, days without a tick included, with the real maps, prices and nests. The minutes are guesses until we have played: 2 for a fight, 5 for a boss try, 1 for an egg and a second for a step. Survival counts the most because it can be done every day. **Someone who does more real-life things plays longer, and there is still no daily limit.**
 
 - **500 energy is a yardstick for the prices, not an ordinary day.** Only all six skills in a big week bring more than that. Nobody plays tennis or golf every day.
 - **A fight takes about 2 minutes** by hand, at 6 seconds for each of the player's turns and 3 for each of the others. That is a guess to check when we play.
@@ -303,22 +303,22 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 | Workout | Full body | 1 | Full body workout | 140 | 100 |
 | Workout | Split | 1 | Push, pull or leg workout | 90 | 80 |
 | Workout | One muscle group | 1 | One muscle group, like arms | 50 | 55 |
-| Pull-ups |  | 1 | Dead hang until I let go, 3 times | 15 | 10 |
-| Pull-ups |  | 5 | 1 pull-up in a day | 25 | 15 |
-| Pull-ups |  | 10 | 3 pull-ups in a day | 30 | 20 |
-| Pull-ups |  | 15 | 5 pull-ups in a day | 40 | 25 |
-| Pull-ups |  | 20 | 10 pull-ups in a day | 55 | 30 |
-| Pull-ups |  | 30 | 15 pull-ups in a day | 70 | 35 |
-| Pull-ups |  | 40 | 25 pull-ups in a day | 95 | 40 |
-| Pull-ups |  | 60 | 50 pull-ups in a day | 135 | 45 |
-| Push-ups |  | 1 | 10 push-ups in a day | 5 | 5 |
-| Push-ups |  | 10 | 25 push-ups in a day | 10 | 10 |
-| Push-ups |  | 20 | 50 push-ups in a day | 20 | 15 |
-| Push-ups |  | 30 | 100 push-ups in a day | 30 | 20 |
+| Pull-ups |  | 1 | Dead hang until I let go, 3 times | 15 | 25 |
+| Pull-ups |  | 5 | 1 pull-up in a day | 25 | 35 |
+| Pull-ups |  | 10 | 3 pull-ups in a day | 30 | 50 |
+| Pull-ups |  | 15 | 5 pull-ups in a day | 40 | 75 |
+| Pull-ups |  | 20 | 10 pull-ups in a day | 55 | 100 |
+| Pull-ups |  | 30 | 15 pull-ups in a day | 70 | 115 |
+| Pull-ups |  | 40 | 25 pull-ups in a day | 95 | 130 |
+| Pull-ups |  | 60 | 50 pull-ups in a day | 135 | 150 |
+| Push-ups |  | 1 | 10 push-ups in a day | 5 | 25 |
+| Push-ups |  | 10 | 25 push-ups in a day | 10 | 50 |
+| Push-ups |  | 20 | 50 push-ups in a day | 20 | 75 |
+| Push-ups |  | 30 | 100 push-ups in a day | 30 | 100 |
 
 - **A workout comes in three sizes, and you tick one a day.** All three are open on day 1. Full body pays the most, then a push, pull or leg day, then one muscle group. Three full body workouts a week and four smaller ones bring about the same XP.
 - **Weights or your own body, at a gym or at home.** Nobody writes down kilos, sets or repetitions. There is no task for doing better than last time, because nobody can check it. **A gym selfie is all the proof there is.**
-- **Pull-ups climb like the distances in running,** from hanging on the bar until you let go. Push-ups pay little.
+- **Pull-ups climb like the distances in running,** from hanging on the bar until you let go. Each step of both pays clearly more energy than the one before it, so the next step is worth training for (`docs/decisions/2027-01-02-push-ups-and-pull-ups-pay-more-energy.md`). Their XP stays small: workouts are what levels Strength.
 - **Push-ups and pull-ups are their own activities.** They can be spread over the day. On your knees, against a wall, seated, or as rows under a table all count. The ones inside a workout do not count again (3.9). They are not a day for the weekly goal, only a workout is.
 
 ### 3.7 Weekly and monthly tasks
@@ -515,7 +515,7 @@ The computer played 250 to 310 seasons for each number below, with the real task
 
 - **Splitting:** one tick for each activity a day, so two short runs pay once.
 - **Almost no effort:** the smallest tasks pay the least XP, and all but putting say how much is enough. They pay enough energy to play, which is the price of rule 6.
-- **A little of everything, at home:** 15 minutes of jump rope, putting, food for tomorrow, 10 push-ups, a dead hang and the four habits of Survival with 5,000 steps, every single day. It pays about 315 energy and opens region 3 around day 62, later than three skills in average weeks. More than a third of those levels come from Survival, which is real effort. Nobody misses a day in this check.
+- **A little of everything, at home:** 15 minutes of jump rope, putting, food for tomorrow, 10 push-ups, a dead hang and the four habits of Survival with 5,000 steps, every single day. It pays about 350 energy and opens region 3 around day 62, later than three skills in average weeks. More than a third of those levels come from Survival, which is real effort. Nobody misses a day in this check.
 - **One small tick every day,** after 90 days, next to an average player of that skill:
 
 | Every day only | Level | Average player | Energy a day |
@@ -527,7 +527,7 @@ The computer played 250 to 310 seasons for each number below, with the real task
 | Cooked a meal at home | 46 | 44 | 65 |
 | One muscle group | 44 | 43 | 55 |
 | Jump rope | 28 | 45 | 42 |
-| 10 push-ups and a dead hang | 16 | 43 | 15 |
+| 10 push-ups and a dead hang | 16 | 43 | 50 |
 
   The weekly and monthly goals do most of this: they pay for the day, not for how much was done. That is on purpose, because keeping it up is what the game rewards.
 - **Needs somebody to judge:** no. Each is a plain fact, and the others can object in the feed (`D-11`).
