@@ -8,7 +8,7 @@ Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand
 
 ### Balance
 
-- **Water pays more.** Drinking 8 glasses of water in a day gives 60 energy, no longer 40.
+- **Water pays more.** Drinking 8 glasses of water in a day gives 100 energy, no longer 40.
 
 ### Fixed
 

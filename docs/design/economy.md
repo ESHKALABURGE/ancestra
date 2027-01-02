@@ -49,7 +49,7 @@ Decision: `docs/decisions/2026-12-28-the-economy-numbers-stay.md`. A whole seaso
 | All six | 425 | 54 |
 | All six, in big weeks | 625 | 84 |
 
-These are from before water went from 40 to 60 energy: a day with the 8 glasses now brings 20 more. They are also from before every try to catch cost energy. With it, play is a little shorter: see 1.3. They are averages over 90 days, days without a tick included, with the real maps, prices and nests. The minutes are guesses until we have played: 2 for a fight, 5 for a boss try, 1 for an egg and a second for a step. Survival counts the most because it can be done every day. **Someone who does more real-life things plays longer, and there is still no daily limit.**
+These are from before water went from 40 to 100 energy: a day with the 8 glasses now brings 60 more. They are also from before every try to catch cost energy. With it, play is a little shorter: see 1.3. They are averages over 90 days, days without a tick included, with the real maps, prices and nests. The minutes are guesses until we have played: 2 for a fight, 5 for a boss try, 1 for an egg and a second for a step. Survival counts the most because it can be done every day. **Someone who does more real-life things plays longer, and there is still no daily limit.**
 
 - **500 energy is a yardstick for the prices, not an ordinary day.** Only all six skills in a big week bring more than that. Nobody plays tennis or golf every day.
 - **A fight takes about 2 minutes** by hand, at 6 seconds for each of the player's turns and 3 for each of the others. That is a guess to check when we play.
@@ -259,7 +259,7 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 | :--- | :---: | :--- | :---: | :---: |
 | Sleep | 1 | Slept 6 hours | 5 | 15 |
 | Sleep | 1 | Slept 8 hours | 20 | 50 |
-| Water | 1 | Drank 8 glasses of water | 20 | 60 |
+| Water | 1 | Drank 8 glasses of water | 20 | 100 |
 | Food | 1 | Ate one healthy meal | 5 | 15 |
 | Food | 1 | Ate healthy all day | 20 | 45 |
 | Steps | 1 | Walked 5,000 steps | 15 | 30 |
@@ -515,7 +515,7 @@ The computer played 250 to 310 seasons for each number below, with the real task
 
 - **Splitting:** one tick for each activity a day, so two short runs pay once.
 - **Almost no effort:** the smallest tasks pay the least XP, and all but putting say how much is enough. They pay enough energy to play, which is the price of rule 6.
-- **A little of everything, at home:** 15 minutes of jump rope, putting, food for tomorrow, 10 push-ups, a dead hang and the four habits of Survival with 5,000 steps, every single day. It pays about 275 energy and opens region 3 around day 62, later than three skills in average weeks. More than a third of those levels come from Survival, which is real effort. Nobody misses a day in this check.
+- **A little of everything, at home:** 15 minutes of jump rope, putting, food for tomorrow, 10 push-ups, a dead hang and the four habits of Survival with 5,000 steps, every single day. It pays about 315 energy and opens region 3 around day 62, later than three skills in average weeks. More than a third of those levels come from Survival, which is real effort. Nobody misses a day in this check.
 - **One small tick every day,** after 90 days, next to an average player of that skill:
 
 | Every day only | Level | Average player | Energy a day |
