@@ -1,6 +1,6 @@
 // What each creature on the stage does with its body, worked out from the move that is being played (docs/design/art-rig.md §4).
 // It looks at the part and the kind of effect of a skill, never at its name, so a new skill needs nothing here.
-import type { Act, BattleEffectType, MoveKind, Stance } from "../ui-kit";
+import type { Act, BattleEffectType, MoveKind, Stance, Way } from "../ui-kit";
 import type { BodyPartSlot } from "../ui-kit/creatureRegistry";
 import type { Ticks } from "./fightPlayback";
 
@@ -70,15 +70,16 @@ export function stanceOf({ defeated, health, fullHealth, effects }: Mover): Stan
 /** What a creature does, or what is done to it, right now. Its key is new each time, so that it is played once. */
 export function actOf(
   creature: Mover,
-  { fx, creatures, resting, ticks, slot }: { fx: PlayedMove | null; creatures: readonly Mover[]; resting?: { key: number; id: string } | null; ticks?: Ticks; slot: number },
+  { fx, creatures, resting, ticks, slot, ways }: { fx: PlayedMove | null; creatures: readonly Mover[]; resting?: { key: number; id: string } | null; ticks?: Ticks; slot: number; ways?: Readonly<Record<string, Way>> },
 ): Act | null {
   const { id, side } = creature;
   if (fx) {
     const { key, impactMs: at } = fx;
-    if (fx.attackerId === id) return { key: `move-${key}`, name: "move", at, kind: moveKind(fx, creatures), part: fx.partSlot ?? null };
+    const toward = ways?.[id];
+    if (fx.attackerId === id) return { key: `move-${key}`, name: "move", at, kind: moveKind(fx, creatures), part: fx.partSlot ?? null, ...(toward && { toward }) };
     if (fx.targetIds.includes(id)) {
       const hits = damageOn(fx, id);
-      if (hits > 0) return { key: `hurt-${key}`, name: "hurt", at, hits, force: FORCE[fx.shake] };
+      if (hits > 0) return { key: `hurt-${key}`, name: "hurt", at, hits, force: FORCE[fx.shake], ...(toward && { toward }) };
       const isFriend = creatures.find((one) => one.id === fx.attackerId)?.side === side;
       return { key: `felt-${key}`, name: isFriend ? "blessed" : "hexed", at };
     }

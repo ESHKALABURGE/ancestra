@@ -26,6 +26,7 @@ import {
   type ServerSkillMetadata,
   type SkillMetricKind,
   type VfxAnchorPoint,
+  type Way,
 } from "../ui-kit";
 import { picturesDone } from "../loading/page";
 import { cx } from "../ui-kit/cx";
@@ -310,6 +311,19 @@ export function RoundSign({ starts, startsAfterRound }: { starts: RoundStarts | 
 /** What stands on the number that a burn or a poison does, so it is never taken for a part of a hit. */
 const TICK_NAMES = { burn: "Burn", poison: "Poison", damageOverTime: "Hurt" };
 
+/** Where everybody in the move that is being played stands. */
+export interface FightAnchors {
+  /** The move this was measured for. Nobody moves before it is. */
+  of: number | null;
+  origin: VfxAnchorPoint | null;
+  targets: VfxAnchorPoint[];
+  /** The teams stand in rows, one above the other, as on a phone. */
+  rows: boolean;
+  /** In rows: where each one's opponent stands, as seen by a creature that looks to the right. */
+  ways: Readonly<Record<string, Way>>;
+}
+const NOBODY: FightAnchors = { of: null, origin: null, targets: [], rows: false, ways: {} };
+
 export interface ArenaProps {
   creatures: readonly Fighter[];
   partsById: ReadonlyMap<string, readonly CreatureSpritePart[]>;
@@ -333,7 +347,7 @@ export interface ArenaProps {
   disabled?: boolean;
   onFighter: (id: string) => void;
   fx: CastBeat | null;
-  anchors: { origin: VfxAnchorPoint | null; targets: VfxAnchorPoint[] };
+  anchors: FightAnchors;
   onFxDone: () => void;
   arenaRef: RefObject<HTMLDivElement | null>;
 }
@@ -466,7 +480,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                         scale={1}
                         animate={animation}
                         stance={stanceOf(creature)}
-                        act={actOf(creature, { fx, creatures, resting, ticks, slot })}
+                        act={fx && anchors.of !== fx.key ? null : actOf(creature, { fx, creatures, resting, ticks, slot, ways: anchors.ways })}
                         showShadow={false}
                         label={name}
                         className="anc-b-figure__sprite"
@@ -493,6 +507,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
           partSlot={fx?.partSlot}
           origin={anchors.origin}
           targets={anchors.targets}
+          rows={anchors.rows}
           rare={fx?.rare ?? false}
           ex={fx?.ex ?? false}
           onComplete={onFxDone}
@@ -785,25 +800,57 @@ export function useLastHand(fightId: string | null) {
   return last;
 }
 
-/** Where the move that is being played starts and lands, measured on the stage, for the effects that are drawn over it. */
+/** The middle of a figure on the stage, in pixels. */
+interface Spot {
+  x: number;
+  y: number;
+}
+const middleOf = (spots: readonly Spot[]): Spot => ({ x: spots.reduce((sum, { x }) => sum + x, 0) / spots.length, y: spots.reduce((sum, { y }) => sum + y, 0) / spots.length });
+
+/** Whether two teams stand one above the other, and not left and right: then the middles of both are about as far from the left. */
+export const standInRows = (ours: readonly Spot[], theirs: readonly Spot[], width: number): boolean =>
+  ours.length > 0 && theirs.length > 0 && Math.abs(middleOf(ours).x - middleOf(theirs).x) < width * 0.2;
+
+/** The way from one to the other, one step long. A creature that looks to the left is drawn mirrored, so its way is too. */
+export function wayTo(from: Spot, to: Spot, mirrored: boolean): Way {
+  const far = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  return { x: ((to.x - from.x) / far) * (mirrored ? -1 : 1), y: (to.y - from.y) / far };
+}
+
+/**
+ * Where the move that is being played starts and lands, measured on the stage, for the effects that are drawn over it and
+ * for how the bodies move. It is measured before the browser draws, or the first frame would show it in the wrong place.
+ */
 export function useFightAnchors(fx: CastBeat | null) {
-  const [anchors, setAnchors] = useState<ArenaProps["anchors"]>({ origin: null, targets: [] });
+  const [anchors, setAnchors] = useState<FightAnchors>(NOBODY);
   const arenaRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const arena = arenaRef.current;
     if (!fx || !arena) {
-      setAnchors({ origin: null, targets: [] });
+      setAnchors(NOBODY);
       return;
     }
     const box = arena.getBoundingClientRect();
-    if (box.width < 10 || box.height < 10) return;
-    const measure = (id: string): VfxAnchorPoint | null => {
-      const figure = arena.querySelector(`[data-fighter-id="${id}"] .anc-b-figure__sprite-wrap`);
-      if (!figure) return null;
-      const place = figure.getBoundingClientRect();
-      return { x: (place.left + place.width / 2 - box.left) / box.width, y: (place.top + place.height / 2 - box.top) / box.height, size: place.height / box.height };
-    };
-    setAnchors({ origin: measure(fx.attackerId), targets: fx.targetIds.map(measure).filter((point) => point !== null) });
+    if (box.width < 10 || box.height < 10) {
+      setAnchors({ ...NOBODY, of: fx.key });
+      return;
+    }
+    const all = [...arena.querySelectorAll<HTMLElement>("[data-fighter-id]")].flatMap((figure) => {
+      const place = figure.querySelector(".anc-b-figure__sprite-wrap")?.getBoundingClientRect();
+      if (!place) return [];
+      return [{ id: figure.dataset.fighterId!, side: figure.dataset.fighterSide!, x: place.left + place.width / 2 - box.left, y: place.top + place.height / 2 - box.top, tall: place.height }];
+    });
+    const attacker = all.find(({ id }) => id === fx.attackerId);
+    const targets = fx.targetIds.flatMap((target) => all.find(({ id }) => id === target) ?? []);
+    const point = ({ x, y, tall, side }: (typeof all)[number]): VfxAnchorPoint => ({ x: x / box.width, y: y / box.height, size: tall / box.height, ...(attacker && { foe: side !== attacker.side }) });
+    const rows = standInRows(all.filter(({ side }) => side === "player"), all.filter(({ side }) => side === "wild"), box.width);
+    const foes = targets.filter(({ side }) => side !== attacker?.side);
+    const ways: Record<string, Way> = {};
+    if (rows && attacker && foes.length > 0) {
+      ways[attacker.id] = wayTo(attacker, middleOf(foes), attacker.side === "wild");
+      for (const foe of foes) ways[foe.id] = wayTo(foe, attacker, foe.side === "wild");
+    }
+    setAnchors({ of: fx.key, origin: attacker ? point(attacker) : null, targets: targets.map(point), rows, ways });
   }, [fx]);
 
   return { anchors, arenaRef };

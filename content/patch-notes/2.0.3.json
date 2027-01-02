@@ -1,0 +1,12 @@
+{
+  "version": "2.0.3",
+  "date": "2027-01-02",
+  "title": "Phone fights hit their target",
+  "notes": [
+    {
+      "kind": "fixed",
+      "title": "Fights on a phone",
+      "text": "Every move now lands on the creature it is for, and your creatures go at their target instead of sideways."
+    }
+  ]
+}

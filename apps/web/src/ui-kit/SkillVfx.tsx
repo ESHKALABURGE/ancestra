@@ -60,6 +60,8 @@ export interface SkillVfxProps {
   active: boolean;
   /** Travel direction across the battle arena. Defaults to "to-right" (player -> wild/opponent). */
   direction?: VfxDirection;
+  /** The two teams stand in rows, one above the other, as on a phone. */
+  rows?: boolean;
   /** Generic battle effect type from docs/design/battle.md section 7.1. Defaults to "strike". */
   effectType?: BattleEffectType;
   /** Optional effect sub-kind ("burn", "poison", "speedUp", "speedDown", "empower", "expose"). */
@@ -447,6 +449,7 @@ export function SkillVfx({
   rootClassId,
   active,
   direction = "to-right",
+  rows = false,
   effectType,
   effectKind,
   skillName,
@@ -504,6 +507,7 @@ export function SkillVfx({
           origin={origin}
           targets={targets}
           direction={direction}
+          rows={rows}
           ex={ex}
           rare={rare}
           scrubProgress={scrubProgress}
