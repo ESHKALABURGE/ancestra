@@ -37,11 +37,12 @@ import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
 import { FightScreenStyles } from "./fightScreenStyles";
 import { FightLog } from "./FightLog";
 import { FightOpening, TurnCall, useFightOpening } from "./FightMoments";
-import { Arena, TurnUpright, Hand, handOf, Inspector, manaLookedAt, RoundSign, SuddenDeath, TurnOrder, turnsToCome, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
+import { Arena, TurnUpright, Hand, handOf, Inspector, manaLookedAt, moveLookedAt, RoundSign, SuddenDeath, TurnOrder, turnsToCome, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
 import { useLastLook } from "./lastLook";
 import { battleNames, eventSentence, isHiddenCard } from "./matchWords";
 import { cannotPoint } from "./onPhone";
+import { wastedPopup, wastedSigns } from "./wastedWords";
 import { countdownPercent, partsForMatchCreature, resolveSkillElement } from "./pvpLooks";
 import {
   forfeitWarning,
@@ -89,7 +90,7 @@ export interface WaitingMove {
 /** One floating RPG combat number or status badge anchored above a PvP fighter (#565). */
 export interface PvpFloatPopup {
   text: string;
-  tone: "damage" | "heal" | "shield" | "status";
+  tone: "damage" | "heal" | "shield" | "status" | "wasted";
 }
 
 function formatPvpStatusPopup(effect: string): PvpFloatPopup | null {
@@ -247,6 +248,12 @@ export function parsePvpCastBeats(
     } else if (current && event.type === "manaGained") {
       // The "+" rises off the bar of whoever gained it (ManaBar in FightStage.tsx). Here it only is who the skill reaches.
       if (!current.targetIds.includes(event.targetId)) current.targetIds.push(event.targetId);
+    } else if (current && event.type === "effectDidNothing" && event.skillId !== null && event.targetId !== null) {
+      const text = wastedPopup(event, byId.get(event.targetId)?.side === byId.get(event.byId)?.side);
+      if (text === null) continue;
+      // Only the word rises: the move is shown as it always was.
+      const list = (current.popups[event.targetId] ??= []);
+      if (!list.some((p) => p.text === text)) list.push({ text, tone: "wasted" });
     } else if (current && event.type === "effectRemoved" && event.reason === "cleansed") {
       if (!current.targetIds.includes(event.targetId)) {
         current.targetIds.push(event.targetId);
@@ -506,6 +513,7 @@ export function PvpMatch({
     { [view.youAre]: "Your", [them]: `${name}'s` },
   );
   // Whoever watches stands on the left.
+  const isMine = (id: string) => view.creatures.some((creature) => creature.id === id && creature.side === view.youAre);
   const creatures = shown.map((creature) => ({ ...creature, side: creature.side === view.youAre ? "player" : "wild" }) as Fighter);
   const partsById = new Map(view.creatures.map((creature) => [creature.id, partsForMatchCreature(creature)]));
   const { turn, result } = view;
@@ -637,6 +645,7 @@ export function PvpMatch({
         turnId={isEnded ? null : (move?.byId ?? turn?.creatureId)}
         aiming={awaiting}
         spends={move ? 0 : manaLookedAt(turn?.moves, picked, pointedAt)}
+        wasted={move ? undefined : wastedSigns(moveLookedAt(turn?.moves, picked, pointedAt)?.wasted, isMine)}
         gains={gains}
         ticks={ticks}
         resting={resting}

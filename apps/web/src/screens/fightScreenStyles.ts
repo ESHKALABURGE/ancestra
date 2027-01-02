@@ -96,6 +96,9 @@ export const fightScreenCss = `
 .anc-b-figure--acting .anc-b-figure__ring { box-shadow: 0 0 0 3px var(--anc-color-gold-bright), 0 0 14px 3px rgba(255, 171, 46, 0.8), inset 0 0 14px rgba(255, 171, 46, 0.6); }
 .anc-b-figure--targetable .anc-b-figure__ring { box-shadow: 0 0 0 3px #FF8F7A, 0 0 14px 4px rgba(225, 60, 40, 0.85), inset 0 0 14px rgba(225, 60, 40, 0.7); animation: anc-b-aim 700ms ease-in-out infinite alternate; }
 .anc-b-figure--targetable.anc-b-figure--player .anc-b-figure__ring { box-shadow: 0 0 0 3px #A6E48B, 0 0 14px 4px rgba(80, 170, 60, 0.85), inset 0 0 14px rgba(80, 170, 60, 0.7); }
+/* What of the skill being looked at would do nothing on this creature. It warns and forbids nothing. */
+.anc-b-wasted { position: absolute; z-index: 13; left: 50%; bottom: 8%; display: grid; justify-items: center; width: max-content; max-width: 150px; padding: 4px 10px 5px; transform: translateX(-50%); border-radius: 10px; background: rgba(28, 16, 9, 0.92); box-shadow: 0 0 0 2px #A99A86; color: #E9DCC4; font-size: 0.85rem; font-weight: 600; line-height: 1.2; text-align: center; pointer-events: none; }
+.anc-b-wasted b { color: #FFC4B8; font-weight: 800; }
 .anc-b-figure--safe .anc-b-figure__sprite-wrap { filter: brightness(0.6); }
 .anc-b-figure--defeated .anc-b-figure__sprite-wrap { filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.5)) grayscale(1) brightness(0.55); opacity: 0.55; }
 .anc-b-figure--defeated .anc-b-hp, .anc-b-figure--defeated .anc-b-mana, .anc-b-figure--defeated .anc-b-effects { visibility: hidden; }
@@ -160,6 +163,8 @@ export const fightScreenCss = `
 .anc-b-hand .anc-tip { --half: calc(50cqw - 165px); --middle: calc(var(--anc-at, 0) * (var(--card) + var(--gap))); margin-left: calc(clamp(-1 * var(--half), var(--middle), var(--half)) - var(--middle) - 165px); }
 .anc-b-hand .anc-slot__card, .anc-b-hand .anc-mini { transition: filter 150ms, opacity 150ms; }
 .anc-b-hand[data-picked] .anc-slot:not(.anc-slot--read) .anc-slot__card, .anc-b-hand[data-picked] .anc-slot:not(.anc-slot--read) .anc-mini, .anc-b-move--costly .anc-slot__card, .anc-b-move--costly .anc-mini { filter: brightness(0.5) saturate(0.6); }
+/* A skill that would do nothing at all right now, whomever it is aimed at. It can be used all the same. */
+.anc-b-useless { position: absolute; z-index: 6; left: 50%; top: 38%; padding: 3px 12px 4px; transform: translate(-50%, -50%); border-radius: 8px; background: rgba(28, 16, 9, 0.92); box-shadow: 0 0 0 2px #A99A86; color: #FFC4B8; font-size: 0.9rem; font-weight: 800; white-space: nowrap; pointer-events: none; }
 .anc-b-hand .anc-slot--read { transform: translateY(-10px); }
 .anc-b-hand .anc-slot--read .anc-skill-card { box-shadow: 0 0 0 3px var(--anc-color-sunlight), 0 0 22px 4px #FFAB2E; }
 
@@ -427,6 +432,10 @@ export const fightScreenCss = `
   .anc-b-rest__gives::before { width: 18px; height: 21px; }
   .anc-b-hand .anc-slot { width: auto; height: auto; touch-action: manipulation; }
   .anc-b-hand .anc-slot--read { transform: none; }
+  /* Three stand side by side here, so a sign is no wider than its own creature's place. On your side what the creature carries is right under it and says why. */
+  .anc-b-wasted { bottom: 4%; max-width: 30cqw; padding: 3px 5px 4px; font-size: 0.74rem; line-height: 1.15; }
+  .anc-b-figure--player .anc-b-wasted { bottom: 27%; }
+  .anc-b-figure--player .anc-b-wasted b ~ span { display: none; }
   /* The painting is the whole card. The name and the numbers stand on it, each on one line. */
   .anc-b-hand .anc-mini { padding: 0; overflow: visible; }
   .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: var(--card-tall); aspect-ratio: auto; border-radius: 14px; }

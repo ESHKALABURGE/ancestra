@@ -41,11 +41,12 @@ import { PART_NAMES } from "./CreatureDetails";
 import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
 import { FightLog } from "./FightLog";
 import { FightOpening, metWords, TurnCall, useFightOpening, WildsMet } from "./FightMoments";
-import { Arena, TurnUpright, Hand, handOf, Inspector, manaLookedAt, RoundSign, SuddenDeath, TurnOrder, turnsToCome, useFightAnchors, useLastHand, type MoveToShow } from "./FightStage";
+import { Arena, TurnUpright, Hand, handOf, Inspector, manaLookedAt, moveLookedAt, RoundSign, SuddenDeath, TurnOrder, turnsToCome, useFightAnchors, useLastHand, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
 import { useLastLook } from "./lastLook";
 import { FightScreenStyles } from "./fightScreenStyles";
 import { cannotPoint } from "./onPhone";
+import { wastedPopup, wastedSigns } from "./wastedWords";
 import { useAction } from "./useAction";
 import { useFightMoments } from "./moments/useFightMoments";
 import { useFightSounds } from "./useFightSounds";
@@ -98,7 +99,7 @@ const namesIn = (view: Battle) =>
 /** One floating RPG combat number or status badge anchored above a struck or blessed fighter (#565). */
 export interface FloatPopup {
   text: string;
-  tone: "damage" | "heal" | "shield" | "status";
+  tone: "damage" | "heal" | "shield" | "status" | "wasted";
 }
 
 function formatStatusPopupLabel(effect: string): FloatPopup | null {
@@ -253,6 +254,12 @@ export function parseEventCastBeats(
     } else if (current && event.type === "manaGained") {
       // The "+" rises off the bar of whoever gained it (ManaBar in FightStage.tsx). Here it only is who the skill reaches.
       if (!current.targetIds.includes(event.targetId)) current.targetIds.push(event.targetId);
+    } else if (current && event.type === "effectDidNothing" && event.skillId !== null && event.targetId !== null) {
+      const text = wastedPopup(event, byId.get(event.targetId)?.side === byId.get(event.byId)?.side);
+      if (text === null) continue;
+      // Only the word rises: the move is shown as it always was.
+      const list = (current.popups[event.targetId] ??= []);
+      if (!list.some((p) => p.text === text)) list.push({ text, tone: "wasted" });
     } else if (current && event.type === "effectRemoved" && event.reason === "cleansed") {
       if (!current.targetIds.includes(event.targetId)) {
         current.targetIds.push(event.targetId);
@@ -605,6 +612,7 @@ export function BattleScreen({
     );
   }
 
+  const isMine = (id: string) => view.creatures.some((creature) => creature.id === id && creature.side === "player");
   const names = namesIn(view);
   const partsById = new Map(view.creatures.map((creature) => [creature.id, bossParts(view)(creature)]));
   const { turn } = view;
@@ -708,6 +716,7 @@ export function BattleScreen({
         bossId={view.bossId}
         aiming={awaiting}
         spends={move ? 0 : manaLookedAt(turn?.moves, picked, pointedAt)}
+        wasted={move ? undefined : wastedSigns(moveLookedAt(turn?.moves, picked, pointedAt)?.wasted, isMine)}
         gains={gains}
         ticks={ticks}
         resting={resting}
