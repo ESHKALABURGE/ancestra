@@ -2,6 +2,14 @@
 
 Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand.
 
+## 2.0.4: Push-ups and pull-ups pay more
+
+2 January 2027
+
+### Balance
+
+- **Push-ups and pull-ups pay more.** Push-ups now give 25 to 100 energy a day, and a dead hang or pull-ups 25 to 150. Each step pays more.
+
 ## 2.0.3: Phone fights hit their target
 
 2 January 2027
