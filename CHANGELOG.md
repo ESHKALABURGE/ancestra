@@ -6,6 +6,10 @@ Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand
 
 2 January 2027
 
+### Balance
+
+- **Water pays more.** Drinking 8 glasses of water in a day gives 60 energy, no longer 40.
+
 ### Fixed
 
 - **Fights on a phone.** Every move now lands on the creature it is for, and your creatures go at their target instead of sideways.
